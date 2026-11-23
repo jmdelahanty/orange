@@ -5175,7 +5175,8 @@ bool start_camera_thread(std::vector<std::thread> &camera_threads,
                             cameras_params[idx].width,
                             cameras_params[idx].height,
                             spatial_mode,
-                            spatial_config.config.input_context_outset_px);
+                            spatial_config.config.input_context_outset_px,
+                            spatial_config.config.centroid_gate_outset_px);
                     if (!resolved.ok) {
                         throw std::runtime_error(
                             "headless spatial mask camera " + serial + ": " +

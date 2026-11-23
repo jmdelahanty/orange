@@ -103,8 +103,37 @@ configuration, which also supplies the headless/benchmark interface:
 ```text
 ORANGE_YOLO_SPATIAL_MASK_MODE=off|audit|gate_only|gate_and_input_mask
 ORANGE_YOLO_SPATIAL_MASK_INPUT_CONTEXT_OUTSET_PX=0
+ORANGE_YOLO_SPATIAL_MASK_GATE_OUTSET_PX=25
 ORANGE_YOLO_SPATIAL_MASK_APPLY_TIMEOUT_MS=750
 ```
+
+The GUI sudo wrapper does not pass these variables, so a GUI or runner session
+sets them in the app config (2026-11-23), which the GUI exports at startup when
+the variable is absent (sealed as `source: app_config` in
+`session.effective_configuration`):
+
+```json
+"analytics": { "spatial_mask": { "mode": "gate_and_input_mask",
+                                 "input_context_outset_px": 0, "gate_outset_px": 25 } }
+```
+
+`GATE_OUTSET_PX` (default 25, range 0-500) widens the registration's valid
+detection circle into the enforced centroid gate; the recorded
+`centroid_gate.geometry` is the widened circle, and the input circle extends
+from it by `INPUT_CONTEXT_OUTSET_PX`. Offline audit of the 2026-11-22 fish
+sessions (centroid = box corner + half size, against each recording's daily
+registration): real fish at the wall sat 1-6 px outside the registration's
+circle (up to 4.6 % of one camera's frames), while fixed false spots outside
+the dishes sat 230-260 px out (up to 5.5 % of frames with fish, about 90 % on
+2010094/2010096 with empty dishes). The engine keeps one box (NMS top-k 1)
+before the gate, so on a frame where an outside spot wins, the gate alone
+leaves no detection; `gate_and_input_mask` removes the spot from the network
+input so the fish can win.
+
+Registration choice: an accepted physical registration wins; an expired
+physical selection (`invalid_selected` with error `selection_expired:...`) is
+treated as no selection and the selected daily registration is used; any
+other invalid physical selection refuses the arm.
 
 `off` is the default. A GUI change overrides the process-start environment for
 subsequent recording arms without changing camera/model configuration. GUI and

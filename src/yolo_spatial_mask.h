@@ -74,9 +74,17 @@ inline bool masks_input(const Mode mode)
     return mode == Mode::kGateAndInputMask;
 }
 
+// The centroid gate is the registration's valid detection circle widened by
+// this many camera pixels (Jeremy, 2026-11-23: 25 px). Offline audit of the
+// 2026-11-22 fish sessions: real fish at the dish wall had centroids 1-6 px
+// outside the registration's circle (up to 4.6 % of frames on one camera),
+// while the fixed false spots outside the dishes sit 230-260 px out.
+inline constexpr float kDefaultCentroidGateOutsetPx = 25.0f;
+
 struct RuntimeConfig {
     Mode mode = Mode::kOff;
     float input_context_outset_px = 0.0f;
+    float centroid_gate_outset_px = kDefaultCentroidGateOutsetPx;
     int apply_timeout_ms = 750;
     std::string source = "default_off";
 };
@@ -122,6 +130,21 @@ inline RuntimeConfigResolveResult resolve_runtime_config_from_environment()
         result.config.input_context_outset_px = static_cast<float>(value);
     }
 
+    const char* gate_outset_env = std::getenv(
+        "ORANGE_YOLO_SPATIAL_MASK_GATE_OUTSET_PX");
+    if (gate_outset_env && *gate_outset_env) {
+        char* end = nullptr;
+        const double value = std::strtod(gate_outset_env, &end);
+        if (end == gate_outset_env || *end != '\0' || !std::isfinite(value) ||
+            value < 0.0 || value > 500.0) {
+            result.error =
+                "ORANGE_YOLO_SPATIAL_MASK_GATE_OUTSET_PX "
+                "must be finite and within [0,500]";
+            return result;
+        }
+        result.config.centroid_gate_outset_px = static_cast<float>(value);
+    }
+
     const char* timeout_env = std::getenv(
         "ORANGE_YOLO_SPATIAL_MASK_APPLY_TIMEOUT_MS");
     if (timeout_env && *timeout_env) {
@@ -158,6 +181,7 @@ struct Policy {
     Circle input_circle;
     Circle centroid_gate_circle;
     float input_context_outset_px = 0.0f;
+    float centroid_gate_outset_px = 0.0f;
     float outside_tensor_value = 0.0f;
     std::string camera_serial;
     std::string arena_id;
@@ -366,12 +390,14 @@ inline ResolveResult resolve_policy_from_recording_geometry_contract(
     const int expected_source_width,
     const int expected_source_height,
     const Mode mode,
-    const float input_context_outset_px)
+    const float input_context_outset_px,
+    const float centroid_gate_outset_px = 0.0f)
 {
     ResolveResult result;
     result.policy.mode = mode;
     result.policy.camera_serial = camera_serial;
     result.policy.input_context_outset_px = input_context_outset_px;
+    result.policy.centroid_gate_outset_px = centroid_gate_outset_px;
     if (mode == Mode::kOff) {
         result.ok = true;
         return result;
@@ -409,8 +435,18 @@ inline ResolveResult resolve_policy_from_recording_geometry_contract(
         detail::object_member(*camera_it, "physical_registration");
     if (physical) {
         const std::string status = detail::string_or_empty(*physical, "status");
+        // An expired physical selection is no selection: the selected daily
+        // registration below is used (Jeremy, 2026-11-23; Cam2010093's
+        // physical registration expired on 2026-11-20). Any other invalid
+        // explicit selection still refuses the arm.
+        const bool expired =
+            status == "invalid_selected" &&
+            detail::string_or_empty(*physical, "error").rfind(
+                "selection_expired", 0) == 0;
         if (status == "selected_resolved") {
             registration = physical;
+        } else if (expired) {
+            registration = nullptr;
         } else if (status == "invalid_selected" ||
                    status == "invalid_pointer") {
             return fail("camera has an invalid selected physical registration",
@@ -517,6 +553,13 @@ inline ResolveResult resolve_policy_from_recording_geometry_contract(
         input_context_outset_px < 0.0f) {
         return fail("input context outset is invalid");
     }
+    if (!std::isfinite(centroid_gate_outset_px) ||
+        centroid_gate_outset_px < 0.0f) {
+        return fail("centroid gate outset is invalid");
+    }
+    // The recorded gate geometry is the widened circle actually enforced;
+    // the input circle extends from it.
+    result.policy.centroid_gate_circle.radius += centroid_gate_outset_px;
     result.policy.input_circle = result.policy.centroid_gate_circle;
     result.policy.input_circle.radius += input_context_outset_px;
 

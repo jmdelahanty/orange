@@ -1502,6 +1502,35 @@ bool load_app_storage_config(const std::string& orange_root_dir_str,
                 *target = value ? 1 : 0;
             }
         }
+        if (analytics.contains("spatial_mask") && !analytics["spatial_mask"].is_null()) {
+            const nlohmann::json& mask = analytics["spatial_mask"];
+            if (!mask.is_object()) {
+                if (error_out) {
+                    *error_out = "analytics.spatial_mask must be an object in " + config_path.string();
+                }
+                return false;
+            }
+            if (mask.contains("mode") && !mask["mode"].is_null()) {
+                const std::string mode = mask["mode"].is_string() ? mask["mode"].get<std::string>() : std::string();
+                if (mode != "off" && mode != "audit" && mode != "gate_only" &&
+                    mode != "gate_and_input_mask") {
+                    if (error_out) {
+                        *error_out = "analytics.spatial_mask.mode must be off|audit|gate_only|"
+                                     "gate_and_input_mask in " + config_path.string();
+                    }
+                    return false;
+                }
+                config.gui_analytics_spatial_mask_mode = mode;
+            }
+            if (!read_optional_bounded_int_field(mask, "input_context_outset_px",
+                                                 &config.gui_analytics_spatial_mask_input_context_outset_px,
+                                                 0, 10000, error_out, "analytics.spatial_mask") ||
+                !read_optional_bounded_int_field(mask, "gate_outset_px",
+                                                 &config.gui_analytics_spatial_mask_gate_outset_px,
+                                                 0, 500, error_out, "analytics.spatial_mask")) {
+                return false;
+            }
+        }
         // analytics.yolo / analytics.pose (2026-09-21): the knobs the headless
         // gate sets through its spec; the GUI exports them as env at startup.
         auto read_bool_block = [&](const nlohmann::json& block, const std::string& ctx,

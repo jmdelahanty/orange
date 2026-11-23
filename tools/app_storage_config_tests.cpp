@@ -910,6 +910,35 @@ void test_invalid_crop_sink_fails()
     std::filesystem::remove_all(root);
 }
 
+void test_spatial_mask_keys()
+{
+    const std::filesystem::path root = make_temp_dir();
+    const std::filesystem::path config_path = root / "default.json";
+    write_text(config_path, R"json({
+  "schema_id": "orange.app.config",
+  "schema_version": 1,
+  "analytics": { "spatial_mask": { "mode": "gate_and_input_mask",
+                                   "input_context_outset_px": 40, "gate_outset_px": 25 } }
+})json");
+    const AppStorageConfig config = load_from_path(config_path);
+    require(config.gui_analytics_spatial_mask_mode == "gate_and_input_mask",
+            "analytics.spatial_mask.mode should load");
+    require(config.gui_analytics_spatial_mask_input_context_outset_px == 40 &&
+                config.gui_analytics_spatial_mask_gate_outset_px == 25,
+            "analytics.spatial_mask outsets should load");
+    write_text(config_path, R"json({
+  "schema_id": "orange.app.config", "schema_version": 1,
+  "analytics": { "spatial_mask": { "mode": "masked" } }
+})json");
+    require_load_fails(config_path, "analytics.spatial_mask.mode must be");
+    write_text(config_path, R"json({
+  "schema_id": "orange.app.config", "schema_version": 1,
+  "analytics": { "spatial_mask": { "gate_outset_px": 501 } }
+})json");
+    require_load_fails(config_path, "gate_outset_px");
+    std::filesystem::remove_all(root);
+}
+
 void test_invalid_crop_qp_fails()
 {
     for (const char* qp : {"0", "52"}) {
@@ -1224,6 +1253,7 @@ int main()
         {"invalid_crop_sink_fails", &test_invalid_crop_sink_fails},
         {"invalid_crop_queue_depth_fails", &test_invalid_crop_queue_depth_fails},
         {"invalid_crop_qp_fails", &test_invalid_crop_qp_fails},
+        {"spatial_mask_keys", &test_spatial_mask_keys},
         {"invalid_crop_recorder_gpu_fails", &test_invalid_crop_recorder_gpu_fails},
         {"invalid_crop_recorder_gpu_map_fails", &test_invalid_crop_recorder_gpu_map_fails},
         {"invalid_stream_downsample_fails", &test_invalid_stream_downsample_fails},

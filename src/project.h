@@ -74,6 +74,12 @@ struct AppStorageConfig {
     int gui_analytics_copy_after_pose = -1;
     int gui_analytics_early_owned_frame = -1;
     int gui_analytics_copy_stream = -1;
+    // analytics.spatial_mask.* (2026-11-23): the dish-rim detection gate.
+    // Exported as ORANGE_YOLO_SPATIAL_MASK_{MODE,INPUT_CONTEXT_OUTSET_PX,
+    // GATE_OUTSET_PX} if absent; "" / -1 = not configured.
+    std::string gui_analytics_spatial_mask_mode;
+    int gui_analytics_spatial_mask_input_context_outset_px = -1;
+    int gui_analytics_spatial_mask_gate_outset_px = -1;
     // analytics.yolo.*
     int gui_analytics_yolo_prewarm_iterations = -1;   // ORANGE_YOLO_PREWARM_ITERATIONS (fused graph capture)
     int gui_analytics_yolo_decimate = -1;             // ORANGE_YOLO_DECIMATE

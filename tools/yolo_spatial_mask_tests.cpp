@@ -97,6 +97,8 @@ void test_environment_config()
     require(defaults.ok && defaults.config.mode == Mode::kOff,
             "environment default must be off");
     require(!defaults.mode_was_explicit, "default mode must not be explicit");
+    require(std::abs(defaults.config.centroid_gate_outset_px - 25.0f) < 1e-5f,
+            "default centroid gate outset is 25 px");
 
     ::setenv("ORANGE_YOLO_SPATIAL_MASK_MODE", "gate-and-input-mask", 1);
     ::setenv("ORANGE_YOLO_SPATIAL_MASK_INPUT_CONTEXT_OUTSET_PX", "32.5", 1);
@@ -111,6 +113,17 @@ void test_environment_config()
             "environment context outset");
     require(configured.config.apply_timeout_ms == 900,
             "environment apply timeout");
+    ::setenv("ORANGE_YOLO_SPATIAL_MASK_GATE_OUTSET_PX", "12", 1);
+    require(std::abs(resolve_runtime_config_from_environment()
+                         .config.centroid_gate_outset_px - 12.0f) < 1e-5f,
+            "environment centroid gate outset");
+    ::setenv("ORANGE_YOLO_SPATIAL_MASK_GATE_OUTSET_PX", "-1", 1);
+    require(!resolve_runtime_config_from_environment().ok,
+            "negative gate outset must fail");
+    ::setenv("ORANGE_YOLO_SPATIAL_MASK_GATE_OUTSET_PX", "501", 1);
+    require(!resolve_runtime_config_from_environment().ok,
+            "gate outset above 500 px must fail");
+    ::unsetenv("ORANGE_YOLO_SPATIAL_MASK_GATE_OUTSET_PX");
 
     ::setenv("ORANGE_YOLO_SPATIAL_MASK_MODE", "unknown", 1);
     require(!resolve_runtime_config_from_environment().ok,
@@ -141,6 +154,29 @@ void test_resolution_and_outset()
     require(serialized["mode"] == "gate_and_input_mask", "serialized mode");
     require(serialized["input_mask"]["enabled"].get<bool>(),
             "serialized input mask enabled");
+
+    // The centroid gate outset widens the enforced (and recorded) gate
+    // circle; the input circle extends from the widened gate.
+    ResolveResult widened = resolve_policy_from_recording_geometry_contract(
+        valid_contract(), "2010095", 4512, 4512,
+        Mode::kGateAndInputMask, 24.5f, 25.0f);
+    require(widened.ok, widened.error);
+    require(std::abs(widened.policy.centroid_gate_circle.radius - 2125.0f) < 1e-4f,
+            "gate radius widened by the gate outset");
+    require(std::abs(widened.policy.input_circle.radius - 2149.5f) < 1e-4f,
+            "input circle extends from the widened gate");
+    require(std::abs(policy_to_json(widened.policy)["centroid_gate"]["geometry"]
+                         ["radius"].get<double>() - 2125.0) < 1e-3,
+            "recorded gate geometry is the enforced circle");
+    const GateDecision wall_fish = evaluate_box_centroid(
+        widened.policy.centroid_gate_circle.cx + 2100.0f + 6.0f - 50.0f,
+        widened.policy.centroid_gate_circle.cy - 50.0f, 100.0f, 100.0f,
+        widened.policy.centroid_gate_circle);
+    require(wall_fish.inside, "a wall fish 6 px past the registration circle passes");
+    require(!resolve_policy_from_recording_geometry_contract(
+                 valid_contract(), "2010095", 4512, 4512,
+                 Mode::kGateOnly, 0.0f, -1.0f).ok,
+            "negative gate outset must fail");
 }
 
 void test_standalone_physical_registration_precedence()
@@ -174,6 +210,22 @@ void test_standalone_physical_registration_precedence()
             "invalid explicit physical selection must not fall back to Citrus");
     require(invalid.error_code == "invalid_selected",
             "invalid explicit selection needs a machine-readable classification");
+
+    // An expired physical selection is no selection: the daily registration
+    // is used (2026-11-23, Cam2010093 expired 2026-11-20).
+    contract["cameras"]["2010095"]["physical_registration"]["error"] =
+        "selection_expired:valid_until=2026-11-20T17:16:02Z";
+    ResolveResult expired = resolve_policy_from_recording_geometry_contract(
+        contract, "2010095", 4512, 4512, Mode::kGateOnly, 0.0f);
+    require(expired.ok, "expired physical selection falls back: " + expired.error);
+    require(expired.policy.registration_id == "dailyreg_fixture",
+            "expired physical selection uses the daily registration");
+    contract["cameras"]["2010095"]["physical_registration"]["error"] =
+        "checksum_mismatch";
+    require(!resolve_policy_from_recording_geometry_contract(
+                 contract, "2010095", 4512, 4512, Mode::kGateOnly, 0.0f).ok,
+            "a non-expiry invalid selection still refuses");
+    contract["cameras"]["2010095"]["physical_registration"].erase("error");
 
     contract["cameras"]["2010095"].erase("physical_registration");
     contract["cameras"]["2010095"].erase("daily_registration_geometry");

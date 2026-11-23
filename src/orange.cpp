@@ -2261,7 +2261,8 @@ GuiYoloSpatialMaskArmResult arm_gui_yolo_spatial_masks(
                     cameras_params[index].width,
                     cameras_params[index].height,
                     config.mode,
-                    config.input_context_outset_px);
+                    config.input_context_outset_px,
+                    config.centroid_gate_outset_px);
             if (!resolved.ok) {
                 result.error = "camera " + arm.camera_serial + ": " +
                     resolved.error;
@@ -5640,6 +5641,27 @@ int main(int /*argc*/, char ** /*args*/) {
             "ORANGE_EXTERNAL_RECORDER_FULL_FRAME_NATIVE_KERNEL_PTX",
             app_storage_config.gui_external_ipc_native_kernel_ptx,
             "full-frame external recorder native kernel PTX");
+    }
+    // Dish-rim detection gate from the app config (2026-11-23): read when a
+    // recording arms (yolo_spatial_mask.h resolve_runtime_config_from_
+    // environment); the GUI sudo wrapper does not pass these variables.
+    if (!app_storage_config.gui_analytics_spatial_mask_mode.empty()) {
+        set_gui_env_from_app_config_if_absent(
+            "ORANGE_YOLO_SPATIAL_MASK_MODE",
+            app_storage_config.gui_analytics_spatial_mask_mode,
+            "YOLO dish spatial mask mode");
+    }
+    if (app_storage_config.gui_analytics_spatial_mask_input_context_outset_px >= 0) {
+        set_gui_env_from_app_config_if_absent(
+            "ORANGE_YOLO_SPATIAL_MASK_INPUT_CONTEXT_OUTSET_PX",
+            std::to_string(app_storage_config.gui_analytics_spatial_mask_input_context_outset_px),
+            "YOLO dish spatial mask input context outset (px)");
+    }
+    if (app_storage_config.gui_analytics_spatial_mask_gate_outset_px >= 0) {
+        set_gui_env_from_app_config_if_absent(
+            "ORANGE_YOLO_SPATIAL_MASK_GATE_OUTSET_PX",
+            std::to_string(app_storage_config.gui_analytics_spatial_mask_gate_outset_px),
+            "YOLO dish spatial mask centroid gate outset (px)");
     }
     // Analytics shape and pose worker from the app config (2026-09-21): the
     // GUI otherwise runs the pre-fused path (+0.4 ms detect, no device crop,
