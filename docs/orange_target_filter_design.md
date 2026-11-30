@@ -45,7 +45,7 @@ Configured in mm and ms; converted to px and ns once at arm.
 | `relocate_persist_ms` | 500 | a far candidate must last this long to become the target |
 | `relocate_cluster_mm` | 2 | candidate linking radius at dt = 0 (grows with max speed, as the gate) |
 | `candidate_gap_ms` | 100 | a candidate with no detection for this long is dropped |
-| `acquire_persist_ms` | 500 | same rule for the first lock; 100 is the option discussed |
+| `acquire_persist_ms` | 100 | same rule for the first lock (Jeremy, 2026-11-30; simulated: first lock on the fish in 36/36, see `sim_acq100.py`) |
 | `hold_ms` | 1000 | how long the last accepted position is published as held before lost |
 
 The pixel scale is the selected registration's
@@ -238,7 +238,7 @@ because the GUI sudo wrapper passes no `ORANGE_*` filter variables):
 "analytics": { "target_filter": { "mode": "audit", "gate_min_mm": 3,
     "max_speed_mm_per_s": 300, "relocate_persist_ms": 500,
     "relocate_cluster_mm": 2, "candidate_gap_ms": 100,
-    "acquire_persist_ms": 500, "hold_ms": 1000 } }
+    "acquire_persist_ms": 100, "hold_ms": 1000 } }
 ```
 
 - `off` (default): today's behaviour.
@@ -261,13 +261,11 @@ because the GUI sudo wrapper passes no `ORANGE_*` filter variables):
 
 On `held` and `lost` the crop sits where the fish was, so a pose there may be
 of empty dish or dust, and a wrong heading is worse than none for phototaxis
-(citrus-agent). Orange still runs pose on those crops and keeps the result in
+(citrus-agent). Orange still runs pose on those crops (Jeremy agreed, 2026-11-30) and keeps the result in
 its own pose event log, marked as on a held crop. SHAMAN carries pose only on
 `fresh` and `relocated` frames; on `held` and `lost` its `pose_status` is
 `not_requested`. No new pose status value is needed.
 
 ## Open questions
 
-1. `acquire_persist_ms`: 500 (as simulated; Citrus is fine with it) or 100
-   (faster first lock, a dust spot at start can win)?
-2. Top-k > 1 (above): after the retraining.
+1. Top-k > 1 (above): after the retraining.
