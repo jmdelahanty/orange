@@ -183,7 +183,8 @@ uint64_t target_filter_config_hash;   // first 8 bytes of the sha256 of the cano
 uint64_t target_source_stream_frame_id;
 uint64_t target_source_recording_frame_id;
 uint64_t target_source_camera_timestamp_ns;
-uint64_t target_age_ns;           // this frame's camera timestamp minus the source's (camera clock)
+uint64_t target_age_ns;           // this frame's camera timestamp minus the source's (camera clock);
+                                  // 0 when there is no source (disabled, acquiring): read the state first
 float    target_x_px, target_y_px, target_width_px, target_height_px;  // published box
 float    target_confidence;       // of the source detection
 ```
