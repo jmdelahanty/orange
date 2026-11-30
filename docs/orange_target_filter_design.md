@@ -1,6 +1,6 @@
 # Orange Target Filter (Hold and Jump Gate) Design
 
-Status: design draft 2026-11-30, for review by Jeremy and citrus-agent. No code.
+Status: design draft 2026-11-30, revised the same day after citrus-agent's review. No code.
 
 ## Goal
 
@@ -83,6 +83,26 @@ so the next detection is accepted. `lost` describes the output, not the lock.
 This matches `sim.py` exactly; the C++ host twin is tested against it on the
 saved arrays.
 
+### Why the gate is uncapped and the lock kept (citrus-agent's question)
+
+The gate reaches the dish diameter after about 0.26 s without an accepted
+box, so after a longer gap the first box is accepted at once, dust included.
+Two alternatives were simulated on the same data (`sim_relock.py`,
+`sim_relock.json`, 2026-11-30), with all other values at the defaults:
+
+| Rule | False in-dish accepted | Fish detections rejected | Longest fish rejection | Frames output false |
+|---|---|---|---|---|
+| A: uncapped, lock kept (this design) | 1,451 | 2,893 | 1.0 s | 4,701 |
+| B: lock dropped after `hold_ms`, re-acquire (500 ms) | 1,451 | 3,661 | 3.7 s | 4,701 |
+| B with 100 ms re-acquire | 1,451 | 1,574 | 3.3 s | 4,701 |
+| C: gate capped at the dish radius | 1,272 | 3,582 | 30.6 s | 5,354 |
+
+Re-acquiring after lost does not reject a single extra false detection: the
+false boxes this rule accepts do not arrive after long gaps. It only delays the
+fish. A cap cuts false accepts by 12 % but can lock out the fish for 30 s when
+it reappears beyond the capped gate, and outputs more false frames overall.
+Rule A stays.
+
 ## Output states
 
 | State | Position published | Meaning |
@@ -94,8 +114,14 @@ saved arrays.
 | `lost` | last accepted box, marked lost | no acceptable box for longer than `hold_ms` |
 
 Every state carries the source frame of the position (stream frame id,
-recording frame id and camera timestamp of the last accepted detection), so
-Citrus knows its age exactly.
+recording frame id and camera timestamp of the last accepted detection), and
+its age computed by Orange on the camera clock, so Citrus never compares the
+camera clock with its own.
+
+`objects[]` holds a box only on `fresh` and `relocated` frames (citrus-agent's
+request): "a box in `objects[]` is this frame's accepted detection" stays true
+for every reader, including ones that do not read the new block. The held or
+lost position is carried in the target block only.
 
 The crop and pose follow the published position (Jeremy agreed): on `held` and
 `lost` the crop stays at the last accepted position. Once lost, the crop uses
@@ -149,25 +175,45 @@ the revision 4 fields of `Slot`, with a new `kSchemaVersion = 5` and a tagged
 shaman-ipc release:
 
 ```cpp
+uint32_t target_filter_mode;      // 0 off, 1 audit, 2 enforce
 uint32_t target_state;            // 0 disabled, 1 acquiring, 2 fresh, 3 relocated, 4 held, 5 lost
 uint32_t target_filter_version;   // rule version (1 = this document)
-uint64_t target_filter_config_hash;   // hash of the parameter set, sealed in the recording
+uint32_t target_rejected_this_frame;  // 1 when this frame's box was rejected (held because rejected)
+uint64_t target_filter_config_hash;   // first 8 bytes of the sha256 of the canonical parameter JSON
 uint64_t target_source_stream_frame_id;
 uint64_t target_source_recording_frame_id;
 uint64_t target_source_camera_timestamp_ns;
+uint64_t target_age_ns;           // this frame's camera timestamp minus the source's (camera clock)
 float    target_x_px, target_y_px, target_width_px, target_height_px;  // published box
 float    target_confidence;       // of the source detection
-uint32_t target_rejected_this_frame;  // 1 when this frame's box was rejected
 ```
 
-`objects[]` carries the published target only (one object, or none for
-`acquiring`). The raw detector box stays in Orange's YOLO event log.
+The full sha256 of the parameter JSON is in the sealed arm record, so Citrus
+records both and Palette can join them. In audit mode the block is filled
+(mode 1) while `objects[]` stays raw, so a Citrus session can record Orange's
+decisions next to its own behaviour on raw boxes. The raw detector box is
+always in Orange's YOLO event log.
 
-Citrus changes, coordinated with citrus-agent: read revision 5, drop the arena
-500 ms and chaser 0.5 s holds, and define what each state does in a protocol.
-For example, `lost` could pause stimulus following. This is a contract change,
-so it is written up in agent-contracts (citrus-orange), and Palette is told
-before the first recording that carries it.
+Citrus's proposal (citrus-agent, 2026-11-30, against Citrus main 1d1f4e3),
+nothing changed until Jeremy and Palette agree:
+
+- Bump `third_party/shaman-ipc` to the revision 5 tag; the reader accepts 4 and 5.
+- Mode off or audit: Citrus behaves exactly as today, with both holds
+  (`Arena::ProcessTrackingData` `kTrackingHoldNs` 500 ms, which every consumer
+  sits behind, and the chaser's `target_missing_tolerance_s_` 0.5 s, which
+  starts after the arena hold, so about 1.0 s in total today).
+- Mode enforce: both holds off; `fresh`/`relocated` = detection; `held` =
+  visible at the published position with Orange's age; `lost`/`acquiring` =
+  not visible, and the existing TARGET_LOST / `on_target_lost` paths run. No
+  protocol field changes in v1.
+- Citrus H5: per session the filter mode, version and hash; per chaser frame
+  the state and the source frame.
+
+This is a contract change, written up in agent-contracts (citrus-orange). For
+Palette: in enforce mode Citrus's `bounding_boxes` table holds published
+targets only and raw detector boxes live only in Orange's YOLO event log. That
+changes what the Citrus H5 means as evidence and probably needs an admission
+revision; Palette is told before the first recording that carries it.
 
 ## Recording evidence
 
@@ -210,11 +256,17 @@ because the GUI sudo wrapper passes no `ORANGE_*` filter variables):
 5. Enforce with Citrus revision 5, after citrus-agent's change and Palette's
    notice.
 
+## Pose on held frames
+
+On `held` and `lost` the crop sits where the fish was, so a pose there may be
+of empty dish or dust, and a wrong heading is worse than none for phototaxis
+(citrus-agent). Orange still runs pose on those crops and keeps the result in
+its own pose event log, marked as on a held crop. SHAMAN carries pose only on
+`fresh` and `relocated` frames; on `held` and `lost` its `pose_status` is
+`not_requested`. No new pose status value is needed.
+
 ## Open questions
 
-1. `acquire_persist_ms`: 500 (as simulated) or 100 (faster first lock, a dust
-   spot at start can win)?
-2. What Citrus does on `held` and `lost` (per protocol, citrus-agent).
-3. Top-k > 1 (above): after the retraining.
-4. Should pose run on `held` frames (the crop sits where the fish was) or be
-   reported `not_requested`? Proposal: run it; SHAMAN's state tells Citrus.
+1. `acquire_persist_ms`: 500 (as simulated; Citrus is fine with it) or 100
+   (faster first lock, a dust spot at start can win)?
+2. Top-k > 1 (above): after the retraining.
