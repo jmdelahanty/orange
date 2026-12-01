@@ -658,10 +658,28 @@ inline PolicyRecord policy_record(const Policy& policy)
     return out;
 }
 
-// The same policy as JSON, written through the generated code.
+// The record version a policy is written in: 2 for an active mode
+// (orange.analytics.spatial_mask_runtime v2 admits dish top-rim observation v2
+// or v3), 1 for mode off, so a recording without the mask keeps exactly the
+// records (and the v3 detector log) it had before 2026-12-01.
+inline int policy_record_version(const std::string& mode)
+{
+    return mode == "off" ? 1 : 2;
+}
+
+// A policy's JSON in its record version (the two versions have the same fields).
+inline nlohmann::json versioned_policy_json(nlohmann::json policy)
+{
+    if (policy.is_object() && policy.contains("mode") && policy["mode"].is_string()) {
+        policy["schema_version"] = policy_record_version(policy["mode"].get<std::string>());
+    }
+    return policy;
+}
+
+// The same policy as JSON, written through the generated code, in its record version.
 inline nlohmann::json policy_to_json(const Policy& policy)
 {
-    return runtime_schema::to_json(policy_record(policy));
+    return versioned_policy_json(runtime_schema::to_json(policy_record(policy)));
 }
 
 }  // namespace orange::analytics_mask

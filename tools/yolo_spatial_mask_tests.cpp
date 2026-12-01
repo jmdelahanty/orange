@@ -2,6 +2,7 @@
 #include "yolo_spatial_mask.h"
 #include "spatial_mask_arm_record.h"
 #include "orange_outputs/orange_analytics_spatial_mask_runtime_v1.h"
+#include "orange_outputs/orange_analytics_spatial_mask_runtime_v2.h"
 
 #include <cmath>
 #include <filesystem>
@@ -305,7 +306,14 @@ void test_policy_matches_published_schema()
 {
     using namespace orange::analytics_mask;
     namespace gen = orange::outputs::gen::spatial_mask_runtime_v1;
+    namespace gen2 = orange::outputs::gen::spatial_mask_runtime_v2;
+    // Each policy is read with the generated reader of the version it is written in
+    // (v1 for mode off, v2 for an active mode, 2026-12-01).
     auto parses = [](const nlohmann::json& j, std::string* error) {
+        if (j.value("schema_version", 0) == 2) {
+            gen2::OrangeAnalyticsSpatialMaskRuntimeV2 parsed;
+            return gen2::parse(j, &parsed, error);
+        }
         gen::OrangeAnalyticsSpatialMaskRuntimeV1 parsed;
         return gen::parse(j, &parsed, error);
     };
@@ -325,9 +333,10 @@ void test_policy_matches_published_schema()
             valid_contract(), "2010095", 4512, 4512, mode, 24.5f);
         require(resolved.ok, resolved.error);
         const nlohmann::json active = policy_to_json(resolved.policy);
+        require(active["schema_version"] == 2, std::string(mode_to_string(mode)) + " policy is v2");
         require(parses(active, &error), std::string(mode_to_string(mode)) + " policy: " + error);
-        gen::OrangeAnalyticsSpatialMaskRuntimeV1 parsed;
-        require(gen::parse(active, &parsed, &error) && gen::to_json(parsed) == active,
+        gen2::OrangeAnalyticsSpatialMaskRuntimeV2 parsed;
+        require(gen2::parse(active, &parsed, &error) && gen2::to_json(parsed) == active,
                 std::string(mode_to_string(mode)) + " policy round-trips");
     }
 
@@ -380,8 +389,19 @@ void test_arm_record_matches_real_records()
         record.armed_camera_count = recorded.at("armed_camera_count").get<std::uint64_t>();
         nlohmann::json contract = nlohmann::json::object();
         store_arm_record(&contract, record);
-        require(contract.at("analytics_runtime").at("yolo_spatial_mask").dump() == recorded.dump(),
-                std::string(gui ? "GUI" : "headless") + " arm record bytes equal the recorded one");
+        // Since 2026-12-01 an active record is written as version 2 (cameras runtime v2); the
+        // rest of the bytes are unchanged, so the recorded v1 document with those versions set
+        // is what the builder writes now.
+        nlohmann::json expected = recorded;
+        if (mode != Mode::kOff) {
+            expected["schema_version"] = 2;
+            for (auto& [serial, entry] : expected["cameras"].items()) {
+                (void)serial;
+                if (entry.contains("schema_id")) entry["schema_version"] = 2;
+            }
+        }
+        require(contract.at("analytics_runtime").at("yolo_spatial_mask").dump() == expected.dump(),
+                std::string(gui ? "GUI" : "headless") + " arm record bytes equal the recorded one (versions as written now)");
     }
     // A GUI start whose mask configuration did not resolve.
     nlohmann::json contract = nlohmann::json::object();
@@ -413,6 +433,43 @@ void test_real_v3_daily_registration_contract()
         require(r.policy.registration_id.rfind("dailyreg", 0) == 0 || !r.policy.registration_id.empty(),
                 std::string(serial) + ": registration identity");
     }
+    // The arm record as recording start builds and stores it (GUI path), on the
+    // real policies: version 2, accepted by the strict reader recording_snapshot
+    // uses; a mode-off record stays version 1.
+    {
+        ArmRecord arm = gui_arm_record(Mode::kGateAndInputMask, "environment", 0.0f, 750);
+        for (const char* serial : {"2010093", "2010094", "2010095", "2010096"}) {
+            const ResolveResult r = resolve_policy_from_recording_geometry_contract(
+                contract, serial, 4512, 4512, Mode::kGateAndInputMask, 0.0f, 25.0f);
+            set_camera_policy(&arm, serial, r.policy, "resolved");
+            update_camera_policy(&arm, serial, "armed", 1);
+            const nlohmann::json entry = camera_policy_json(arm, serial);
+            require(entry["schema_version"] == 2, std::string(serial) + ": camera entry is runtime v2");
+        }
+        arm.status = "armed";
+        arm.armed_camera_count = 4;
+        nlohmann::json stored = nlohmann::json::object();
+        store_arm_record(&stored, arm);
+        const nlohmann::json& j = stored["analytics_runtime"]["yolo_spatial_mask"];
+        std::string mode, status, error;
+        require(j["schema_version"] == 2, "active arm record is v2");
+        require(read_arm_mode_and_status(j, &mode, &status, &error), "v2 arm record reads: " + error);
+        require(mode == "gate_and_input_mask" && status == "armed", "mode and status");
+
+        ArmRecord off = gui_arm_record(Mode::kOff, "default_off", 0.0f, 750);
+        Policy off_policy; off_policy.camera_serial = "2010093"; off_policy.source_width = 4512; off_policy.source_height = 4512;
+        set_camera_policy(&off, "2010093", off_policy, "resolved");
+        update_camera_policy(&off, "2010093", "armed", 1);
+        off.status = "armed"; off.armed_camera_count = 1;
+        nlohmann::json off_stored = nlohmann::json::object();
+        store_arm_record(&off_stored, off);
+        require(off_stored["analytics_runtime"]["yolo_spatial_mask"]["schema_version"] == 1 &&
+                    camera_policy_json(off, "2010093")["schema_version"] == 1,
+                "mode-off records stay v1");
+        require(read_arm_mode_and_status(off_stored["analytics_runtime"]["yolo_spatial_mask"], &mode, &status, &error),
+                "v1 arm record reads: " + error);
+    }
+
     // An unknown observation version is still refused.
     nlohmann::json future = contract;
     future["cameras"]["2010094"]["daily_registration_geometry"]["recording_snapshot_entry"]

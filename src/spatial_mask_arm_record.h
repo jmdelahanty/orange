@@ -10,6 +10,7 @@
 
 #include "json.hpp"
 #include "orange_outputs/orange_analytics_spatial_mask_recording_arm_v1.h"
+#include "orange_outputs/orange_analytics_spatial_mask_recording_arm_v2.h"
 #include "yolo_spatial_mask.h"
 
 #include <cstdint>
@@ -101,10 +102,54 @@ inline void set_camera_failure(ArmRecord* record, const std::string& camera_seri
     (*record->cameras)[camera_serial] = std::move(failure);
 }
 
-// A camera's policy entry as JSON, for the contract's cameras.<serial>.yolo_spatial_mask_runtime.
+// A camera's policy entry as JSON, for the contract's cameras.<serial>.yolo_spatial_mask_runtime,
+// in its record version (v2 for an active mode, v1 for off).
 inline nlohmann::json camera_policy_json(const ArmRecord& record, const std::string& camera_serial)
 {
-    return runtime_schema::to_json(std::get<PolicyRecord>(record.cameras->at(camera_serial)));
+    return versioned_policy_json(
+        runtime_schema::to_json(std::get<PolicyRecord>(record.cameras->at(camera_serial))));
+}
+
+namespace arm_schema_v2 = orange::outputs::gen::spatial_mask_recording_arm_v2;
+
+// The arm record as written: version 2 (cameras hold runtime v2 policies) when the armed mode is
+// not off, else version 1. The record is built in the version 1 struct (the versions share every
+// field) and its version set here.
+inline nlohmann::json arm_record_json(const ArmRecord& record)
+{
+    nlohmann::json json = arm_schema::to_json(record);
+    const bool active = record.mode && *record.mode != "off";
+    if (active) {
+        json["schema_version"] = 2;
+        if (json.contains("cameras") && json["cameras"].is_object()) {
+            for (auto& [serial, entry] : json["cameras"].items()) {
+                (void)serial;
+                if (entry.is_object() && entry.contains("schema_id")) {
+                    entry = versioned_policy_json(entry);
+                }
+            }
+        }
+    }
+    return json;
+}
+
+// Mode and status of a stored arm record of either version (strict generated readers).
+inline bool read_arm_mode_and_status(const nlohmann::json& json, std::string* mode, std::string* status,
+                                     std::string* error)
+{
+    const int version = json.is_object() ? json.value("schema_version", 0) : 0;
+    if (version == 2) {
+        arm_schema_v2::OrangeAnalyticsSpatialMaskRecordingArmV2 v2;
+        if (!arm_schema_v2::parse(json, &v2, error, "analytics_runtime/yolo_spatial_mask")) return false;
+        *mode = v2.mode.value_or("off");
+        *status = v2.status;
+        return true;
+    }
+    ArmRecord v1;
+    if (!arm_schema::parse(json, &v1, error, "analytics_runtime/yolo_spatial_mask")) return false;
+    *mode = v1.mode.value_or("off");
+    *status = v1.status;
+    return true;
 }
 
 // Store the record at analytics_runtime.yolo_spatial_mask. It is checked against the published
@@ -112,12 +157,12 @@ inline nlohmann::json camera_policy_json(const ArmRecord& record, const std::str
 // reported, and recording_snapshot's reader refuses it later.
 inline void store_arm_record(nlohmann::json* contract, const ArmRecord& record)
 {
-    const nlohmann::json json = arm_schema::to_json(record);
-    ArmRecord check;
-    std::string error;
-    if (!arm_schema::parse(json, &check, &error, "analytics_runtime/yolo_spatial_mask")) {
+    const nlohmann::json json = arm_record_json(record);
+    std::string mode, status, error;
+    if (!read_arm_mode_and_status(json, &mode, &status, &error)) {
         std::cerr << "[spatial_mask] arm record does not match "
-                     "orange.analytics.spatial_mask_recording_arm v1: " << error << std::endl;
+                     "orange.analytics.spatial_mask_recording_arm v"
+                  << json.value("schema_version", 0) << ": " << error << std::endl;
     }
     (*contract)["analytics_runtime"]["yolo_spatial_mask"] = json;
 }

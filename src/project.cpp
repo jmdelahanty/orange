@@ -8026,25 +8026,23 @@ bool write_recording_geometry_contract(
         }
         return false;
     }
-    // The spatial mask arm record (orange.analytics.spatial_mask_recording_arm v1, generated
+    // The spatial mask arm record (orange.analytics.spatial_mask_recording_arm v1 or v2, generated
     // reader): an armed mode other than off needs complete registration evidence.
     bool mask_evidence_required = false;
     const auto runtime_it = materialized_contract.find("analytics_runtime");
     if (runtime_it != materialized_contract.end() && runtime_it->is_object() &&
         runtime_it->contains("yolo_spatial_mask")) {
-        orange::analytics_mask::ArmRecord arm;
-        std::string arm_error;
-        if (!orange::analytics_mask::arm_schema::parse(
-                runtime_it->at("yolo_spatial_mask"), &arm, &arm_error,
-                "analytics_runtime/yolo_spatial_mask")) {
+        std::string arm_mode, arm_status, arm_error;
+        if (!orange::analytics_mask::read_arm_mode_and_status(
+                runtime_it->at("yolo_spatial_mask"), &arm_mode, &arm_status, &arm_error)) {
             if (error_out) {
                 *error_out = "spatial mask arm record does not match "
-                    "orange.analytics.spatial_mask_recording_arm v1: " + arm_error;
+                    "orange.analytics.spatial_mask_recording_arm v1 or v2: " + arm_error;
             }
             return false;
         }
-        mask_evidence_required = arm.mode.value_or("off") != "off" &&
-            (arm.status == "armed" || arm.status == "armed_before_worker_start");
+        mask_evidence_required = arm_mode != "off" &&
+            (arm_status == "armed" || arm_status == "armed_before_worker_start");
     }
     if (mask_evidence_required && materialized_status != "complete") {
         if (error_out) {

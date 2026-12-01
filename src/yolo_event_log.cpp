@@ -1,7 +1,7 @@
 #include "yolo_event_log.h"
 #include "event_log_reader.h"
 #include "orange_outputs/orange_yolo_event_v3.h"
-#include "orange_outputs/orange_yolo_event_v4.h"
+#include "orange_outputs/orange_yolo_event_v5.h"
 #include "target_filter_config.h"
 #include "timing/log_writer.h"
 #include "timing/clock.h"
@@ -238,19 +238,21 @@ nlohmann::json spatial_mask_policy_json(const YoloResultRecord& record)
 }  // namespace
 
 namespace ev = orange::outputs::gen::yolo_event_v3;
-namespace ev4 = orange::outputs::gen::yolo_event_v4;
+namespace ev4 = orange::outputs::gen::yolo_event_v5;  // the filter blocks, unchanged from v4
 
 namespace {
 
-// v4 (2026-12-01): the target filter blocks. A v4 line is the v3 line with
-// schema_version 4 and these blocks added; header and policy lines are
-// checked against the v4 schema before they are written.
-ev4::OrangeYoloEventV4TargetFilterPolicyBlock target_filter_block(const YoloResultRecord& r)
+// v5 (2026-12-01): a v5 line is the v3 line with schema_version 5, its
+// spatial_mask block in the policy's record version (1 off, 2 active), and the
+// target filter blocks when the filter is on; header and policy lines are
+// checked against the v5 schema before they are written. (v4, the same without
+// policy v2, is never written.)
+ev4::OrangeYoloEventV5TargetFilterPolicyBlock target_filter_block(const YoloResultRecord& r)
 {
     namespace tf = orange::target_filter;
     const tf::Config& c = r.target_filter_config;
     const tf::Params a = tf::apply(c, r.target_filter_pixels_per_mm);
-    ev4::OrangeYoloEventV4TargetFilterPolicyBlock b;
+    ev4::OrangeYoloEventV5TargetFilterPolicyBlock b;
     b.mode = tf::mode_to_string(c.mode);
     b.policy_generation = r.spatial_mask.policy_generation;
     b.config_digest = tf::config_digest(c);
@@ -288,12 +290,12 @@ const char* target_decision_name(uint32_t decision)
     return decision < 5 ? names[decision] : "no_box";
 }
 
-ev4::OrangeYoloEventV4YoloResultTargetFilter target_filter_frame(const YoloResultRecord& r)
+ev4::OrangeYoloEventV5YoloResultTargetFilter target_filter_frame(const YoloResultRecord& r)
 {
     using event_log_format::round_confidence;
     using event_log_format::round_px;
     namespace tf = orange::target_filter;
-    ev4::OrangeYoloEventV4YoloResultTargetFilter out;
+    ev4::OrangeYoloEventV5YoloResultTargetFilter out;
     out.policy_generation = r.spatial_mask.policy_generation;
     if (!r.target_filter_output_valid) {
         out.state = "unavailable";
@@ -313,7 +315,7 @@ ev4::OrangeYoloEventV4YoloResultTargetFilter target_filter_frame(const YoloResul
     const auto state = static_cast<tf::State>(o.state);
     if (state == tf::State::kFresh || state == tf::State::kRelocated ||
         state == tf::State::kHeld || state == tf::State::kLost) {
-        ev4::OrangeYoloEventV4YoloResultTargetFilterPublished p;
+        ev4::OrangeYoloEventV5YoloResultTargetFilterPublished p;
         p.x_px = round_px(o.box_x);
         p.y_px = round_px(o.box_y);
         p.width_px = round_px(o.box_w);
@@ -328,11 +330,22 @@ ev4::OrangeYoloEventV4YoloResultTargetFilter target_filter_frame(const YoloResul
     return out;
 }
 
-// The v3 line as v4: schema_version 4, then the caller adds the v4 blocks.
-nlohmann::json as_v4(nlohmann::json line)
+// The v3 line as v5: schema_version 5 and the spatial_mask block back in its
+// record version; the caller adds the filter blocks.
+nlohmann::json as_v5(nlohmann::json line, const nlohmann::json& policy_json)
 {
-    line["schema_version"] = 4;
+    line["schema_version"] = 5;
+    if (line.contains("spatial_mask") && line["spatial_mask"].is_object() &&
+        line["spatial_mask"].contains("schema_id") && policy_json.is_object()) {
+        line["spatial_mask"]["schema_version"] = policy_json.value("schema_version", 1);
+    }
     return line;
+}
+
+bool spatial_mask_active(const YoloResultRecord& record)
+{
+    return record.spatial_mask.policy && record.spatial_mask.policy->is_object() &&
+           record.spatial_mask.policy->value("mode", std::string("off")) != "off";
 }
 
 }  // namespace
@@ -348,7 +361,11 @@ int YoloEventLogger::LineVersion(const YoloResultRecord& record) const
 template <class Block>
 bool spatial_mask_block(const YoloResultRecord& record, Block* block, std::string* error)
 {
-    return ev::parse(spatial_mask_policy_json(record), block, error, "/spatial_mask");
+    // The v3 struct carries the block's keys verbatim; a v2 policy (v5 log) is
+    // carried with its version set back by as_v5 and checked against v5.
+    nlohmann::json policy = spatial_mask_policy_json(record);
+    if (policy.is_object()) policy["schema_version"] = 1;
+    return ev::parse(policy, block, error, "/spatial_mask");
 }
 
 void YoloEventLogger::WriteLine(const nlohmann::json& line, const YoloResultRecord& record)
@@ -380,9 +397,10 @@ void YoloEventLogger::WriteSessionHeaderIfNeeded(const YoloResultRecord& record)
     if (!header_written_folders_.insert(record.recording_folder).second) {
         return;
     }
-    // The folder's line version is fixed here: v4 only when the target filter
+    // The folder's line version is fixed here: v5 only when the mask or the target filter
     // is on, so every other recording keeps the v3 log Palette already reads.
-    line_version_by_folder_[record.recording_folder] = record.target_filter_enabled ? 4 : 3;
+    line_version_by_folder_[record.recording_folder] =
+        (record.target_filter_enabled || spatial_mask_active(record)) ? 5 : 3;
     last_target_filter_generation_by_folder_[record.recording_folder] = record.spatial_mask.policy_generation;
     // Model identity: the engine bytes hashed once per path (cached by
     // model_identity, already resolved by the recording snapshot) plus the
@@ -415,10 +433,10 @@ void YoloEventLogger::WriteSessionHeaderIfNeeded(const YoloResultRecord& record)
         RefuseLine("session_header", error, record);
         return;
     }
-    if (LineVersion(record) == 4) {
-        nlohmann::json line = as_v4(ev::to_json(header));
-        line["target_filter"] = ev4::to_json(target_filter_block(record));
-        ev4::OrangeYoloEventV4 check;
+    if (LineVersion(record) == 5) {
+        nlohmann::json line = as_v5(ev::to_json(header), spatial_mask_policy_json(record));
+        if (record.target_filter_enabled) line["target_filter"] = ev4::to_json(target_filter_block(record));
+        ev4::OrangeYoloEventV5 check;
         if (!ev4::parse(line, &check, &error)) {
             RefuseLine("session_header", error, record);
             return;
@@ -444,9 +462,9 @@ void YoloEventLogger::WriteSpatialMaskPolicyIfChanged(const YoloResultRecord& re
         RefuseLine("spatial_mask_policy", error, record);
         return;
     }
-    if (LineVersion(record) == 4) {
-        nlohmann::json line = as_v4(ev::to_json(policy));
-        ev4::OrangeYoloEventV4 check;
+    if (LineVersion(record) == 5) {
+        nlohmann::json line = as_v5(ev::to_json(policy), spatial_mask_policy_json(record));
+        ev4::OrangeYoloEventV5 check;
         if (!ev4::parse(line, &check, &error)) {
             RefuseLine("spatial_mask_policy", error, record);
             return;
@@ -459,7 +477,7 @@ void YoloEventLogger::WriteSpatialMaskPolicyIfChanged(const YoloResultRecord& re
 
 void YoloEventLogger::WriteTargetFilterPolicyIfChanged(const YoloResultRecord& record)
 {
-    if (LineVersion(record) != 4) {
+    if (LineVersion(record) != 5 || !record.target_filter_enabled) {
         return;
     }
     uint64_t& last = last_target_filter_generation_by_folder_[record.recording_folder];
@@ -467,7 +485,7 @@ void YoloEventLogger::WriteTargetFilterPolicyIfChanged(const YoloResultRecord& r
         return;
     }
     last = record.spatial_mask.policy_generation;
-    ev4::OrangeYoloEventV4TargetFilterPolicy policy;
+    ev4::OrangeYoloEventV5TargetFilterPolicy policy;
     policy.camera_serial = camera_serial_;
     policy.frame.recording_frame_id = record.recording_frame_id;
     policy.target_filter = target_filter_block(record);
@@ -564,10 +582,10 @@ void YoloEventLogger::WriteResult(const YoloResultRecord& record) {
     line.citrus_live_ipc.requested = record.ipc_requested;
     line.citrus_live_ipc.request_status = record.ipc_request_status;
 
-    if (LineVersion(record) == 4) {
-        nlohmann::json v4 = as_v4(ev::to_json(line));
-        v4["target_filter"] = ev4::to_json(target_filter_frame(record));
-        WriteLine(v4, record);
+    if (LineVersion(record) == 5) {
+        nlohmann::json v5 = as_v5(ev::to_json(line), nlohmann::json());
+        if (record.target_filter_enabled) v5["target_filter"] = ev4::to_json(target_filter_frame(record));
+        WriteLine(v5, record);
     } else {
         WriteLine(ev::to_json(line), record);
     }

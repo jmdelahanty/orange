@@ -99,9 +99,10 @@ YoloEventLogValidationStats summarize_yolo_event_log(
         std::string parse_error;
         bool target_filter_policy = false;
         int line_version = 0;
+        int policy_record_version = 1;
         const event_log_reader::LineStatus line_status =
-            event_log_reader::parse_yolo_line_v3_or_v4(line, &parsed, &target_filter_policy,
-                                                       &line_version, &parse_error);
+            event_log_reader::parse_yolo_line_any_version(line, &parsed, &target_filter_policy,
+                                                       &line_version, &parse_error, &policy_record_version);
         if (line_status == event_log_reader::LineStatus::kOk) {
             // One version per file (the session header's).
             if (log_version == 0) log_version = line_version;
@@ -127,12 +128,12 @@ YoloEventLogValidationStats summarize_yolo_event_log(
         if (const auto* header = std::get_if<event_log_reader::yolo::OrangeYoloEventV3SessionHeader>(&parsed)) {
             stats.header_rows++;
             if (stats.rows != 0 || session.header) stats.schema_errors++;  // one header, first
-            session.Absorb(*header);
+            session.Absorb(*header, policy_record_version);
             continue;
         }
         if (const auto* policy = std::get_if<event_log_reader::yolo::OrangeYoloEventV3SpatialMaskPolicy>(&parsed)) {
             stats.header_rows++;
-            session.Absorb(*policy);
+            session.Absorb(*policy, policy_record_version);
             continue;
         }
         const auto& event = std::get<event_log_reader::yolo::OrangeYoloEventV3YoloResult>(parsed);

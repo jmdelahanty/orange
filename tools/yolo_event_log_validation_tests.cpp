@@ -408,7 +408,13 @@ void test_active_policy_line_passes()
             text += nlohmann::json{{"schema_id", "orange.yolo_event"}, {"schema_version", 3},
                                    {"event_kind", "spatial_mask_policy"}, {"camera_serial", kCameraSerial},
                                    {"frame", {{"recording_frame_id", 11}}},
-                                   {"spatial_mask", policy_json(gate_only_policy(), 2)}}.dump() + "\n";
+                                   {"spatial_mask", [] {
+                                       // A v3 log carries policy v1 (logs written before
+                                       // 2026-12-01; an active policy is now v2 in a v5 log).
+                                       auto p = policy_json(gate_only_policy(), 2);
+                                       p["schema_version"] = 1;
+                                       return p;
+                                   }()}}.dump() + "\n";
         }
         text += line + "\n";
     }
@@ -431,6 +437,7 @@ void test_contradictory_policy_fails()
     nlohmann::json header = make_header();
     header["spatial_mask"] = policy_json(gate_only_policy(), 1);
     header["spatial_mask"]["input_mask"]["enabled"] = true;
+    header["spatial_mask"]["schema_version"] = 1;  // a v3 log carries policy v1
     file << header.dump() << "\n";
     for (uint64_t frame = 1; frame <= 5; ++frame) file << make_event(frame, frame, config).dump() << "\n";
     file.close();

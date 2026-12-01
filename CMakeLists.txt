@@ -210,11 +210,13 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(ORANGE_GENERATED_DIR "${CMAKE_BINARY_DIR}/generated")
 set(ORANGE_GENERATED_SCHEMAS
     "orange_yolo_event_v3:yolo_event_v3"
-    "orange_yolo_event_v4:yolo_event_v4"
+    "orange_yolo_event_v5:yolo_event_v5"
     "orange_pose_event_v3:pose_event_v3"
     "orange_tensorrt_engine_manifest_v1:tensorrt_engine_manifest_v1"
     "orange_analytics_spatial_mask_runtime_v1:spatial_mask_runtime_v1"
     "orange_analytics_spatial_mask_recording_arm_v1:spatial_mask_recording_arm_v1"
+    "orange_analytics_spatial_mask_runtime_v2:spatial_mask_runtime_v2"
+    "orange_analytics_spatial_mask_recording_arm_v2:spatial_mask_recording_arm_v2"
     "orange_analytics_target_filter_recording_arm_v1:target_filter_recording_arm_v1"
     "orange_recording_detect_model_v1:recording_detect_model_v1"
     "orange_recording_pose_model_v2:recording_pose_model_v2"
@@ -1629,13 +1631,15 @@ if(BUILD_TESTING)
     target_link_libraries(yolo_event_log_drain_tests PRIVATE Threads::Threads)
     add_test(NAME yolo_event_log_drain_tests COMMAND yolo_event_log_drain_tests)
 
-    add_executable(yolo_event_log_v4_tests
-        "tools/yolo_event_log_v4_tests.cpp" "${SRC_DIR}/yolo_event_log.cpp" "${SRC_DIR}/yolo_event_log_validation.cpp"
+    add_executable(yolo_event_log_v5_tests
+        "tools/yolo_event_log_v5_tests.cpp" "${SRC_DIR}/yolo_event_log.cpp" "${SRC_DIR}/yolo_event_log_validation.cpp"
         "${SRC_DIR}/model_identity.cpp" "${SRC_DIR}/pose_skeleton_sidecar.cpp")
-    target_include_directories(yolo_event_log_v4_tests PRIVATE ${ORANGE_COMMON_INCLUDE_DIRS})
-    target_compile_features(yolo_event_log_v4_tests PRIVATE cxx_std_17)
-    target_link_libraries(yolo_event_log_v4_tests PRIVATE Threads::Threads)
-    add_test(NAME yolo_event_log_v4_tests COMMAND yolo_event_log_v4_tests)
+    target_include_directories(yolo_event_log_v5_tests PRIVATE ${ORANGE_COMMON_INCLUDE_DIRS})
+    target_compile_features(yolo_event_log_v5_tests PRIVATE cxx_std_17)
+    target_link_libraries(yolo_event_log_v5_tests PRIVATE Threads::Threads)
+    target_compile_definitions(yolo_event_log_v5_tests PRIVATE
+        ORANGE_SPATIAL_MASK_V3_CONTRACT="${CMAKE_SOURCE_DIR}/tools/fixtures/spatial_mask_v3_contract/recording_geometry_contract_cameras_20261201.json")
+    add_test(NAME yolo_event_log_v5_tests COMMAND yolo_event_log_v5_tests)
 
     add_executable(yolo_event_log_golden_tests
         "tools/yolo_event_log_golden_tests.cpp" "${SRC_DIR}/yolo_event_log.cpp"
