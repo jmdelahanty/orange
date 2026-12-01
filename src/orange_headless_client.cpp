@@ -80,6 +80,7 @@
 #include "yolov8_det.h"
 #include "yolo_worker.h"
 #include "spatial_mask_arm_record.h"
+#include "target_filter_arm_record.h"
 #include "yolo_event_log.h"
 #include "yolo_event_log_validation.h"
 #include "crop_producer_worker.h"
@@ -5153,6 +5154,17 @@ bool start_camera_thread(std::vector<std::thread> &camera_threads,
                 orange::analytics_mask::headless_arm_record(
                     spatial_mode, spatial_config.config.source,
                     spatial_config.config.input_context_outset_px);
+            // Target filter v1 rides on each camera's spatial mask policy.
+            const auto target_filter =
+                orange::target_filter::resolve_config_from_environment();
+            if (!target_filter.ok) {
+                throw std::runtime_error(target_filter.error);
+            }
+            orange::target_filter::ArmRecord target_filter_record =
+                orange::target_filter::arm_record(target_filter.config, target_filter.source);
+            if (target_filter_record.status == "armed") {
+                target_filter_record.status = "armed_before_worker_start";
+            }
             std::size_t armed_spatial_workers = 0;
             for (int idx : selected_indices) {
                 if (!yolo_workers[idx]) {
@@ -5183,6 +5195,20 @@ bool start_camera_thread(std::vector<std::thread> &camera_threads,
                             resolved.error);
                     }
                     policy = std::move(resolved.policy);
+                }
+                policy.target_filter = target_filter.config;
+                {
+                    std::string filter_error;
+                    if (!orange::target_filter::check_armable(
+                            target_filter.config,
+                            spatial_mode != orange::analytics_mask::Mode::kOff,
+                            policy.pixels_per_mm, &filter_error)) {
+                        throw std::runtime_error(
+                            "headless target filter camera " + serial + ": " + filter_error);
+                    }
+                    if (target_filter.config.mode != orange::target_filter::Mode::kOff) {
+                        orange::target_filter::add_camera(&target_filter_record, serial, policy);
+                    }
                 }
 
                 std::uint64_t generation = 0;
@@ -5217,6 +5243,8 @@ bool start_camera_thread(std::vector<std::thread> &camera_threads,
             if (enable_artifacts) {
                 orange::analytics_mask::store_arm_record(
                     &headless_recording_geometry_contract, spatial_runtime);
+                orange::target_filter::store_arm_record(
+                    &headless_recording_geometry_contract, target_filter_record);
                 std::string geometry_error;
                 if (!write_recording_geometry_contract(
                         record_folder,

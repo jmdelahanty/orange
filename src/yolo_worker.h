@@ -170,6 +170,26 @@ private:
     // Worker-thread-owned after frame-boundary application.
     orange::analytics_mask::Policy active_spatial_mask_policy_;
     std::shared_ptr<const nlohmann::json> active_spatial_mask_policy_json_;
+
+    // Target filter v1 (src/target_filter.h), applied with the spatial mask
+    // policy. The device state is updated by the ROI selection on the YOLO
+    // stream; the host twin steps on the CPU's detections and is compared
+    // with the device output every frame (it stops comparing after a frame it
+    // could not step, until the next arm).
+    void StepTargetFilterHostTwin(WORKER_ENTRY* entry, bool device_ran, bool finished_in_time,
+                                  const DetectRoi* device_result);
+    orange::target_filter::Params active_target_filter_{};
+    orange::target_filter::RegionState* d_target_filter_state_ = nullptr;
+    orange::target_filter::RegionState host_target_filter_state_{};
+    bool host_target_filter_synced_ = true;
+    orange::target_filter::FrameOutput last_target_filter_output_{};
+    std::atomic<uint64_t> target_filter_frames_{0};
+    std::atomic<uint64_t> target_filter_compared_{0};
+    std::atomic<uint64_t> target_filter_mismatches_{0};
+    std::atomic<uint64_t> target_filter_rejected_{0};
+    std::atomic<uint64_t> target_filter_relocated_{0};
+    std::atomic<uint64_t> target_filter_held_{0};
+    std::atomic<uint64_t> target_filter_lost_{0};
 };
 
 #endif // YOLO_WORKER_H

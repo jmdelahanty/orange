@@ -1115,6 +1115,7 @@ YoloWorker::~YoloWorker() {
         if (debayer_gpu_.d_debayer) { cudaFree(debayer_gpu_.d_debayer); }
         if (frame_original_gpu_.d_orig) { cudaFree(frame_original_gpu_.d_orig); }
         if (yolov8_instance_) { delete yolov8_instance_; }
+        if (d_target_filter_state_) { cudaFree(d_target_filter_state_); d_target_filter_state_ = nullptr; }
     }
 
     if (fb_builder_) delete fb_builder_;
@@ -1125,6 +1126,17 @@ YoloWorker::~YoloWorker() {
                   << " match=" << device_roi_matches_.load(std::memory_order_relaxed)
                   << " mismatch=" << device_roi_mismatches_.load(std::memory_order_relaxed)
                   << " masked=" << device_roi_masked_.load(std::memory_order_relaxed)
+                  << std::endl;
+    }
+    if (target_filter_frames_.load(std::memory_order_relaxed) > 0) {
+        std::cout << "[YOLO] target filter summary for " << threadName
+                  << " frames=" << target_filter_frames_.load(std::memory_order_relaxed)
+                  << " compared=" << target_filter_compared_.load(std::memory_order_relaxed)
+                  << " mismatch=" << target_filter_mismatches_.load(std::memory_order_relaxed)
+                  << " rejected=" << target_filter_rejected_.load(std::memory_order_relaxed)
+                  << " relocated=" << target_filter_relocated_.load(std::memory_order_relaxed)
+                  << " held=" << target_filter_held_.load(std::memory_order_relaxed)
+                  << " lost=" << target_filter_lost_.load(std::memory_order_relaxed)
                   << std::endl;
     }
     if (fused_timing_created_) {
@@ -1195,6 +1207,8 @@ void YoloWorker::FillDeviceRoiParams(
         p.gate_cy = policy.centroid_gate_circle.cy;
         p.gate_radius = policy.centroid_gate_circle.radius;
     }
+    p.target_filter = active_target_filter_;
+    p.target_state = d_target_filter_state_;
 }
 
 // Step 3: capture one fused graph per pose slot. Runs once, on the worker
@@ -1247,6 +1261,8 @@ bool YoloWorker::CaptureFusedGraphs(
             args.mask = *mask;
         }
         FillDeviceRoiParams(args.roi_params, w, h, active_spatial_mask_policy_);
+        // The capture's warm launch must not step the target filter state.
+        args.roi_params.target_filter.enabled = 0;
         std::atomic_thread_fence(std::memory_order_seq_cst);
 
         cudaGraph_t graph = nullptr;
@@ -1464,6 +1480,31 @@ void YoloWorker::ApplyPendingSpatialMaskPolicyAtFrameBoundary()
     }
     active_spatial_mask_policy_ = std::move(next);
     active_spatial_mask_policy_json_ = std::move(next_json);
+    // Target filter: new parameters and a fresh state for the new arm. The
+    // reset is ordered on the YOLO stream before the next frame's selection.
+    active_target_filter_ = orange::target_filter::apply(
+        active_spatial_mask_policy_.target_filter, active_spatial_mask_policy_.pixels_per_mm);
+    if (active_target_filter_.enabled) {
+        if (!d_target_filter_state_ &&
+            cudaMalloc(reinterpret_cast<void**>(&d_target_filter_state_),
+                       sizeof(orange::target_filter::RegionState) *
+                           orange::target_filter::kMaxRegions) != cudaSuccess) {
+            cudaGetLastError();
+            d_target_filter_state_ = nullptr;
+            active_target_filter_.enabled = 0;
+            std::cerr << "[YOLO][target_filter] " << threadName
+                      << " device state allocation failed; filter disabled" << std::endl;
+        }
+        if (d_target_filter_state_) {
+            ck(cudaMemsetAsync(d_target_filter_state_, 0,
+                               sizeof(orange::target_filter::RegionState) *
+                                   orange::target_filter::kMaxRegions,
+                               yolov8_instance_->stream));
+        }
+    }
+    host_target_filter_state_ = orange::target_filter::RegionState{};
+    host_target_filter_synced_ = true;
+    last_target_filter_output_ = orange::target_filter::FrameOutput{};
     applied_spatial_mask_generation_.store(requested, std::memory_order_release);
     spatial_mask_cv_.notify_all();
     std::cout << "[YOLO][spatial_mask] " << threadName
@@ -1471,6 +1512,70 @@ void YoloWorker::ApplyPendingSpatialMaskPolicyAtFrameBoundary()
               << " mode=" << orange::analytics_mask::mode_to_string(
                      active_spatial_mask_policy_.mode)
               << std::endl;
+}
+
+void YoloWorker::StepTargetFilterHostTwin(
+    WORKER_ENTRY* entry, const bool device_ran, const bool finished_in_time,
+    const DetectRoi* device_result)
+{
+    namespace tf = orange::target_filter;
+    tf::FrameInput in;
+    if (finished_in_time && !entry->detections.empty()) {
+        // The same selection as the device and the crop producer: highest
+        // score, first of equals, among the mask-filtered detections.
+        const pose::Object best = *std::max_element(
+            entry->detections.begin(), entry->detections.end(),
+            [](const pose::Object& a, const pose::Object& b) { return a.prob < b.prob; });
+        in.has_box = 1;
+        in.box_x = best.rect.x; in.box_y = best.rect.y;
+        in.box_w = best.rect.width; in.box_h = best.rect.height;
+        in.box_conf = best.prob;
+    }
+    in.t_ns = static_cast<int64_t>(entry->timestamp);
+    in.stream_frame_id = entry->frame_id;
+    in.recording_frame_id = entry->recording_frame_id;
+    tf::FrameOutput host_out;
+    if (host_target_filter_synced_) {
+        tf::step_target_filter<tf::HostFloatOps>(
+            active_target_filter_, host_target_filter_state_, in, host_out);
+    }
+    if (device_ran && !finished_in_time) {
+        // The device stepped on a box this thread never saw.
+        host_target_filter_synced_ = false;
+    }
+    const tf::FrameOutput* out = &host_out;
+    if (device_result) {
+        out = &device_result->target;
+        if (host_target_filter_synced_) {
+            target_filter_compared_.fetch_add(1, std::memory_order_relaxed);
+            if (std::memcmp(&host_out, out, sizeof(host_out)) != 0) {
+                const uint64_t n = target_filter_mismatches_.fetch_add(1, std::memory_order_relaxed);
+                if (n < 10) {
+                    std::cerr << "[YOLO][target_filter] device/host mismatch cam="
+                              << associated_camera_params_->camera_serial
+                              << " frame=" << entry->frame_id
+                              << " device state=" << out->state << " decision=" << out->decision
+                              << " host state=" << host_out.state << " decision=" << host_out.decision
+                              << std::endl;
+                }
+                // Continue from the device: it is what the pipeline used.
+                host_target_filter_synced_ = false;
+            }
+        }
+    } else if (!host_target_filter_synced_) {
+        return;  // neither side has a trustworthy output this frame
+    }
+    last_target_filter_output_ = *out;
+    target_filter_frames_.fetch_add(1, std::memory_order_relaxed);
+    if (out->rejected_this_frame) target_filter_rejected_.fetch_add(1, std::memory_order_relaxed);
+    if (out->decision == static_cast<uint32_t>(tf::Decision::kRelocated)) {
+        target_filter_relocated_.fetch_add(1, std::memory_order_relaxed);
+    }
+    if (out->state == static_cast<uint32_t>(tf::State::kHeld)) {
+        target_filter_held_.fetch_add(1, std::memory_order_relaxed);
+    } else if (out->state == static_cast<uint32_t>(tf::State::kLost)) {
+        target_filter_lost_.fetch_add(1, std::memory_order_relaxed);
+    }
 }
 
 void YoloWorker::SetDisplayWorker(COpenGLDisplay* display_worker) {
@@ -1949,6 +2054,9 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
         // slot's argument block.
         auto fill_device_roi_params = [&](DetectRoiParams& p) {
             FillDeviceRoiParams(p, entry->width, entry->height, spatial_mask_policy);
+            p.frame_camera_timestamp_ns = static_cast<long long>(entry->timestamp);
+            p.frame_stream_frame_id = static_cast<unsigned long long>(entry->frame_id);
+            p.frame_recording_frame_id = static_cast<unsigned long long>(entry->recording_frame_id);
         };
 
         // Step 3 (ORANGE_ANALYTICS_FUSED_FRAME): one captured graph per pose
@@ -2561,6 +2669,14 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
                     }
                 }
             }
+        }
+
+        if (active_target_filter_.enabled && !skip_cpu_results && !synthetic_detection_mode) {
+            const DetectRoi* device_result = nullptr;
+            if (device_roi_enabled && finished_in_time) {
+                device_result = fused_this_frame ? fused_view.h_roi : entry->h_detect_roi;
+            }
+            StepTargetFilterHostTwin(entry, device_roi_enabled, finished_in_time, device_result);
         }
 
         // Update velocity tracking with new detections

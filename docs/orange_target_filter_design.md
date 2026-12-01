@@ -337,8 +337,10 @@ decision and belongs to Citrus: the cutoff (for example heading only while
 keypoint-confidence floor are recorded on the Citrus side, as a protocol field
 or a versioned rule in the H5 (citrus-agent). Jeremy set N = 200 ms
 (2026-12-01, relayed by citrus-agent): Citrus uses held-frame pose for heading
-only while `target_age_ns` <= 200 ms. The confidence floor and where the rule
-is recorded are settled in the Citrus revision 5 scope. Orange is unchanged.
+only while `target_age_ns` <= 200 ms. Jeremy settled the rest the same day:
+the confidence floor is the `min_confidence` Citrus already applies to heading
+on fresh frames, and the rule is fixed and versioned, `citrus.held_pose_heading.v1`,
+recorded once per session in the H5 (not a protocol field). Orange is unchanged.
 
 ## Open questions
 

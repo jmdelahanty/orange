@@ -7597,6 +7597,54 @@
   ],
   "schemas": []
  },
+ "src/target_filter_arm_record.h": {
+  "csv_headers": [],
+  "json_keys": [
+   "acquire_persist_ms",
+   "acquire_persist_ns",
+   "cameras",
+   "candidate_gap_ms",
+   "candidate_gap_ns",
+   "cluster_px",
+   "config_digest",
+   "config_hash_hex",
+   "configuration_source",
+   "error",
+   "gate_min_mm",
+   "gate_min_px",
+   "hold_ms",
+   "hold_ns",
+   "max_speed_mm_per_s",
+   "max_speed_px_per_ms",
+   "mode",
+   "parameters",
+   "pixels_per_mm",
+   "region_count",
+   "registration_id",
+   "relocate_cluster_mm",
+   "relocate_persist_ms",
+   "relocate_persist_ns",
+   "rule_version",
+   "schema_id",
+   "schema_version",
+   "status",
+   "target_filter",
+   "target_filter_version"
+  ],
+  "schemas": [
+   [
+    "orange.analytics.target_filter_recording_arm",
+    "1"
+   ]
+  ]
+ },
+ "src/target_filter_config.h": {
+  "csv_headers": [],
+  "json_keys": [
+   "target_filter_version"
+  ],
+  "schemas": []
+ },
  "src/timing/diagnostics_index.h": {
   "csv_headers": [],
   "json_keys": [

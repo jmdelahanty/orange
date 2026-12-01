@@ -214,6 +214,7 @@ set(ORANGE_GENERATED_SCHEMAS
     "orange_tensorrt_engine_manifest_v1:tensorrt_engine_manifest_v1"
     "orange_analytics_spatial_mask_runtime_v1:spatial_mask_runtime_v1"
     "orange_analytics_spatial_mask_recording_arm_v1:spatial_mask_recording_arm_v1"
+    "orange_analytics_target_filter_recording_arm_v1:target_filter_recording_arm_v1"
     "orange_recording_detect_model_v1:recording_detect_model_v1"
     "orange_recording_pose_model_v2:recording_pose_model_v2"
     "orange_recording_model_artifacts_v2:recording_model_artifacts_v2"

@@ -177,6 +177,24 @@ void test_resolution_and_outset()
                  valid_contract(), "2010095", 4512, 4512,
                  Mode::kGateOnly, 0.0f, -1.0f).ok,
             "negative gate outset must fail");
+
+    // The target filter's scale: absent in the fixture (0), read from the
+    // accepted inner rim boundary's dish_top_rim camera_scale when present.
+    require(resolved.policy.pixels_per_mm == 0.0, "no camera_scale -> 0");
+    nlohmann::json scaled = valid_contract();
+    nlohmann::json& entry = scaled["cameras"]["2010095"]["daily_registration_geometry"]["recording_snapshot_entry"];
+    entry["accepted_inner_rim_boundary"]["camera_scale"] = {
+        {"target_plane", "dish_top_rim"}, {"coordinate_space", "camera_native_pixels"},
+        {"pixels_per_mm", 53.56462232166547}};
+    ResolveResult with_scale = resolve_policy_from_recording_geometry_contract(
+        scaled, "2010095", 4512, 4512, Mode::kGateAndInputMask, 0.0f, 25.0f);
+    require(with_scale.ok, with_scale.error);
+    require(with_scale.policy.pixels_per_mm == 53.56462232166547, "camera_scale read");
+    entry["accepted_inner_rim_boundary"]["camera_scale"]["target_plane"] = "projected_surface";
+    require(resolve_policy_from_recording_geometry_contract(
+                scaled, "2010095", 4512, 4512, Mode::kGateAndInputMask, 0.0f, 25.0f)
+                    .policy.pixels_per_mm == 0.0,
+            "a scale on another plane is not used");
 }
 
 void test_standalone_physical_registration_precedence()

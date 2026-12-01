@@ -28,6 +28,7 @@
 #include "enet_thread.h"
 #include "yolo_worker.h"
 #include "spatial_mask_arm_record.h"
+#include "target_filter_arm_record.h"
 #include "global.h"
 #include "encoder_preprocess_worker.h"
 #include "encoder_hw_worker.h"
@@ -2222,6 +2223,22 @@ GuiYoloSpatialMaskArmResult arm_gui_yolo_spatial_masks(
     orange::analytics_mask::ArmRecord runtime = orange::analytics_mask::gui_arm_record(
         config.mode, config.source, config.input_context_outset_px, config.apply_timeout_ms);
 
+    // Target filter v1 (src/target_filter_config.h) rides on each camera's
+    // spatial mask policy; its own arm record sits beside the mask's.
+    const orange::target_filter::ResolvedConfig target_filter =
+        orange::target_filter::resolve_config_from_environment();
+    if (!target_filter.ok) {
+        result.error = target_filter.error;
+        orange::target_filter::store_arm_record(
+            recording_geometry_contract,
+            orange::target_filter::failed_arm_record(target_filter.config, result.error));
+        orange::analytics_mask::set_arm_failed(&runtime, result.error);
+        orange::analytics_mask::store_arm_record(recording_geometry_contract, runtime);
+        return result;
+    }
+    orange::target_filter::ArmRecord target_filter_record =
+        orange::target_filter::arm_record(target_filter.config, target_filter.source);
+
     struct PendingArm {
         int camera_index = -1;
         std::string camera_serial;
@@ -2274,6 +2291,25 @@ GuiYoloSpatialMaskArmResult arm_gui_yolo_spatial_masks(
             }
             arm.policy = std::move(resolved.policy);
         }
+        arm.policy.target_filter = target_filter.config;
+        {
+            std::string filter_error;
+            if (!orange::target_filter::check_armable(
+                    target_filter.config,
+                    config.mode != orange::analytics_mask::Mode::kOff,
+                    arm.policy.pixels_per_mm, &filter_error)) {
+                result.error = "camera " + arm.camera_serial + ": " + filter_error;
+                orange::target_filter::store_arm_record(
+                    recording_geometry_contract,
+                    orange::target_filter::failed_arm_record(target_filter.config, result.error));
+                orange::analytics_mask::set_arm_failed(&runtime, result.error);
+                orange::analytics_mask::store_arm_record(recording_geometry_contract, runtime);
+                return result;
+            }
+            if (target_filter.config.mode != orange::target_filter::Mode::kOff) {
+                orange::target_filter::add_camera(&target_filter_record, arm.camera_serial, arm.policy);
+            }
+        }
         orange::analytics_mask::set_camera_policy(
             &runtime, arm.camera_serial, arm.policy, "resolved");
         pending.push_back(std::move(arm));
@@ -2282,6 +2318,7 @@ GuiYoloSpatialMaskArmResult arm_gui_yolo_spatial_masks(
     if (pending.empty()) {
         runtime.status = "not_applicable_no_yolo_workers";
         orange::analytics_mask::store_arm_record(recording_geometry_contract, runtime);
+        orange::target_filter::store_arm_record(recording_geometry_contract, target_filter_record);
         result.ok = true;
         return result;
     }
@@ -2342,6 +2379,7 @@ GuiYoloSpatialMaskArmResult arm_gui_yolo_spatial_masks(
     runtime.status = "armed";
     runtime.armed_camera_count = pending.size();
     orange::analytics_mask::store_arm_record(recording_geometry_contract, runtime);
+    orange::target_filter::store_arm_record(recording_geometry_contract, target_filter_record);
     result.ok = true;
     return result;
 }

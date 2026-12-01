@@ -3,6 +3,7 @@
 #include "json.hpp"
 #include "citrus_recording_geometry.h"
 #include "orange_outputs/orange_analytics_spatial_mask_runtime_v1.h"
+#include "target_filter.h"
 
 #include <algorithm>
 #include <cctype>
@@ -193,6 +194,12 @@ struct Policy {
     std::string source_path;
     std::string recording_relative_path;
     std::string source_sha256;
+    // The registration's dish-top-rim scale (accepted_inner_rim_boundary.
+    // camera_scale), 0 when the observation has none. The target filter
+    // (src/target_filter.h) converts mm with it.
+    double pixels_per_mm = 0.0;
+    // Target filter v1 configuration for this arm (mode off = not running).
+    orange::target_filter::Config target_filter;
 };
 
 inline bool validate_policy(const Policy& policy, std::string* error_out = nullptr)
@@ -562,6 +569,20 @@ inline ResolveResult resolve_policy_from_recording_geometry_contract(
     result.policy.centroid_gate_circle.radius += centroid_gate_outset_px;
     result.policy.input_circle = result.policy.centroid_gate_circle;
     result.policy.input_circle.radius += input_context_outset_px;
+
+    // Dish-top-rim scale for the target filter (optional here; the filter's
+    // arm check requires it).
+    if (const nlohmann::json* inner = detail::object_member(*entry, "accepted_inner_rim_boundary")) {
+        if (const nlohmann::json* scale = detail::object_member(*inner, "camera_scale")) {
+            const auto ppmm_it = scale->find("pixels_per_mm");
+            if (detail::string_or_empty(*scale, "target_plane") == "dish_top_rim" &&
+                detail::string_or_empty(*scale, "coordinate_space") == "camera_native_pixels" &&
+                ppmm_it != scale->end() && ppmm_it->is_number() &&
+                std::isfinite(ppmm_it->get<double>()) && ppmm_it->get<double>() > 0.0) {
+                result.policy.pixels_per_mm = ppmm_it->get<double>();
+            }
+        }
+    }
 
     const nlohmann::json* calibration_ref =
         detail::object_member(*entry, "calibration_ref");
