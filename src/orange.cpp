@@ -6654,8 +6654,29 @@ int main(int /*argc*/, char ** /*args*/) {
     // finalize poll and those requests then never ran: a citrus_completion
     // stop drained "forever" (S8), the forced finalize could not stop the
     // stream and SIGTERM waited until the wrapper's KILL. Stops are applied
-    // here when the window is not drawn; starts wait for it (logged once).
+    // here when the window is not drawn; starts are latched (below).
     bool gui_local_window_hidden_noted = false;
+    // Start requests (camera open, stream start, record start) are one-shot:
+    // the autorun and local control raise each once. Made on a frame where
+    // the Local window is not drawn, they were lost and the autorun timed out
+    // ("timed out opening cameras", 2026-11-23 with Local collapsed). They are
+    // now latched until the Local window consumes them, and while one is
+    // pending the window is uncollapsed and focused so it is drawn.
+    GuiAutorunRequests gui_latched_local_start_requests;
+    auto gui_start_requests_of = [&](const GuiAutorunRequests& requests) {
+        GuiAutorunRequests starts;
+        // Each is still a start only in the state that made it one (the Local
+        // button for open_cameras closes open cameras, the toggles stop).
+        starts.open_cameras = requests.open_cameras && !camera_control->open;
+        starts.toggle_streaming =
+            requests.toggle_streaming && camera_control->open && !camera_control->subscribe;
+        starts.toggle_recording =
+            requests.toggle_recording && camera_control->open && !camera_control->record_video;
+        return starts;
+    };
+    auto gui_any_start_request = [](const GuiAutorunRequests& requests) {
+        return requests.open_cameras || requests.toggle_streaming || requests.toggle_recording;
+    };
     auto gui_apply_stop_requests_without_local_window =
         [&](const GuiAutorunRequests& requests,
             const bool calibration_tool_busy_now,
@@ -8161,6 +8182,20 @@ int main(int /*argc*/, char ** /*args*/) {
         // local-control stop requests (forced finalize, signal exit,
         // exit-after-finalize stream stop), so those are handled below when it
         // is not drawn, and the finalize poll runs after it unconditionally.
+        {
+            // A latched start is re-checked against the current state first.
+            const GuiAutorunRequests latched = gui_start_requests_of(gui_latched_local_start_requests);
+            gui_autorun_requests.open_cameras = gui_autorun_requests.open_cameras || latched.open_cameras;
+            gui_autorun_requests.toggle_streaming =
+                gui_autorun_requests.toggle_streaming || latched.toggle_streaming;
+            gui_autorun_requests.toggle_recording =
+                gui_autorun_requests.toggle_recording || latched.toggle_recording;
+        }
+        gui_latched_local_start_requests = GuiAutorunRequests{};
+        if (gui_any_start_request(gui_start_requests_of(gui_autorun_requests))) {
+            ImGui::SetNextWindowCollapsed(false, ImGuiCond_Always);
+            ImGui::SetNextWindowFocus();
+        }
         const bool gui_local_window_drawn = ImGui::Begin("Local");
         if (gui_local_window_drawn) {
             if (camera_control->open) {
@@ -8786,6 +8821,14 @@ int main(int /*argc*/, char ** /*args*/) {
             std::chrono::steady_clock::now());
 
         if (!gui_local_window_drawn) {
+            gui_latched_local_start_requests = gui_start_requests_of(gui_autorun_requests);
+            if (gui_any_start_request(gui_latched_local_start_requests)) {
+                std::cerr << "[GUI][local_window] start request latched until the Local window is drawn"
+                          << " open_cameras=" << (gui_latched_local_start_requests.open_cameras ? 1 : 0)
+                          << " stream_start=" << (gui_latched_local_start_requests.toggle_streaming ? 1 : 0)
+                          << " record_start=" << (gui_latched_local_start_requests.toggle_recording ? 1 : 0)
+                          << std::endl;
+            }
             gui_apply_stop_requests_without_local_window(
                 gui_autorun_requests,
                 calibration_tool_busy,

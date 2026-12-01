@@ -4163,6 +4163,27 @@ def test_attach_accepts_a_completed_previous_session() -> None:
         raise AssertionError("--attach with a launch command is refused")
 
 
+def test_attach_waits_for_the_day_ready_marker() -> None:
+    """--attach: no START before run_orange_citrus_day.sh has written its ready
+    marker (Citrus's startup settled; 2026-11-23 day s1 overlapped it)."""
+    module = load_module()
+    with tempfile.TemporaryDirectory() as tmp:
+        marker = Path(tmp) / "day_ready.json"
+        args = module.parse_args(["--attach", "--day-ready-marker", str(marker),
+                                  "--day-ready-timeout-seconds", "1.5"])
+        orchestrator = module.Orchestrator(args)
+        try:
+            orchestrator.wait_for_day_ready()
+        except module.OrchestratorError as exc:
+            require("ready marker" in str(exc), str(exc))
+        else:
+            raise AssertionError("a missing marker must refuse after the timeout")
+        marker.write_text('{"orange_pid": 1, "citrus_pid": 2, "settle_seconds": 30}')
+        orchestrator.wait_for_day_ready()
+        require(orchestrator.day_ready["settle_seconds"] == 30, "marker read")
+    require(module.parse_args([]).day_ready_marker == "/tmp/orange_citrus_day_ready.json", "default marker path")
+
+
 def test_lifecycle_waker() -> None:
     """Wake on a lifecycle row, else at the heartbeat; plain polling without a log."""
     module = load_module()
@@ -5365,6 +5386,7 @@ def main() -> int:
         test_event_log_follower_ignores_citrus_liveness_rows,
         test_citrus_terminal_timeout_follows_the_protocol,
         test_attach_accepts_a_completed_previous_session,
+        test_attach_waits_for_the_day_ready_marker,
         test_idle_citrus_before_orange_finalize_is_waited_out,
         test_capture_retries_while_image_levels_measure,
     ]

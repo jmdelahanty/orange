@@ -4051,7 +4051,30 @@ class Orchestrator:
             raise OrchestratorError("Citrus is no longer ready to start after the scene confirmation")
         return citrus
 
+    def wait_for_day_ready(self) -> None:
+        """--attach: the day launcher writes its ready marker once Citrus's
+        startup has settled (run_orange_citrus_day.sh); no START before it."""
+        marker = Path(self.args.day_ready_marker)
+        deadline = time.monotonic() + self.args.day_ready_timeout_seconds
+        noted = False
+        while not marker.exists():
+            if time.monotonic() > deadline:
+                raise OrchestratorError(
+                    f"--attach: the day launcher's ready marker {marker} did not appear within "
+                    f"{self.args.day_ready_timeout_seconds:.0f} s (is run_orange_citrus_day.sh running "
+                    "and past its Citrus settle?)")
+            if not noted:
+                print(f"[orchestrator] waiting for the day launcher's ready marker {marker}", flush=True)
+                noted = True
+            time.sleep(1.0)
+        try:
+            self.day_ready = json.loads(marker.read_text())
+        except (OSError, ValueError) as exc:
+            raise OrchestratorError(f"--attach: unreadable day ready marker {marker}: {exc}") from exc
+
     def run(self) -> dict[str, Any]:
+        if self.args.attach:
+            self.wait_for_day_ready()
         if self.args.orange_mode == "headless":
             return self.run_headless()
         final_citrus_status: dict[str, Any] = {}
@@ -5083,6 +5106,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="Run one session against an Orange and Citrus that are already open (scripts/"
                              "run_orange_citrus_day.sh): no launch, no shutdown; Citrus may show the previous "
                              "session's completed run. Refused with --orange-command or --citrus-command.")
+    parser.add_argument("--day-ready-marker", default="/tmp/orange_citrus_day_ready.json",
+                        help="--attach: the marker run_orange_citrus_day.sh writes after Citrus's startup settles.")
+    parser.add_argument("--day-ready-timeout-seconds", type=float, default=120.0)
     parser.add_argument(
         "--require-orange-local-control-event-log",
         action="store_true",

@@ -39,6 +39,11 @@ OUT_DIR=""
 EXECUTE=0
 ORANGE_SOCKET=/tmp/orange_local_control.sock
 CITRUS_SOCKET=/tmp/citrus_local_control.sock
+# Written once Citrus's startup has settled; run_orange_citrus_bound.sh --attach
+# waits for it before its first START (2026-11-23 day s1: Citrus's startup
+# overlapped the first START and the display jittered).
+DAY_READY_MARKER=/tmp/orange_citrus_day_ready.json
+CITRUS_SETTLE_SECONDS="${CITRUS_SETTLE_SECONDS:-30}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -112,6 +117,7 @@ if (( ! EXECUTE )); then
   exit 0
 fi
 
+rm -f "$DAY_READY_MARKER"
 for sock in "$ORANGE_SOCKET" "$CITRUS_SOCKET"; do
   if [[ -e "$sock" ]]; then
     echo "Refusing to start: $sock already exists (another Orange or Citrus, or a stale socket)" >&2
@@ -123,6 +129,7 @@ orange_pid=""
 citrus_pid=""
 end_day() {
   echo "[day] ending: stopping Citrus, then Orange"
+  rm -f "$DAY_READY_MARKER"
   [[ -n "$citrus_pid" ]] && kill -INT "$citrus_pid" 2>/dev/null || true
   [[ -n "$orange_pid" ]] && kill -TERM "$orange_pid" 2>/dev/null || true
   wait 2>/dev/null || true
@@ -150,6 +157,13 @@ socket_up "$ORANGE_SOCKET" || { echo "Orange's control socket did not come up; s
 citrus_pid=$!
 for _ in $(seq 1 120); do [[ -S "$CITRUS_SOCKET" ]] && break; sleep 1; done
 [[ -S "$CITRUS_SOCKET" ]] || { echo "Citrus's control socket did not come up; see $OUT_DIR/citrus.log" >&2; end_day; exit 1; }
+echo "[day] Citrus socket up; letting its startup settle for ${CITRUS_SETTLE_SECONDS} s before the first START"
+for _ in $(seq 1 "$CITRUS_SETTLE_SECONDS"); do
+  kill -0 "$citrus_pid" 2>/dev/null && kill -0 "$orange_pid" 2>/dev/null || { echo "[day] a process exited during the settle" >&2; end_day; exit 1; }
+  sleep 1
+done
+printf '{"orange_pid": %d, "citrus_pid": %d, "settle_seconds": %d, "ready_at_utc": "%s", "out_dir": "%s"}\n' \
+  "$orange_pid" "$citrus_pid" "$CITRUS_SETTLE_SECONDS" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$OUT_DIR" > "$DAY_READY_MARKER"
 echo "[day] ready: Orange pid $orange_pid, Citrus pid $citrus_pid. Run sessions with run_orange_citrus_bound.sh --attach. Ctrl-C ends the day."
 # Stay the parent until either process exits (then end the day).
 wait -n "$orange_pid" "$citrus_pid" || true
