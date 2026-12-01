@@ -54,6 +54,12 @@ plane). The fish plane differs by about 1 %, which does not matter at these
 thresholds. A non-off filter mode without a resolved registration is an arm
 error, as for the spatial mask.
 
+Version 1 is one target per camera. `enforce` refuses the arm for a camera
+with more than one region or a declared subject count other than 1 (Citrus
+refuses START on mode 2 for a grouped camera too); `audit` may still log.
+Per-region filtering is a later version (contract: agent-contracts
+`citrus-orange/target_filter_v1_2026-12-01.md`, PR #146).
+
 Time is the camera exposure timestamp (PTP), not the host clock, so dropped
 frames and host jitter do not change the gate.
 
