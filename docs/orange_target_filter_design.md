@@ -308,8 +308,10 @@ The state and age make the held pose explicit. Using it is a stimulus
 decision and belongs to Citrus: the cutoff (for example heading only while
 `target_age_ns` <= 200 ms, where 94.7 % or more of fish are inside) and any
 keypoint-confidence floor are recorded on the Citrus side, as a protocol field
-or a versioned rule in the H5 (citrus-agent). Jeremy decides N when the Citrus
-change is scoped.
+or a versioned rule in the H5 (citrus-agent). Jeremy set N = 200 ms
+(2026-12-01, relayed by citrus-agent): Citrus uses held-frame pose for heading
+only while `target_age_ns` <= 200 ms. The confidence floor and where the rule
+is recorded are settled in the Citrus revision 5 scope. Orange is unchanged.
 
 ## Open questions
 
