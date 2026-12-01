@@ -118,10 +118,16 @@ recording frame id and camera timestamp of the last accepted detection), and
 its age computed by Orange on the camera clock, so Citrus never compares the
 camera clock with its own.
 
-`objects[]` holds a box only on `fresh` and `relocated` frames (citrus-agent's
-request): "a box in `objects[]` is this frame's accepted detection" stays true
-for every reader, including ones that do not read the new block. The held or
-lost position is carried in the target block only.
+`objects[]` rule (2026-12-01, replaces "a box only on fresh/relocated"):
+`objects[]` holds exactly one object, the published target, on `fresh`,
+`relocated` and `held` frames, and is empty on `disabled`, `acquiring` and
+`lost`. The object's box is the published box (the held box on `held`), its
+keypoints are the pose run on the crop centred on that box, and on `held` it
+carries a new object flag `kObjectHeld` (bit 3), so a tool that reads only
+`objects[]` still cannot mistake a held box for this frame's detection. The
+target block repeats the position and carries the state, age and source frame
+in every state, `lost` included. Pose on `lost` frames stays in Orange's pose
+event log only.
 
 The crop and pose follow the published position (Jeremy agreed): on `held` and
 `lost` the crop stays at the last accepted position. Once lost, the crop uses
@@ -259,8 +265,10 @@ because the GUI sudo wrapper passes no `ORANGE_*` filter variables):
 
 ## Pose on held frames
 
-Pose runs on every crop, `held` and `lost` included, and SHAMAN carries it
-with the frame's `target_state` and `target_age_ns` (Jeremy, 2026-12-01).
+Pose runs on every crop. SHAMAN carries it on `held` frames as well as
+`fresh` and `relocated`, in the target object (see the `objects[]` rule), with
+the frame's `target_state` and `target_age_ns` (Jeremy, 2026-12-01). On `lost`
+it stays in Orange's pose log.
 citrus-agent's concern was that a held crop may show empty dish or dust. The
 measurement says it usually shows the fish (`held_crop_check.py`, 2026-11-22
 sessions, gaps between real fish detections):
@@ -272,9 +280,12 @@ sessions, gaps between real fish detections):
 | 200-500 ms | 172 | 86.6 % |
 | 500-1000 ms | 43 | 79.1 % |
 
-The state and age make the held pose explicit; Citrus chooses its own cutoff
-(for example, no heading after 200 ms) and can also use the keypoint
-confidences, which fall when the fish is only partly in the crop.
+The state and age make the held pose explicit. Using it is a stimulus
+decision and belongs to Citrus: the cutoff (for example heading only while
+`target_age_ns` <= 200 ms, where 94.7 % or more of fish are inside) and any
+keypoint-confidence floor are recorded on the Citrus side, as a protocol field
+or a versioned rule in the H5 (citrus-agent). Jeremy decides N when the Citrus
+change is scoped.
 
 ## Open questions
 
