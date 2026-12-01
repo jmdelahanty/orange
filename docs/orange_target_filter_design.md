@@ -259,12 +259,22 @@ because the GUI sudo wrapper passes no `ORANGE_*` filter variables):
 
 ## Pose on held frames
 
-On `held` and `lost` the crop sits where the fish was, so a pose there may be
-of empty dish or dust, and a wrong heading is worse than none for phototaxis
-(citrus-agent). Orange still runs pose on those crops (Jeremy agreed, 2026-11-30) and keeps the result in
-its own pose event log, marked as on a held crop. SHAMAN carries pose only on
-`fresh` and `relocated` frames; on `held` and `lost` its `pose_status` is
-`not_requested`. No new pose status value is needed.
+Pose runs on every crop, `held` and `lost` included, and SHAMAN carries it
+with the frame's `target_state` and `target_age_ns` (Jeremy, 2026-12-01).
+citrus-agent's concern was that a held crop may show empty dish or dust. The
+measurement says it usually shows the fish (`held_crop_check.py`, 2026-11-22
+sessions, gaps between real fish detections):
+
+| Gap | Gaps | Fish still inside the 192 px pose crop |
+|---|---|---|
+| 10-50 ms | 6,701 | 99.9 % |
+| 50-200 ms | 843 | 94.7 % |
+| 200-500 ms | 172 | 86.6 % |
+| 500-1000 ms | 43 | 79.1 % |
+
+The state and age make the held pose explicit; Citrus chooses its own cutoff
+(for example, no heading after 200 ms) and can also use the keypoint
+confidences, which fall when the fish is only partly in the crop.
 
 ## Open questions
 
