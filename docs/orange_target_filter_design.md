@@ -220,10 +220,26 @@ a defined status. Revision 5 proposal:
 - Audit mode: statuses and counts are exactly revision 4's, on raw boxes.
 
 The full sha256 of the parameter JSON is in the sealed arm record, so Citrus
-records both and Palette can join them. In audit mode the block is filled
-(mode 1) while `objects[]` stays raw, so a Citrus session can record Orange's
-decisions next to its own behaviour on raw boxes. The raw detector box is
-always in Orange's YOLO event log.
+records both and Palette can join them. Once revision 5 is installed on both
+sides, audit mode fills the block (mode 1) while `objects[]` stays raw, so a
+Citrus session can record Orange's decisions next to its own behaviour on raw
+boxes. The raw detector box is always in Orange's YOLO event log.
+
+### Install order (citrus-agent, 2026-12-01)
+
+Citrus is pinned at shaman-ipc v4.0.0: its `queue_valid()` requires
+`schema_version == 4` and `slot_bytes == sizeof(Slot)`, and
+`detection_status_valid()` rejects values above `kFailed`. An Orange build that
+publishes a revision 5 slot, in any mode, would make today's Citrus refuse the
+whole queue (no tracking at all). Therefore:
+
+1. Orange audit release: the filter runs and logs, SHAMAN stays revision 4
+   (layout and statuses). Decisions are in Orange's own logs only.
+2. Citrus revision 5 reader installed (accepts 4 and 5; on 5 acts only when
+   `target_filter_mode == 2`).
+3. Orange revision 5 release (audit, block filled), then enforce.
+
+Each install is Jeremy's call; the agent-contracts entry states this order.
 
 Citrus's proposal (citrus-agent, 2026-11-30, against Citrus main 1d1f4e3),
 nothing changed until Jeremy and Palette agree:
@@ -231,7 +247,11 @@ nothing changed until Jeremy and Palette agree:
 - Bump `third_party/shaman-ipc` to the revision 5 tag; the reader accepts 4 and 5.
 - Mode off or audit: Citrus behaves exactly as today, with both holds
   (`Arena::ProcessTrackingData` `kTrackingHoldNs` 500 ms, which every consumer
-  sits behind, and the chaser's `target_missing_tolerance_s_` 0.5 s, which
+  sits behind (chaser, reactive phototaxis via `core/tracking_target_view`,
+  video overlay, and arena-group routing in
+  `src/runtime/arena_group_tracking_router.cpp`, which validates status,
+  reason and counts per slot and needs the `kTargetHeld` case and the new
+  reason), and the chaser's `target_missing_tolerance_s_` 0.5 s, which
   starts after the arena hold, so about 1.0 s in total today).
 - Mode enforce: both holds off; `fresh`/`relocated` = detection; `held` =
   visible at the published position with Orange's age; `lost`/`acquiring` =
@@ -273,7 +293,8 @@ because the GUI sudo wrapper passes no `ORANGE_*` filter variables):
 
 - `off` (default): today's behaviour.
 - `audit`: computes and logs every decision, but the crop, pose and SHAMAN
-  output stay raw. This is the first rig step, with no Citrus change.
+  output stay raw. This is the first rig step, with no Citrus change: the first
+  audit release keeps SHAMAN revision 4 (see "Install order").
 - `enforce`: crop, pose and SHAMAN follow the filter. Needs Citrus revision 5.
 
 ## Validation plan (each rig step needs Jeremy's go)
@@ -284,8 +305,8 @@ because the GUI sudo wrapper passes no `ORANGE_*` filter variables):
 3. Four-camera speed check with `gate_and_input_mask` and the filter in audit:
    detect p95, 0 drops, NIC counters.
 4. Fish session in audit: the decisions are compared with the offline truth.
-5. Enforce with Citrus revision 5, after citrus-agent's change and Palette's
-   notice.
+5. Citrus revision 5 reader installed, then the Orange revision 5 release in
+   audit (block filled), then enforce, after Palette's notice.
 
 ## Pose on held frames
 
