@@ -183,6 +183,7 @@ private:
     orange::target_filter::RegionState host_target_filter_state_{};
     bool host_target_filter_synced_ = true;
     orange::target_filter::FrameOutput last_target_filter_output_{};
+    bool target_filter_output_valid_this_frame_ = false;
     std::atomic<uint64_t> target_filter_frames_{0};
     std::atomic<uint64_t> target_filter_compared_{0};
     std::atomic<uint64_t> target_filter_mismatches_{0};

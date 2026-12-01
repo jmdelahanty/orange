@@ -1566,6 +1566,7 @@ void YoloWorker::StepTargetFilterHostTwin(
         return;  // neither side has a trustworthy output this frame
     }
     last_target_filter_output_ = *out;
+    target_filter_output_valid_this_frame_ = true;
     target_filter_frames_.fetch_add(1, std::memory_order_relaxed);
     if (out->rejected_this_frame) target_filter_rejected_.fetch_add(1, std::memory_order_relaxed);
     if (out->decision == static_cast<uint32_t>(tf::Decision::kRelocated)) {
@@ -2671,6 +2672,7 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
             }
         }
 
+        target_filter_output_valid_this_frame_ = false;
         if (active_target_filter_.enabled && !skip_cpu_results && !synthetic_detection_mode) {
             const DetectRoi* device_result = nullptr;
             if (device_roi_enabled && finished_in_time) {
@@ -2946,6 +2948,14 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
             spatial_mask_result.policy = spatial_mask_policy_json;
             spatial_mask_result.policy_generation = spatial_mask_generation;
             record.spatial_mask = std::move(spatial_mask_result);
+            if (active_target_filter_.enabled) {
+                record.target_filter_enabled = true;
+                record.target_filter_config = active_spatial_mask_policy_.target_filter;
+                record.target_filter_pixels_per_mm = active_spatial_mask_policy_.pixels_per_mm;
+                record.target_filter_registration_id = active_spatial_mask_policy_.registration_id;
+                record.target_filter_output_valid = target_filter_output_valid_this_frame_;
+                record.target_filter_output = last_target_filter_output_;
+            }
             record.queue_name = frame_ipc_queue_name;
             record.ipc_enabled = frame_ipc_enabled;
             record.ipc_requested = frame_ipc_update_requested;

@@ -2,6 +2,7 @@
 
 #include "common.hpp"
 #include "json.hpp"
+#include "target_filter.h"
 #include "timing/written_file_digest.h"
 #include "yolo_event_log_config.h"
 
@@ -72,6 +73,14 @@ struct YoloResultRecord {
     bool ipc_enabled = false;
     bool ipc_requested = false;
     std::string ipc_request_status = "not_enabled";
+    // Target filter (v4 log, written only when the filter is on for the
+    // recording): the armed configuration and this frame's output.
+    bool target_filter_enabled = false;
+    orange::target_filter::Config target_filter_config;
+    double target_filter_pixels_per_mm = 0.0;
+    std::string target_filter_registration_id;
+    bool target_filter_output_valid = false;
+    orange::target_filter::FrameOutput target_filter_output;
 };
 
 struct SyntheticYoloFrameInput {
@@ -144,6 +153,9 @@ private:
     void WriteLine(const nlohmann::json& line, const YoloResultRecord& record);
     void RefuseLine(const char* kind, const std::string& error, const YoloResultRecord& record);
     void WriteSpatialMaskPolicyIfChanged(const YoloResultRecord& record);
+    void WriteTargetFilterPolicyIfChanged(const YoloResultRecord& record);
+    // 3 or 4, chosen at the folder's session header (4 iff the filter is on).
+    int LineVersion(const YoloResultRecord& record) const;
     void WriteResult(const YoloResultRecord& record);
     void ThreadMain();
 
@@ -168,6 +180,8 @@ private:
     std::unordered_set<std::string> failed_folders_;
     std::unordered_set<std::string> header_written_folders_;
     std::unordered_map<std::string, uint64_t> last_policy_generation_by_folder_;
+    std::unordered_map<std::string, int> line_version_by_folder_;
+    std::unordered_map<std::string, uint64_t> last_target_filter_generation_by_folder_;
     // Writer thread: what was written into each folder's file (hashed and
     // tallied as written; published at every close, dropped at the seal).
     std::unordered_map<std::string, orange::timing::RunningFileDigest> digests_by_folder_;

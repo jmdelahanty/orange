@@ -90,14 +90,30 @@ YoloEventLogValidationStats summarize_yolo_event_log(
 
     std::string line;
     event_log_reader::YoloSession session;
+    int log_version = 0;
     while (std::getline(file, line)) {
         if (line.empty()) {
             continue;
         }
         event_log_reader::yolo::OrangeYoloEventV3 parsed;
         std::string parse_error;
+        bool target_filter_policy = false;
+        int line_version = 0;
         const event_log_reader::LineStatus line_status =
-            event_log_reader::parse_yolo_line(line, &parsed, &parse_error);
+            event_log_reader::parse_yolo_line_v3_or_v4(line, &parsed, &target_filter_policy,
+                                                       &line_version, &parse_error);
+        if (line_status == event_log_reader::LineStatus::kOk) {
+            // One version per file (the session header's).
+            if (log_version == 0) log_version = line_version;
+            if (line_version != log_version) {
+                stats.schema_errors++;
+                if (stats.error.empty()) stats.error = "detector log mixes schema versions";
+            }
+            if (target_filter_policy) {
+                stats.header_rows++;
+                continue;
+            }
+        }
         if (line_status != event_log_reader::LineStatus::kOk) {
             stats.rows++;
             if (line_status == event_log_reader::LineStatus::kInvalidJson) {

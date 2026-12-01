@@ -1,6 +1,8 @@
 #include "yolo_event_log.h"
 #include "event_log_reader.h"
 #include "orange_outputs/orange_yolo_event_v3.h"
+#include "orange_outputs/orange_yolo_event_v4.h"
+#include "target_filter_config.h"
 #include "timing/log_writer.h"
 #include "timing/clock.h"
 #include "event_log_format.h"
@@ -236,6 +238,110 @@ nlohmann::json spatial_mask_policy_json(const YoloResultRecord& record)
 }  // namespace
 
 namespace ev = orange::outputs::gen::yolo_event_v3;
+namespace ev4 = orange::outputs::gen::yolo_event_v4;
+
+namespace {
+
+// v4 (2026-12-01): the target filter blocks. A v4 line is the v3 line with
+// schema_version 4 and these blocks added; header and policy lines are
+// checked against the v4 schema before they are written.
+ev4::OrangeYoloEventV4TargetFilterPolicyBlock target_filter_block(const YoloResultRecord& r)
+{
+    namespace tf = orange::target_filter;
+    const tf::Config& c = r.target_filter_config;
+    const tf::Params a = tf::apply(c, r.target_filter_pixels_per_mm);
+    ev4::OrangeYoloEventV4TargetFilterPolicyBlock b;
+    b.mode = tf::mode_to_string(c.mode);
+    b.policy_generation = r.spatial_mask.policy_generation;
+    b.config_digest = tf::config_digest(c);
+    char hex[17];
+    std::snprintf(hex, sizeof hex, "%016llx", static_cast<unsigned long long>(tf::config_hash_u64(c)));
+    b.config_hash_hex = hex;
+    b.parameters.gate_min_mm = static_cast<std::uint64_t>(c.gate_min_mm);
+    b.parameters.max_speed_mm_per_s = static_cast<std::uint64_t>(c.max_speed_mm_per_s);
+    b.parameters.relocate_persist_ms = static_cast<std::uint64_t>(c.relocate_persist_ms);
+    b.parameters.relocate_cluster_mm = static_cast<std::uint64_t>(c.relocate_cluster_mm);
+    b.parameters.candidate_gap_ms = static_cast<std::uint64_t>(c.candidate_gap_ms);
+    b.parameters.acquire_persist_ms = static_cast<std::uint64_t>(c.acquire_persist_ms);
+    b.parameters.hold_ms = static_cast<std::uint64_t>(c.hold_ms);
+    b.registration_id = r.target_filter_registration_id;
+    b.pixels_per_mm = r.target_filter_pixels_per_mm;
+    b.applied.gate_min_px = a.gate_min_px;
+    b.applied.max_speed_px_per_ms = a.max_speed_px_per_ms;
+    b.applied.cluster_px = a.cluster_px;
+    b.applied.candidate_gap_ns = static_cast<std::uint64_t>(a.candidate_gap_ns);
+    b.applied.relocate_persist_ns = static_cast<std::uint64_t>(a.relocate_persist_ns);
+    b.applied.acquire_persist_ns = static_cast<std::uint64_t>(a.acquire_persist_ns);
+    b.applied.hold_ns = static_cast<std::uint64_t>(a.hold_ns);
+    return b;
+}
+
+const char* target_state_name(uint32_t state)
+{
+    static const char* names[] = {"disabled", "acquiring", "fresh", "relocated", "held", "lost"};
+    return state < 6 ? names[state] : "unavailable";
+}
+
+const char* target_decision_name(uint32_t decision)
+{
+    static const char* names[] = {"no_box", "accepted", "rejected", "relocated", "acquired"};
+    return decision < 5 ? names[decision] : "no_box";
+}
+
+ev4::OrangeYoloEventV4YoloResultTargetFilter target_filter_frame(const YoloResultRecord& r)
+{
+    using event_log_format::round_confidence;
+    using event_log_format::round_px;
+    namespace tf = orange::target_filter;
+    ev4::OrangeYoloEventV4YoloResultTargetFilter out;
+    out.policy_generation = r.spatial_mask.policy_generation;
+    if (!r.target_filter_output_valid) {
+        out.state = "unavailable";
+        out.decision = "no_box";
+        out.rejected_this_frame = false;
+        return out;
+    }
+    const tf::FrameOutput& o = r.target_filter_output;
+    out.state = target_state_name(o.state);
+    out.decision = target_decision_name(o.decision);
+    out.rejected_this_frame = o.rejected_this_frame != 0;
+    const double ppmm = r.target_filter_pixels_per_mm;
+    if (ppmm > 0.0 && o.distance_px >= 0.0f && o.gate_radius_px >= 0.0f) {
+        out.distance_mm = round_px(o.distance_px / ppmm);
+        out.gate_radius_mm = round_px(o.gate_radius_px / ppmm);
+    }
+    const auto state = static_cast<tf::State>(o.state);
+    if (state == tf::State::kFresh || state == tf::State::kRelocated ||
+        state == tf::State::kHeld || state == tf::State::kLost) {
+        ev4::OrangeYoloEventV4YoloResultTargetFilterPublished p;
+        p.x_px = round_px(o.box_x);
+        p.y_px = round_px(o.box_y);
+        p.width_px = round_px(o.box_w);
+        p.height_px = round_px(o.box_h);
+        p.confidence = round_confidence(o.box_conf);
+        p.source_stream_frame_id = o.source_stream_frame_id;
+        p.source_recording_frame_id = o.source_recording_frame_id;
+        p.source_camera_timestamp_ns = static_cast<std::uint64_t>(o.source_t_ns > 0 ? o.source_t_ns : 0);
+        p.age_ns = static_cast<std::uint64_t>(o.age_ns > 0 ? o.age_ns : 0);
+        out.published = p;
+    }
+    return out;
+}
+
+// The v3 line as v4: schema_version 4, then the caller adds the v4 blocks.
+nlohmann::json as_v4(nlohmann::json line)
+{
+    line["schema_version"] = 4;
+    return line;
+}
+
+}  // namespace
+
+int YoloEventLogger::LineVersion(const YoloResultRecord& record) const
+{
+    const auto it = line_version_by_folder_.find(record.recording_folder);
+    return it == line_version_by_folder_.end() ? 3 : it->second;
+}
 
 // The spatial-mask policy block, checked against the schema (its runtime-policy keys are open in
 // v3 and kept verbatim). A policy the schema refuses is reported and its line not written.
@@ -264,7 +370,8 @@ void YoloEventLogger::WriteLine(const nlohmann::json& line, const YoloResultReco
 void YoloEventLogger::RefuseLine(const char* kind, const std::string& error, const YoloResultRecord& record)
 {
     std::cerr << "[YoloEventLog] " << camera_serial_ << " " << kind
-              << " line not written, it does not match orange.yolo_event v3: " << error << std::endl;
+              << " line not written, it does not match orange.yolo_event v" << LineVersion(record)
+              << ": " << error << std::endl;
     failed_folders_.insert(record.recording_folder);
 }
 
@@ -273,6 +380,10 @@ void YoloEventLogger::WriteSessionHeaderIfNeeded(const YoloResultRecord& record)
     if (!header_written_folders_.insert(record.recording_folder).second) {
         return;
     }
+    // The folder's line version is fixed here: v4 only when the target filter
+    // is on, so every other recording keeps the v3 log Palette already reads.
+    line_version_by_folder_[record.recording_folder] = record.target_filter_enabled ? 4 : 3;
+    last_target_filter_generation_by_folder_[record.recording_folder] = record.spatial_mask.policy_generation;
     // Model identity: the engine bytes hashed once per path (cached by
     // model_identity, already resolved by the recording snapshot) plus the
     // weights -> onnx chain from the engine manifest. Writer thread only.
@@ -304,6 +415,17 @@ void YoloEventLogger::WriteSessionHeaderIfNeeded(const YoloResultRecord& record)
         RefuseLine("session_header", error, record);
         return;
     }
+    if (LineVersion(record) == 4) {
+        nlohmann::json line = as_v4(ev::to_json(header));
+        line["target_filter"] = ev4::to_json(target_filter_block(record));
+        ev4::OrangeYoloEventV4 check;
+        if (!ev4::parse(line, &check, &error)) {
+            RefuseLine("session_header", error, record);
+            return;
+        }
+        WriteLine(line, record);
+        return;
+    }
     WriteLine(ev::to_json(header), record);
 }
 
@@ -322,7 +444,34 @@ void YoloEventLogger::WriteSpatialMaskPolicyIfChanged(const YoloResultRecord& re
         RefuseLine("spatial_mask_policy", error, record);
         return;
     }
+    if (LineVersion(record) == 4) {
+        nlohmann::json line = as_v4(ev::to_json(policy));
+        ev4::OrangeYoloEventV4 check;
+        if (!ev4::parse(line, &check, &error)) {
+            RefuseLine("spatial_mask_policy", error, record);
+            return;
+        }
+        WriteLine(line, record);
+        return;
+    }
     WriteLine(ev::to_json(policy), record);
+}
+
+void YoloEventLogger::WriteTargetFilterPolicyIfChanged(const YoloResultRecord& record)
+{
+    if (LineVersion(record) != 4) {
+        return;
+    }
+    uint64_t& last = last_target_filter_generation_by_folder_[record.recording_folder];
+    if (last == record.spatial_mask.policy_generation) {
+        return;
+    }
+    last = record.spatial_mask.policy_generation;
+    ev4::OrangeYoloEventV4TargetFilterPolicy policy;
+    policy.camera_serial = camera_serial_;
+    policy.frame.recording_frame_id = record.recording_frame_id;
+    policy.target_filter = target_filter_block(record);
+    WriteLine(ev4::to_json(policy), record);
 }
 
 void YoloEventLogger::WriteResult(const YoloResultRecord& record) {
@@ -343,6 +492,7 @@ void YoloEventLogger::WriteResult(const YoloResultRecord& record) {
     // row i keep working once they skip the non-frame kinds.
     WriteSessionHeaderIfNeeded(record);
     WriteSpatialMaskPolicyIfChanged(record);
+    WriteTargetFilterPolicyIfChanged(record);
 
     using event_log_format::round_confidence;
     using event_log_format::round_px;
@@ -414,7 +564,13 @@ void YoloEventLogger::WriteResult(const YoloResultRecord& record) {
     line.citrus_live_ipc.requested = record.ipc_requested;
     line.citrus_live_ipc.request_status = record.ipc_request_status;
 
-    WriteLine(ev::to_json(line), record);
+    if (LineVersion(record) == 4) {
+        nlohmann::json v4 = as_v4(ev::to_json(line));
+        v4["target_filter"] = ev4::to_json(target_filter_frame(record));
+        WriteLine(v4, record);
+    } else {
+        WriteLine(ev::to_json(line), record);
+    }
     if (file_) last_written_by_folder_[record.recording_folder] = record.recording_frame_id;
 }
 

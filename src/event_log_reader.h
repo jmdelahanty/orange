@@ -13,6 +13,7 @@
 #include "orange_outputs/orange_analytics_spatial_mask_runtime_v1.h"
 #include "orange_outputs/orange_pose_event_v3.h"
 #include "orange_outputs/orange_yolo_event_v3.h"
+#include "orange_outputs/orange_yolo_event_v4.h"
 #include "timing/written_file_digest.h"
 
 #include <algorithm>
@@ -25,6 +26,8 @@
 namespace event_log_reader {
 
 namespace yolo = orange::outputs::gen::yolo_event_v3;
+// v4 (2026-12-01): v3 plus the target filter blocks; written only when the filter is on.
+namespace yolo4 = orange::outputs::gen::yolo_event_v4;
 namespace pose = orange::outputs::gen::pose_event_v3;
 
 enum class LineStatus { kOk, kInvalidJson, kSchemaMismatch };
@@ -33,6 +36,30 @@ inline LineStatus parse_yolo_line(const std::string& text, yolo::OrangeYoloEvent
 {
     const nlohmann::json parsed = nlohmann::json::parse(text, nullptr, false);
     if (parsed.is_discarded()) return LineStatus::kInvalidJson;
+    return yolo::parse(parsed, out, error) ? LineStatus::kOk : LineStatus::kSchemaMismatch;
+}
+
+// A detector line of either version, read as its v3 content. A v4 line is first checked
+// strictly against the v4 schema; its target_filter blocks are then dropped and the rest is
+// read as v3 (v4 is v3 plus those blocks). A v4 target_filter_policy line has no v3 content:
+// *target_filter_policy is set and *out is left unchanged.
+inline LineStatus parse_yolo_line_v3_or_v4(const std::string& text, yolo::OrangeYoloEventV3* out,
+                                           bool* target_filter_policy, int* version, std::string* error)
+{
+    *target_filter_policy = false;
+    nlohmann::json parsed = nlohmann::json::parse(text, nullptr, false);
+    if (parsed.is_discarded()) return LineStatus::kInvalidJson;
+    *version = parsed.is_object() ? parsed.value("schema_version", 0) : 0;
+    if (*version == 4) {
+        yolo4::OrangeYoloEventV4 v4;
+        if (!yolo4::parse(parsed, &v4, error)) return LineStatus::kSchemaMismatch;
+        if (std::holds_alternative<yolo4::OrangeYoloEventV4TargetFilterPolicy>(v4)) {
+            *target_filter_policy = true;
+            return LineStatus::kOk;
+        }
+        parsed.erase("target_filter");
+        parsed["schema_version"] = 3;
+    }
     return yolo::parse(parsed, out, error) ? LineStatus::kOk : LineStatus::kSchemaMismatch;
 }
 
@@ -79,6 +106,16 @@ inline void tally_event_line(EventLogProduct product, const std::string& line,
     std::string error;
     if (parsed.is_discarded()) {
         tally->parse_errors++;
+    } else if (product == EventLogProduct::kDetections && parsed.is_object() &&
+               parsed.value("schema_version", 0) == 4) {
+        yolo4::OrangeYoloEventV4 event;
+        if (!yolo4::parse(parsed, &event, &error)) {
+            tally->parse_errors++;
+        } else if (const auto* result = std::get_if<yolo4::OrangeYoloEventV4YoloResult>(&event)) {
+            frame_line(result->frame.recording_frame_id, result->yolo.status);
+        } else {
+            tally->header_rows++;  // session_header, spatial_mask_policy, target_filter_policy
+        }
     } else if (product == EventLogProduct::kDetections) {
         yolo::OrangeYoloEventV3 event;
         if (!yolo::parse(parsed, &event, &error)) {
