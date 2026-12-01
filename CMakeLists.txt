@@ -1636,6 +1636,12 @@ if(BUILD_TESTING)
     add_test(NAME yolo_event_log_golden_tests COMMAND yolo_event_log_golden_tests
         "${CMAKE_SOURCE_DIR}/tools/fixtures/generated_outputs/golden/Cam2010093_yolo_events.jsonl")
 
+    add_executable(target_filter_tests "tools/target_filter_tests.cpp")
+    target_include_directories(target_filter_tests PRIVATE ${ORANGE_COMMON_INCLUDE_DIRS})
+    target_compile_features(target_filter_tests PRIVATE cxx_std_17)
+    add_test(NAME target_filter_tests COMMAND target_filter_tests
+        "${CMAKE_SOURCE_DIR}/tools/fixtures/target_filter")
+
     add_executable(yolo_spatial_mask_tests
         "tools/yolo_spatial_mask_tests.cpp"
     )
