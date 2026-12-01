@@ -939,6 +939,38 @@ void test_spatial_mask_keys()
     std::filesystem::remove_all(root);
 }
 
+void test_target_filter_keys()
+{
+    const std::filesystem::path root = make_temp_dir();
+    const std::filesystem::path config_path = root / "default.json";
+    write_text(config_path, R"json({
+  "schema_id": "orange.app.config", "schema_version": 1,
+  "analytics": { "target_filter": { "mode": "audit", "acquire_persist_ms": 100, "hold_ms": 0 } }
+})json");
+    const AppStorageConfig config = load_from_path(config_path);
+    require(config.gui_analytics_target_filter_mode == "audit", "analytics.target_filter.mode should load");
+    require(config.gui_analytics_target_filter_ints.at("acquire_persist_ms") == 100 &&
+                config.gui_analytics_target_filter_ints.at("hold_ms") == 0 &&
+                config.gui_analytics_target_filter_ints.count("gate_min_mm") == 0,
+            "analytics.target_filter integers should load, absent keys stay absent");
+    write_text(config_path, R"json({
+  "schema_id": "orange.app.config", "schema_version": 1,
+  "analytics": { "target_filter": { "mode": "sometimes" } }
+})json");
+    require_load_fails(config_path, "analytics.target_filter.mode must be");
+    write_text(config_path, R"json({
+  "schema_id": "orange.app.config", "schema_version": 1,
+  "analytics": { "target_filter": { "hold_ms": 60001 } }
+})json");
+    require_load_fails(config_path, "hold_ms");
+    write_text(config_path, R"json({
+  "schema_id": "orange.app.config", "schema_version": 1,
+  "analytics": { "target_filter": { "gate_mm": 3 } }
+})json");
+    require_load_fails(config_path, "unknown key gate_mm");
+    std::filesystem::remove_all(root);
+}
+
 void test_invalid_crop_qp_fails()
 {
     for (const char* qp : {"0", "52"}) {
@@ -1254,6 +1286,7 @@ int main()
         {"invalid_crop_queue_depth_fails", &test_invalid_crop_queue_depth_fails},
         {"invalid_crop_qp_fails", &test_invalid_crop_qp_fails},
         {"spatial_mask_keys", &test_spatial_mask_keys},
+        {"target_filter_keys", &test_target_filter_keys},
         {"invalid_crop_recorder_gpu_fails", &test_invalid_crop_recorder_gpu_fails},
         {"invalid_crop_recorder_gpu_map_fails", &test_invalid_crop_recorder_gpu_map_fails},
         {"invalid_stream_downsample_fails", &test_invalid_stream_downsample_fails},

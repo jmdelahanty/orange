@@ -80,6 +80,10 @@ struct AppStorageConfig {
     std::string gui_analytics_spatial_mask_mode;
     int gui_analytics_spatial_mask_input_context_outset_px = -1;
     int gui_analytics_spatial_mask_gate_outset_px = -1;
+    // analytics.target_filter (2026-12-01): mode and integer parameters,
+    // exported as ORANGE_TARGET_FILTER_* at GUI start (src/target_filter_config.h).
+    std::string gui_analytics_target_filter_mode;
+    std::map<std::string, int> gui_analytics_target_filter_ints;
     // analytics.yolo.*
     int gui_analytics_yolo_prewarm_iterations = -1;   // ORANGE_YOLO_PREWARM_ITERATIONS (fused graph capture)
     int gui_analytics_yolo_decimate = -1;             // ORANGE_YOLO_DECIMATE

@@ -5701,6 +5701,25 @@ int main(int /*argc*/, char ** /*args*/) {
             std::to_string(app_storage_config.gui_analytics_spatial_mask_gate_outset_px),
             "YOLO dish spatial mask centroid gate outset (px)");
     }
+    // Target filter from the app config (2026-12-01): read when a recording
+    // arms (target_filter_config.h resolve_config_from_environment).
+    if (!app_storage_config.gui_analytics_target_filter_mode.empty()) {
+        set_gui_env_from_app_config_if_absent(
+            orange::target_filter::kEnvMode,
+            app_storage_config.gui_analytics_target_filter_mode,
+            "target filter mode");
+    }
+    {
+        int knob_count = 0;
+        const orange::target_filter::IntKnob* knobs = orange::target_filter::int_knobs(&knob_count);
+        for (int i = 0; i < knob_count; ++i) {
+            const auto it = app_storage_config.gui_analytics_target_filter_ints.find(knobs[i].key);
+            if (it != app_storage_config.gui_analytics_target_filter_ints.end()) {
+                const std::string label = std::string("target filter ") + knobs[i].key;
+                set_gui_env_from_app_config_if_absent(knobs[i].env, std::to_string(it->second), label.c_str());
+            }
+        }
+    }
     // Analytics shape and pose worker from the app config (2026-09-21): the
     // GUI otherwise runs the pre-fused path (+0.4 ms detect, no device crop,
     // no pose), which is not what the headless gates validated.

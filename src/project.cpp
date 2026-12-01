@@ -4,6 +4,7 @@
 #include "orange_data_root.h"
 #include "outputs/common/safe_path.h"
 #include "outputs/common/digest.h"
+#include "target_filter_config.h"
 #include "outputs/common/atomic_file.h"
 #include "timing/clock.h"
 #include "camera_config_schema.h"
@@ -1529,6 +1530,49 @@ bool load_app_storage_config(const std::string& orange_root_dir_str,
                                                  &config.gui_analytics_spatial_mask_gate_outset_px,
                                                  0, 500, error_out, "analytics.spatial_mask")) {
                 return false;
+            }
+        }
+        if (analytics.contains("target_filter") && !analytics["target_filter"].is_null()) {
+            const nlohmann::json& filter = analytics["target_filter"];
+            if (!filter.is_object()) {
+                if (error_out) {
+                    *error_out = "analytics.target_filter must be an object in " + config_path.string();
+                }
+                return false;
+            }
+            int knob_count = 0;
+            const orange::target_filter::IntKnob* knobs = orange::target_filter::int_knobs(&knob_count);
+            for (auto it = filter.begin(); it != filter.end(); ++it) {
+                bool known = it.key() == "mode";
+                for (int i = 0; i < knob_count; ++i) known = known || it.key() == knobs[i].key;
+                if (!known) {
+                    if (error_out) {
+                        *error_out = "analytics.target_filter has unknown key " + it.key() + " in " +
+                            config_path.string();
+                    }
+                    return false;
+                }
+            }
+            if (filter.contains("mode") && !filter["mode"].is_null()) {
+                orange::target_filter::Mode mode{};
+                const std::string text = filter["mode"].is_string() ? filter["mode"].get<std::string>() : std::string();
+                if (!orange::target_filter::parse_mode(text, &mode) || text != orange::target_filter::mode_to_string(mode)) {
+                    if (error_out) {
+                        *error_out = "analytics.target_filter.mode must be off|audit|enforce in " + config_path.string();
+                    }
+                    return false;
+                }
+                config.gui_analytics_target_filter_mode = text;
+            }
+            for (int i = 0; i < knob_count; ++i) {
+                int value = -1;
+                if (!read_optional_bounded_int_field(filter, knobs[i].key, &value, knobs[i].min, knobs[i].max,
+                                                     error_out, "analytics.target_filter")) {
+                    return false;
+                }
+                if (value >= 0 && filter.contains(knobs[i].key)) {
+                    config.gui_analytics_target_filter_ints[knobs[i].key] = value;
+                }
             }
         }
         // analytics.yolo / analytics.pose (2026-09-21): the knobs the headless
