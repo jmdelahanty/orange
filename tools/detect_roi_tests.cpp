@@ -406,6 +406,84 @@ void check_indirect(std::mt19937& rng, cudaStream_t stream, int& cases)
     CUDA_OK(cudaFree(d_src)); CUDA_OK(cudaFree(d_copy)); CUDA_OK(cudaFree(d_a)); CUDA_OK(cudaFree(d_b)); CUDA_OK(cudaFreeHost(h_args));
 }
 
+// Target filter v1 inside the ROI selection: a long synthetic sequence (fish
+// random walk, far spots, gaps) through the device kernel with device state
+// and through the host twin with host state must agree bit for bit.
+bool same_target(const orange::target_filter::FrameOutput& a, const orange::target_filter::FrameOutput& b)
+{
+    return std::memcmp(&a, &b, sizeof(a)) == 0;
+}
+
+void check_target_filter_sequence(std::mt19937& rng, cudaStream_t stream, int& cases)
+{
+    namespace tf = orange::target_filter;
+    tf::Config cfg; cfg.mode = tf::Mode::kAudit;
+    DetectRoiParams p{};
+    p.inv_ratio = 1.0f; p.dw = 0.0f; p.dh = 0.0f;
+    p.src_w = 4512.0f; p.src_h = 4512.0f; p.src_w_int = 4512; p.src_h_int = 4512;
+    p.crop_w = 384; p.crop_h = 384; p.max_dets = 1;
+    p.target_filter = tf::apply(cfg, 53.56462232166547);
+    tf::RegionState* d_state = nullptr;
+    CUDA_OK(cudaMalloc(reinterpret_cast<void**>(&d_state), sizeof(tf::RegionState)));
+    CUDA_OK(cudaMemsetAsync(d_state, 0, sizeof(tf::RegionState), stream));
+    tf::RegionState host_state{};
+    int* d_num = nullptr; float* d_boxes = nullptr; float* d_scores = nullptr; int* d_labels = nullptr; DetectRoi* d_out = nullptr;
+    CUDA_OK(cudaMalloc(reinterpret_cast<void**>(&d_num), sizeof(int)));
+    CUDA_OK(cudaMalloc(reinterpret_cast<void**>(&d_boxes), 4 * sizeof(float)));
+    CUDA_OK(cudaMalloc(reinterpret_cast<void**>(&d_scores), sizeof(float)));
+    CUDA_OK(cudaMalloc(reinterpret_cast<void**>(&d_labels), sizeof(int)));
+    CUDA_OK(cudaMalloc(reinterpret_cast<void**>(&d_out), sizeof(DetectRoi)));
+    std::uniform_real_distribution<float> step(-3.0f, 3.0f), u(0.0f, 1.0f), pos(500.0f, 4000.0f);
+    float fx = 2256.0f, fy = 2256.0f, sx = 1000.0f, sy = 3500.0f;
+    long long t = 1795383821000000000LL;
+    int mismatches = 0, held = 0, lost = 0, reloc = 0;
+    for (int i = 0; i < 20000; ++i) {
+        t += 10000000LL + static_cast<long long>(std::uniform_int_distribution<int>(-30, 30)(rng));
+        fx = std::clamp(fx + step(rng), 300.0f, 4200.0f); fy = std::clamp(fy + step(rng), 300.0f, 4200.0f);
+        if (u(rng) < 0.002f) { sx = pos(rng); sy = pos(rng); }
+        const float r = u(rng);
+        int n = 1; float cx = fx, cy = fy;
+        if (r < 0.03f) n = 0;                 // gap
+        else if (r < 0.08f) { cx = sx; cy = sy; }  // spot wins
+        if ((i / 2000) % 5 == 4 && (i % 2000) < 150) n = 0;  // a 1.5 s dropout now and then
+        if ((i / 2000) % 5 == 2 && (i % 2000) < 80 && i % 2 == 0) { n = 1; cx = sx; cy = sy; }  // alternating spot -> relocation
+        const float box[4] = {cx - 20.0f, cy - 20.0f, cx + 20.0f, cy + 20.0f};
+        const float score = 0.5f + 0.4f * u(rng); const int label = 0;
+        p.frame_camera_timestamp_ns = t; p.frame_stream_frame_id = static_cast<unsigned long long>(i + 1);
+        p.frame_recording_frame_id = static_cast<unsigned long long>(i + 1);
+        CUDA_OK(cudaMemcpyAsync(d_num, &n, sizeof(int), cudaMemcpyHostToDevice, stream));
+        CUDA_OK(cudaMemcpyAsync(d_boxes, box, sizeof(box), cudaMemcpyHostToDevice, stream));
+        CUDA_OK(cudaMemcpyAsync(d_scores, &score, sizeof(float), cudaMemcpyHostToDevice, stream));
+        CUDA_OK(cudaMemcpyAsync(d_labels, &label, sizeof(int), cudaMemcpyHostToDevice, stream));
+        DetectRoiParams pd = p; pd.target_state = d_state;
+        launch_detect_roi_kernel(d_num, d_boxes, d_scores, d_labels, d_out, pd, stream);
+        DetectRoi dev{};
+        CUDA_OK(cudaMemcpyAsync(&dev, d_out, sizeof(DetectRoi), cudaMemcpyDeviceToHost, stream));
+        CUDA_OK(cudaStreamSynchronize(stream));
+        DetectRoiParams ph = p; ph.target_state = &host_state;
+        const DetectRoi host = compute_detect_roi_host(&n, box, &score, &label, ph);
+        if (!same_target(dev.target, host.target)) {
+            if (mismatches++ < 5) {
+                std::fprintf(stderr, "FAIL target filter frame %d: device state %u decision %u, host state %u decision %u\n",
+                             i, dev.target.state, dev.target.decision, host.target.state, host.target.decision);
+            }
+        }
+        held += host.target.state == static_cast<uint32_t>(tf::State::kHeld);
+        lost += host.target.state == static_cast<uint32_t>(tf::State::kLost);
+        reloc += host.target.decision == static_cast<uint32_t>(tf::Decision::kRelocated);
+        ++cases;
+    }
+    if (mismatches) { ++g_failures; }
+    if (held == 0 || lost == 0 || reloc == 0) {
+        std::fprintf(stderr, "FAIL target filter sequence did not exercise held (%d), lost (%d) and relocation (%d)\n", held, lost, reloc);
+        ++g_failures;
+    }
+    std::printf("target filter sequence: 20000 frames, %d device/host mismatches, held %d, lost %d, relocations %d\n",
+                mismatches, held, lost, reloc);
+    CUDA_OK(cudaFree(d_state)); CUDA_OK(cudaFree(d_num)); CUDA_OK(cudaFree(d_boxes)); CUDA_OK(cudaFree(d_scores));
+    CUDA_OK(cudaFree(d_labels)); CUDA_OK(cudaFree(d_out));
+}
+
 }  // namespace
 
 int main()
@@ -420,6 +498,8 @@ int main()
 
     std::mt19937 rng(20260912);
     int cases = 0;
+
+    check_target_filter_sequence(rng, stream, cases);
 
     // Frame geometries: the rig's 4512 square (no padding), a landscape
     // source (vertical padding), a portrait source (horizontal padding), a

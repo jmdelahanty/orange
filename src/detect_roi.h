@@ -25,6 +25,8 @@
 
 #include <cuda_runtime_api.h>
 
+#include "target_filter.h"
+
 struct DetectRoi {
     int valid = 0;        // 1 when at least one detection was present
     int crop_x = 0;       // crop origin in source pixels, clamped to [0, src_w - crop_w]
@@ -44,6 +46,10 @@ struct DetectRoi {
     float box_w = 0.0f;
     float box_h = 0.0f;
     int num_gated = 0;    // boxes rejected by the centroid gate (0 when the gate is off)
+    // Target filter v1 (src/target_filter.h) on the selected box, region 0.
+    // state 0 (disabled) when the filter is off. In audit mode the crop above
+    // stays on the raw selected box.
+    orange::target_filter::FrameOutput target{};
 };
 
 struct DetectRoiParams {
@@ -70,6 +76,15 @@ struct DetectRoiParams {
     float gate_cx = 0.0f;
     float gate_cy = 0.0f;
     float gate_radius = 0.0f;
+    // Target filter v1: parameters as applied (enabled 0 = off), the
+    // per-camera state in device memory (host memory for the host twin),
+    // updated in place frame by frame on the camera's YOLO stream, and this
+    // frame's identity (camera exposure timestamp, stream and recording ids).
+    orange::target_filter::Params target_filter{};
+    orange::target_filter::RegionState* target_state = nullptr;
+    long long frame_camera_timestamp_ns = 0;
+    unsigned long long frame_stream_frame_id = 0;
+    unsigned long long frame_recording_frame_id = 0;
 };
 
 // The same clamp YOLOv8::postprocess applies to num_dets.

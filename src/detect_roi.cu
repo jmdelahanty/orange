@@ -98,6 +98,20 @@ __host__ __device__ inline void select_detect_roi(
         }
     }
 
+    // Target filter v1 on the selected box (after the centroid gate). The
+    // state lives with the camera and is updated in place; frames reach it in
+    // order because each camera's selections run on one stream.
+    if (p.target_filter.enabled && p.target_state) {
+        orange::target_filter::FrameInput in;
+        in.has_box = best >= 0 ? 1 : 0;
+        in.box_x = bx; in.box_y = by; in.box_w = bw; in.box_h = bh;
+        in.box_conf = best_prob;
+        in.t_ns = p.frame_camera_timestamp_ns;
+        in.stream_frame_id = p.frame_stream_frame_id;
+        in.recording_frame_id = p.frame_recording_frame_id;
+        orange::target_filter::step_target_filter<Ops>(p.target_filter, p.target_state[0], in, r.target);
+    }
+
     if (best < 0) {
         r.valid = 0;
         *out = r;
