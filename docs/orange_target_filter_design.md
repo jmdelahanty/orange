@@ -195,6 +195,30 @@ float    target_x_px, target_y_px, target_width_px, target_height_px;  // publis
 float    target_confidence;       // of the source detection
 ```
 
+Detection status and counts in enforce mode. The revision 4 validator
+(`slot_payload_valid`) forbids an object under `kZeroDetections` and needs
+`retained_detection_count >= transmitted_object_count`, so a held object needs
+a defined status. Revision 5 proposal:
+
+- `retained_detection_count` counts boxes that survived the mask and the
+  target filter (0 or 1 today); `source_detection_count` is unchanged.
+- `fresh` / `relocated`: `kDetections`, one object, as today.
+- A box rejected by the filter, with nothing held (`acquiring`, `lost`):
+  `kZeroDetections` with a new reason `kAllDetectionsRejectedByTargetFilter`
+  (8).
+- `held`: a new status `kTargetHeld` (6). `retained_detection_count` is 0,
+  `transmitted_object_count` is 1, the one object carries `kObjectHeld`, and
+  the reason is `kNoSourceDetections`, `kAllDetectionsRejectedByMask` or
+  `kAllDetectionsRejectedByTargetFilter`, as for zero detections. The
+  validator rule `retained >= transmitted` excludes the held object.
+- Reader rule, for every reader: an object with `kObjectHeld` is never a
+  detection of this frame. Its source frame is
+  `target_source_recording_frame_id`, not the slot's `recording_frame_id`
+  (Citrus's reader today turns every boxed object under `kDetections` into a
+  `bounding_boxes` row stamped with the slot's frame, which is why held uses
+  its own status).
+- Audit mode: statuses and counts are exactly revision 4's, on raw boxes.
+
 The full sha256 of the parameter JSON is in the sealed arm record, so Citrus
 records both and Palette can join them. In audit mode the block is filled
 (mode 1) while `objects[]` stays raw, so a Citrus session can record Orange's
