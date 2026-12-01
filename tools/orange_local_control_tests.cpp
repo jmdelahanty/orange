@@ -1408,6 +1408,12 @@ void test_empty_background_capture_and_start_selection()
         socket_path, request_json("capture_empty_background", "cap-bad", "cap-op-bad", nlohmann::json::array()));
     const nlohmann::json captured =
         send_request(socket_path, request_json("capture_empty_background", "cap-1", "cap-op-1", capture_params));
+    // A retry of a refused capture: same operation, new request_id -> queued
+    // again; the same request_id is still a duplicate.
+    const nlohmann::json retried = send_request(
+        socket_path, request_json("capture_empty_background", "cap-1:retry1", "cap-op-1", capture_params));
+    const nlohmann::json resent =
+        send_request(socket_path, request_json("capture_empty_background", "cap-1", "cap-op-1", capture_params));
     const nlohmann::json selection = {{"capture_id", "2026_11_15_18_00_00"},
                                       {"descriptor_sha256", "sha256:" + std::string(64, 'a')},
                                       {"scene_unchanged_confirmed", true}};
@@ -1433,9 +1439,14 @@ void test_empty_background_capture_and_start_selection()
             "a start naming a capture without its own declaration is refused");
     require(named["ok"].get<bool>() && named["queued_for_gui_thread"].get<bool>(),
             "a declared start naming a capture is queued");
-    require(pending.size() == 2 && pending[0].method == "capture_empty_background" &&
+    require(!retried["duplicate"].get<bool>() && retried["queued_for_gui_thread"].get<bool>(),
+            "a capture retry under the same operation is queued again");
+    require(resent["duplicate"].get<bool>() && !resent["queued_for_gui_thread"].get<bool>(),
+            "the same capture request_id is still a duplicate");
+    require(pending.size() == 3 && pending[0].method == "capture_empty_background" &&
                 pending[0].params == capture_params && pending[0].peer.is_object() &&
-                pending[0].peer["uid"] == ::getuid() && pending[1].params["empty_background"] == selection,
+                pending[0].peer["uid"] == ::getuid() && pending[1].request_id == "cap-1:retry1" &&
+                pending[2].params["empty_background"] == selection,
             "capture and named start reach the GUI thread with params and the SO_PEERCRED peer");
 }
 

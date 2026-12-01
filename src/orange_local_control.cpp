@@ -313,6 +313,16 @@ nlohmann::json recording_start_to_json(
 
 std::string operation_dedupe_key(const ParsedLocalControlRequest& parsed)
 {
+    // A background capture may be refused for a moment (the image-levels check
+    // is re-homing an iris) and the runner retries it under the same
+    // operation_id with a new request_id. Keying it by operation alone dropped
+    // every retry as a duplicate (2026-12-01 audit run: refused, retried 3 s
+    // later, never captured, the runner timed out). Its retries are therefore
+    // keyed by request_id; the GUI still refuses a second capture while one is
+    // queued or running, and the same request_id stays a duplicate.
+    if (parsed.method == "capture_empty_background") {
+        return parsed.method + "\n" + parsed.operation_id + "\n" + parsed.request_id;
+    }
     return parsed.method + "\n" + parsed.operation_id;
 }
 
