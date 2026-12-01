@@ -4,6 +4,7 @@
 #include "orange_outputs/orange_analytics_spatial_mask_runtime_v1.h"
 
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -390,6 +391,37 @@ void test_arm_record_matches_real_records()
             "early failure record");
 }
 
+// A real recording's contract (2026-12-01, daily registration on rim
+// observation v3, 2010093 with an expired physical selection): every camera
+// resolves, with the scale the target filter needs. On .12 this refused the
+// arm ("requires an identified schema-v2 top-rim observation").
+void test_real_v3_daily_registration_contract()
+{
+    using namespace orange::analytics_mask;
+    const std::filesystem::path path = std::filesystem::path(fixture_dir).parent_path() /
+        "spatial_mask_v3_contract" / "recording_geometry_contract_cameras_20261201.json";
+    std::ifstream in(path);
+    require(in.good(), "missing fixture " + path.string());
+    const nlohmann::json contract = nlohmann::json::parse(in);
+    for (const char* serial : {"2010093", "2010094", "2010095", "2010096"}) {
+        const ResolveResult r = resolve_policy_from_recording_geometry_contract(
+            contract, serial, 4512, 4512, Mode::kGateAndInputMask, 0.0f, 25.0f);
+        require(r.ok, std::string(serial) + ": " + r.error);
+        require(r.policy.artifact_schema_version == 3, std::string(serial) + ": v3 observation");
+        require(r.policy.pixels_per_mm > 50.0 && r.policy.pixels_per_mm < 57.0,
+                std::string(serial) + ": dish_top_rim scale " + std::to_string(r.policy.pixels_per_mm));
+        require(r.policy.registration_id.rfind("dailyreg", 0) == 0 || !r.policy.registration_id.empty(),
+                std::string(serial) + ": registration identity");
+    }
+    // An unknown observation version is still refused.
+    nlohmann::json future = contract;
+    future["cameras"]["2010094"]["daily_registration_geometry"]["recording_snapshot_entry"]
+          ["artifact_schema_version"] = 4;
+    require(!resolve_policy_from_recording_geometry_contract(
+                 future, "2010094", 4512, 4512, Mode::kGateAndInputMask, 0.0f, 25.0f).ok,
+            "rim observation v4 is refused until Orange knows it");
+}
+
 int main(int argc, char** argv)
 {
     if (argc != 2) {
@@ -406,6 +438,7 @@ int main(int argc, char** argv)
         test_centroid_decisions();
         test_policy_matches_published_schema();
         test_arm_record_matches_real_records();
+        test_real_v3_daily_registration_contract();
         std::cout << "yolo_spatial_mask_tests: PASS\n";
         return 0;
     } catch (const std::exception& error) {

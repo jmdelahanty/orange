@@ -240,11 +240,16 @@ inline bool validate_policy(const Policy& policy, std::string* error_out = nullp
         policy.outside_tensor_value > 1.0f) {
         return fail("spatial mask outside tensor value must be within [0,1]");
     }
+    // Version 3 (daily rim fit v3, production since 2026-11-15) is what every
+    // daily registration writes now; accepting only version 2 refused every
+    // armed recording on a current registration (2026-12-01 audit run). Both
+    // carry the valid_detection_region, operator review and gating fields the
+    // resolver above requires.
     if (policy.artifact_id.empty() ||
         policy.artifact_schema_id !=
             "orange.calibration.dish_top_rim_observation" ||
-        policy.artifact_schema_version != 2) {
-        return fail("spatial mask requires an identified schema-v2 top-rim observation");
+        (policy.artifact_schema_version != 2 && policy.artifact_schema_version != 3)) {
+        return fail("spatial mask requires an identified schema-v2 or -v3 top-rim observation");
     }
     if (policy.source_sha256.rfind("sha256:", 0) != 0 ||
         policy.source_sha256.size() != 71) {
