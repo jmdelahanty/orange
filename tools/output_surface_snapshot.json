@@ -466,6 +466,10 @@
    [
     "orange.calibration.image_set",
     "3"
+   ],
+   [
+    "orange.calibration.image_set",
+    "4"
    ]
   ]
  },
@@ -2420,6 +2424,7 @@
    "fit_homographies_after_capture",
    "fit_requested",
    "fixture_aperture_shape",
+   "fixture_state",
    "focus",
    "foreground_gray_u8",
    "frame_count",
@@ -2507,7 +2512,7 @@
   "schemas": [
    [
     "orange.gui_guided_capture_smoke_result",
-    "6"
+    "7"
    ]
   ]
  },

@@ -32,6 +32,7 @@ def validate_result(
     expected_recipe_sequence: list[str] | None = None,
     expected_fixture_aperture_shape: str = "",
     expect_persisted_homography_candidate: bool = False,
+    expected_fixture_state: str = "",
 ) -> list[str]:
     errors: list[str] = []
 
@@ -43,8 +44,8 @@ def validate_result(
         payload.get("schema_id") == "orange.gui_guided_capture_smoke_result",
         f"unexpected schema_id={payload.get('schema_id')!r}",
     )
-    require(payload.get("schema_version") in (1, 2, 3, 4, 5, 6),
-            "schema_version must be 1 through 6")
+    require(payload.get("schema_version") in (1, 2, 3, 4, 5, 6, 7),
+            "schema_version must be 1 through 7")
     require(payload.get("status") == "pass", f"status={payload.get('status')!r}")
 
     config = payload.get("config") if isinstance(payload.get("config"), dict) else {}
@@ -61,6 +62,13 @@ def validate_result(
             config.get("fixture_aperture_shape") == expected_fixture_aperture_shape,
             f"fixture_aperture_shape={config.get('fixture_aperture_shape')!r}, "
             f"expected {expected_fixture_aperture_shape!r}",
+        )
+    if expected_fixture_state:
+        # Results before v7 carry no fixture_state: they all declared the holder state.
+        actual_fixture_state = config.get("fixture_state") or "holder_installed_dish_absent"
+        require(
+            actual_fixture_state == expected_fixture_state,
+            f"fixture_state={actual_fixture_state!r}, expected {expected_fixture_state!r}",
         )
     if expected_profile:
         require(
@@ -409,6 +417,8 @@ def main() -> int:
     parser.add_argument("--expected-recipe-sequence")
     parser.add_argument("--expected-fixture-aperture-shape", default="")
     parser.add_argument("--expect-persisted-homography-candidate", action="store_true")
+    parser.add_argument("--expected-fixture-state", default="",
+                        choices=("", "holder_installed_dish_absent", "dish_screen_on_solid_shelf"))
     args = parser.parse_args()
 
     try:
@@ -440,6 +450,7 @@ def main() -> int:
          if args.expected_recipe_sequence is not None else None),
         args.expected_fixture_aperture_shape,
         args.expect_persisted_homography_candidate,
+        args.expected_fixture_state,
     )
     if errors:
         for error in errors:

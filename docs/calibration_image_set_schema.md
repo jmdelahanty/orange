@@ -306,7 +306,20 @@ physical assembly present during a capture:
   It changes neither the canonical arena rectangle nor the base homography.
 
 `fixture_state` records the physical assembly as `holder_removed`,
-`holder_installed_dish_absent`, or `holder_installed_dish_installed`.
+`holder_installed_dish_absent`, `dish_screen_on_solid_shelf`, or
+`holder_installed_dish_installed`.
+
+`dish_screen_on_solid_shelf` (rig rev 18 `gel_in_dish_on_solid_shelf`, since
+schema version 4) is the second fixture of the `holder_installed_projected_surface`
+profile: no holder plate; dry dishes sit flat on a solid 6 mm shelf and the
+0.06 mm Cinegel disc on each dish floor is the projection screen. Its capture
+stage (`projected_surface_holder_installed`), workflow profile and parity
+group role are the holder state's; it declares `imaging_shelf_installed=true`,
+`dish_installed=true`, `open_water_surface_present=false`, `wet_or_dry=dry`
+and the `imaging_shelf_aperture` visibility domain (normally a circle, the
+disc). `holder_installed_dish_absent` keeps `dish_installed=false`. The GUI's
+Holder Installed tab ("Installed fixture") and `ORANGE_GUI_FIXTURE_STATE`
+select it; the default stays `holder_installed_dish_absent`.
 
 `visibility_domain` means the camera-visible support for the projected
 calibration pattern. It is either `unobstructed_arena_rectangle` or
@@ -505,6 +518,16 @@ where `raster_transform` is required); version 2 image sets lack them but
 were written by the same untransformed path. Orange still reads version 2
 image sets (the recording geometry's top-rim identity check), and Citrus
 checks only the schema id.
+
+Schema version 4 (`docs/schemas/orange_calibration_image_set_v4.schema.json`)
+is version 3 with `dish_screen_on_solid_shelf` added to the closed
+`fixture_state` enum (and image entries' `artifact_schema_version` may be 4).
+Orange writes version 4 only for an image set whose `fixture_state` is
+`dish_screen_on_solid_shelf` (an aggregate `camera_arena_calibration_set` is
+version 4 once one of its images is); every other image set is still written
+as version 3. Orange reads versions 2 through 4
+(`kCalibrationImageSetOldestReadableSchemaVersion` ..
+`kCalibrationImageSetMaxReadableSchemaVersion`).
 
 ## Calibration Domains
 

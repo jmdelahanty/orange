@@ -484,6 +484,12 @@ validate_env_item() {
         return 2
       }
       ;;
+    ORANGE_GUI_FIXTURE_STATE)
+      [[ "$value" =~ ^(holder_installed_dish_absent|dish_screen_on_solid_shelf)$ ]] || {
+        echo "Invalid fixture state: $value" >&2
+        return 2
+      }
+      ;;
     ORANGE_GUI_GUIDED_CAPTURE_PROFILE)
       [[ "$value" =~ ^(unobstructed_canvas_commissioning|holder_installed_projected_surface|wet_tank_projected_surface|installed_tank_registration)$ ]] || {
         echo "Invalid guided-capture workflow profile: $value" >&2

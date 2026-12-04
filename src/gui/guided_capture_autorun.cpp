@@ -482,12 +482,17 @@ void apply_sequence_recipe_metadata(const std::string& recipe,
         spatial_state->calibration_target_method = "projected_pattern_on_diffuser";
         spatial_state->calibration_projected_pattern_used_as_coordinate_target = true;
     }
+    const std::string fixture_description =
+        config.fixture_state == "dish_screen_on_solid_shelf"
+            ? "dish-screen-on-solid-shelf (dry dishes, the Cinegel disc on each "
+              "dish floor is the screen)"
+            : "holder-installed, dish-absent";
     spatial_state->calibration_operator_notes = is_holder_homography_candidate
-        ? "Automated holder-installed, dish-absent operational projected-surface "
+        ? "Automated " + fixture_description + " operational projected-surface "
           "homography candidate capture. The fitted candidate remains subject to "
           "independent holder-aperture and verification-dot review and explicit "
           "promotion."
-        : "Automated holder-installed, dish-absent fixture-aperture validation "
+        : "Automated " + fixture_description + " fixture-aperture validation "
           "evidence; this image does not itself define a replacement transform.";
 }
 
@@ -907,6 +912,8 @@ GuidedCaptureAutorunRequests guided_capture_autorun_update(
         }
         spatial_state->citrus_import_status = import_status;
         spatial_state->citrus_import_error.clear();
+        // Before the profile defaults: the holder-installed profile reads it.
+        spatial_state->calibration_installed_fixture_state = config.fixture_state;
         if (!config.workflow_profile_id.empty()) {
             std::string profile_error;
             if (!apply_calibration_workflow_profile_defaults(
@@ -1587,8 +1594,9 @@ nlohmann::json guided_capture_autorun_result_json(
         {"schema_id", "orange.gui_guided_capture_smoke_result"},
         // v5 (2026-11-13): config.physical_target and
         // config.projector_light_blocked. v6 (2026-11-13): config.static_dots
-        // and completed_samples[].static_dots_scene.
-        {"schema_version", 6},
+        // and completed_samples[].static_dots_scene. v7 (2026-12-04):
+        // config.fixture_state (holder-installed profile only, else null).
+        {"schema_version", 7},
         {"created_utc", get_current_utc_timestamp()},
         {"calibration_transaction_id", state.calibration_transaction_id},
         {"status", state.run_passed ? "pass" : "fail"},
@@ -1629,6 +1637,10 @@ nlohmann::json guided_capture_autorun_result_json(
              {"foreground_gray_u8", config.foreground_gray_u8},
              {"recipe_sequence", config.recipe_sequence},
              {"fixture_aperture_shape", config.fixture_aperture_shape},
+             {"fixture_state",
+              config.workflow_profile_id == "holder_installed_projected_surface"
+                  ? nlohmann::json(config.fixture_state)
+                  : nlohmann::json(nullptr)},
              {"sweep_foreground_grays_u8", effective_sweep_levels(config)},
              {"sweep_repeats", config.sweep_repeats},
              {"include_arena_outline_reference",

@@ -92,6 +92,23 @@ def main() -> int:
         evidence_path.write_text(json.dumps(evidence) + "\n", encoding="utf-8")
         _, checksum = review.validate_evidence(evidence_path, targets)
         assert checksum.startswith("sha256:") and len(checksum) == 71
+        # Rig rev 18: dry dishes on a solid shelf are the other holder-profile fixture.
+        evidence["physical_state"] = {
+            "state_id": "dish_screen_on_solid_shelf", "dish_installed": True,
+        }
+        evidence_path.write_text(json.dumps(evidence) + "\n", encoding="utf-8")
+        review.validate_evidence(evidence_path, targets)
+        for state_id in ("holder_installed_dish_installed", "holder_removed", ""):
+            evidence["physical_state"] = {"state_id": state_id}
+            evidence_path.write_text(json.dumps(evidence) + "\n", encoding="utf-8")
+            try:
+                review.validate_evidence(evidence_path, targets)
+            except ValueError as error:
+                assert "not operational-candidate-passed" in str(error)
+            else:
+                raise AssertionError(f"fixture state {state_id!r} was accepted")
+        evidence["physical_state"] = {"state_id": "holder_installed_dish_absent"}
+        evidence_path.write_text(json.dumps(evidence) + "\n", encoding="utf-8")
         report["camera_results"][0]["primary_support"]["detector_schema_version"] = 1
         report_path.write_text(json.dumps(report) + "\n", encoding="utf-8")
         evidence["files"]["validation_report_json"]["sha256"] = \

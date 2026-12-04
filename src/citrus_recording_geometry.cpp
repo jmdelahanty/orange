@@ -936,7 +936,7 @@ void resolve_daily_registration_geometry(
                 image_set.value("schema_version", 0) >=
                     orange::calibration::kCalibrationImageSetOldestReadableSchemaVersion &&
                 image_set.value("schema_version", 0) <=
-                    orange::calibration::kCalibrationImageSetSchemaVersion &&
+                    orange::calibration::kCalibrationImageSetMaxReadableSchemaVersion &&
                 image_set.value("artifact_id", "") ==
                     observation.value.value("artifact_id", "") &&
                 image_set.value("purpose", "") == "dish_top_rim" &&

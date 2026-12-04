@@ -20,6 +20,7 @@ RECIPE="black_reference"
 RECIPE_EXPLICIT=0
 RECIPE_SEQUENCE=""
 FIXTURE_APERTURE_SHAPE="circle"
+FIXTURE_STATE=""
 PURPOSE=""
 PURPOSE_EXPLICIT=0
 CAMERAS="2010093,2010094,2010095,2010096"
@@ -67,6 +68,10 @@ Options:
   --recipe <black_reference|uniform_gray|arena_outline|experimental_area_center_and_outline|homography_grid|homography_rings|verification_dots>
   --recipe-sequence <comma-separated recipes>
   --fixture-aperture-shape <circle|rectangle|rounded_rectangle|polygon|unknown>
+  --fixture-state <holder_installed_dish_absent|dish_screen_on_solid_shelf>
+                            installed fixture the holder_installed_projected_surface
+                            profile declares (only with that profile; default
+                            holder_installed_dish_absent, the GUI's own default)
   --purpose <purpose>
   --cameras <comma-separated serials>
   --frame-count <count>
@@ -155,6 +160,12 @@ while [[ $# -gt 0 ]]; do
       shift
       require_value --fixture-aperture-shape "$#"
       FIXTURE_APERTURE_SHAPE="$1"
+      shift
+      ;;
+    --fixture-state)
+      shift
+      require_value --fixture-state "$#"
+      FIXTURE_STATE="$1"
       shift
       ;;
     --purpose)
@@ -426,6 +437,19 @@ case "${FIXTURE_APERTURE_SHAPE}" in
     exit 2
     ;;
 esac
+if [[ -n "${FIXTURE_STATE}" ]]; then
+  case "${FIXTURE_STATE}" in
+    holder_installed_dish_absent|dish_screen_on_solid_shelf) ;;
+    *)
+      echo "Unsupported fixture state: ${FIXTURE_STATE}" >&2
+      exit 2
+      ;;
+  esac
+  if [[ "${PROFILE}" != "holder_installed_projected_surface" ]]; then
+    echo "--fixture-state is only valid with --profile holder_installed_projected_surface" >&2
+    exit 2
+  fi
+fi
 if [[ -n "${RECIPE_SEQUENCE}" ]]; then
   [[ "${RECIPE_SEQUENCE}" =~ ^[a-z_]+(,[a-z_]+)*$ ]] || {
     echo "--recipe-sequence must be a comma-separated recipe list without spaces" >&2
@@ -666,11 +690,18 @@ fi
 if [[ -n "${PROFILE}" ]]; then
   ORANGE_ENV+=("ORANGE_GUI_GUIDED_CAPTURE_PROFILE=${PROFILE}")
 fi
+# Only when given: a wrapper installed before ORANGE_GUI_FIXTURE_STATE refuses the key.
+if [[ -n "${FIXTURE_STATE}" ]]; then
+  ORANGE_ENV+=("ORANGE_GUI_FIXTURE_STATE=${FIXTURE_STATE}")
+fi
 
 echo "Guided capture smoke plan:"
 echo "  profile=${PROFILE:-none} recipe=${RECIPE} purpose=${PURPOSE} cameras=${CAMERAS} frame_count=${FRAME_COUNT} save=${SAVE}"
 if [[ -n "${RECIPE_SEQUENCE}" ]]; then
   echo "  recipe_sequence=${RECIPE_SEQUENCE} fixture_aperture_shape=${FIXTURE_APERTURE_SHAPE} one_process=true one_session=true"
+fi
+if [[ "${PROFILE}" == "holder_installed_projected_surface" ]]; then
+  echo "  fixture_state=${FIXTURE_STATE:-holder_installed_dish_absent (default)}"
 fi
 if [[ -n "${STATIC_DOTS_SCENES}" ]]; then
   echo "  static_dots_scenes=${STATIC_DOTS_SCENES}"
@@ -806,6 +837,9 @@ if [[ -n "${RECIPE_SEQUENCE}" ]]; then
     "--expected-recipe-sequence" "${RECIPE_SEQUENCE}"
     "--expected-fixture-aperture-shape" "${FIXTURE_APERTURE_SHAPE}"
   )
+fi
+if [[ -n "${FIXTURE_STATE}" ]]; then
+  VALIDATOR_ARGS+=("--expected-fixture-state" "${FIXTURE_STATE}")
 fi
 if [[ -n "${SWEEP_FOREGROUND_GRAYS_U8}" ]]; then
   VALIDATOR_ARGS+=(

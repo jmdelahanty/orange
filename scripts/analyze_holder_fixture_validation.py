@@ -29,6 +29,58 @@ except ImportError as error:  # pragma: no cover - environment-specific message
 REPORT_SCHEMA_ID = "orange.holder_fixture_validation.report"
 OBSERVATION_SCHEMA_ID = "orange.calibration.holder_fixture_observation"
 EVIDENCE_PACKAGE_SCHEMA_ID = "orange.calibration.holder_fixture_evidence_package"
+# The installed fixtures the holder-installed profile can declare. A run manifest
+# or guided result without one is from before dish_screen_on_solid_shelf existed
+# and declared the holder state.
+HOLDER_STATE = "holder_installed_dish_absent"
+DISH_SCREEN_STATE = "dish_screen_on_solid_shelf"
+FIXTURE_STATES = (HOLDER_STATE, DISH_SCREEN_STATE)
+
+
+def run_fixture_state(manifest: dict[str, Any]) -> str:
+    """The run manifest's fixture_state.state_id (absent: the holder state)."""
+    block = manifest.get("fixture_state")
+    state = (block.get("state_id") if isinstance(block, dict) else None) or HOLDER_STATE
+    if state not in FIXTURE_STATES:
+        raise ValueError(f"run manifest fixture_state.state_id {state!r} is not one of {FIXTURE_STATES}")
+    return str(state)
+
+
+def result_fixture_state(result: dict[str, Any]) -> str:
+    """The guided result's config.fixture_state (absent or null: the holder state)."""
+    config = result.get("config")
+    state = (config.get("fixture_state") if isinstance(config, dict) else None) or HOLDER_STATE
+    if state not in FIXTURE_STATES:
+        raise ValueError(f"guided result config.fixture_state {state!r} is not one of {FIXTURE_STATES}")
+    return str(state)
+
+
+def check_fixture_state(manifest: dict[str, Any], result: dict[str, Any]) -> str:
+    """The run's fixture state, once the guided result and the run manifest agree on it."""
+    declared = run_fixture_state(manifest)
+    captured = result_fixture_state(result)
+    if captured != declared:
+        raise ValueError(
+            f"guided result fixture_state {captured!r} does not match the run manifest's {declared!r}"
+        )
+    return declared
+
+
+def physical_state(manifest: dict[str, Any]) -> dict[str, Any]:
+    """The evidence's physical_state: the manifest's fixture_state block, with its
+    state_id and dish_installed made explicit for the run's actual fixture state."""
+    block = manifest.get("fixture_state")
+    state = dict(block) if isinstance(block, dict) else {}
+    state_id = run_fixture_state(manifest)
+    dish_installed = state_id == DISH_SCREEN_STATE
+    if "dish_installed" in state and state["dish_installed"] is not dish_installed:
+        raise ValueError(
+            f"run manifest fixture_state {state_id!r} declares dish_installed="
+            f"{state['dish_installed']!r}"
+        )
+    state["state_id"] = state_id
+    state["dish_installed"] = dish_installed
+    return state
 
 
 def utc_now() -> str:
@@ -797,6 +849,7 @@ def persist_holder_fixture_evidence(
         session_dir / "derived" / "holder_fixture" / run_id
     )
     session_manifest_path = session_package_dir / "manifest.json"
+    run_physical_state = physical_state(manifest)
     report["persisted_evidence"] = {
         "status": "persisted_with_source_session",
         "storage_policy": "derived_artifacts_do_not_mutate_source_image_set",
@@ -895,7 +948,7 @@ def persist_holder_fixture_evidence(
                 "camera_artifact_id": artifact_dir.name,
                 "camera_artifact_dir": str(artifact_dir),
             },
-            "physical_state": manifest.get("fixture_state", {}),
+            "physical_state": run_physical_state,
             "authority_contract": report.get("authority_contract", {}),
             "coordinate_contract": report.get("coordinate_contract", {}),
             "source_captures": source_captures,
@@ -978,7 +1031,7 @@ def persist_holder_fixture_evidence(
         "status": report.get("status"),
         "session_id": session_id,
         "session_dir": str(session_dir),
-        "physical_state": manifest.get("fixture_state", {}),
+        "physical_state": run_physical_state,
         "authority_contract": report.get("authority_contract", {}),
         "operational_candidate_assessment": report.get(
             "operational_candidate_assessment", {}
@@ -1112,6 +1165,11 @@ def main() -> int:
         parser.error("guided result recipe sequence does not match the run manifest")
     if result.get("config", {}).get("fixture_aperture_shape") != aperture_shape:
         parser.error("guided result aperture shape does not match the run manifest")
+    try:
+        check_fixture_state(manifest, result)
+        physical_state(manifest)
+    except ValueError as error:
+        parser.error(str(error))
     if result.get("session_policy") != "one_session_per_recipe_sequence":
         parser.error("guided result does not declare one session per recipe sequence")
     captured_active_inputs = {

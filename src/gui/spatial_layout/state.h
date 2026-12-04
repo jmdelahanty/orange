@@ -738,6 +738,11 @@ struct SpatialLayoutUiState {
     std::string calibration_capture_stage = "projected_surface_dry_reference";
     std::string calibration_workflow_profile_id = "unobstructed_canvas_commissioning";
     std::string calibration_fixture_state = "holder_removed";
+    // The fixture state the holder-installed profile
+    // (holder_installed_projected_surface) declares: holder_installed_dish_absent
+    // (holder plate, no dish) or dish_screen_on_solid_shelf (rig rev 18: dry
+    // dishes on a solid shelf, the Cinegel disc on each dish floor is the screen).
+    std::string calibration_installed_fixture_state = "holder_installed_dish_absent";
     std::string calibration_homography_role = "commissioning_reference";
     std::string calibration_visibility_domain_id = "unobstructed_arena_rectangle";
     std::string calibration_visibility_domain_shape = "rectangle";

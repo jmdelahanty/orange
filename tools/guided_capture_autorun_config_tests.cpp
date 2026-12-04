@@ -372,6 +372,58 @@ void test_physical_target_and_dark_frame()
     refused(config, "a dark frame needs the saveable sequence form");
 }
 
+void test_fixture_state()
+{
+    ScopedEnv fixture_state("ORANGE_GUI_FIXTURE_STATE");
+    ScopedEnv profile("ORANGE_GUI_GUIDED_CAPTURE_PROFILE");
+    ScopedEnv recipe("ORANGE_GUI_GUIDED_CAPTURE_RECIPE");
+    ScopedEnv purpose("ORANGE_GUI_GUIDED_CAPTURE_PURPOSE");
+    ScopedEnv blocked("ORANGE_GUI_GUIDED_CAPTURE_PROJECTOR_LIGHT_BLOCKED");
+    ScopedEnv stage("ORANGE_GUI_GUIDED_CAPTURE_PHYSICAL_TARGET_STAGE");
+
+    auto config = orange::gui::resolve_guided_capture_autorun_config();
+    require(config.fixture_state == "holder_installed_dish_absent" &&
+                config.fixture_state_error.empty(),
+            "fixture state defaults to the holder state");
+    require(orange::gui::guided_capture_operator_state_error(config).empty(),
+            "the default fixture state is consistent without a profile");
+
+    profile.Set("holder_installed_projected_surface");
+    fixture_state.Set("dish_screen_on_solid_shelf");
+    config = orange::gui::resolve_guided_capture_autorun_config();
+    require(config.fixture_state == "dish_screen_on_solid_shelf" &&
+                config.fixture_state_error.empty(),
+            "dish-screen fixture state parses");
+    require(orange::gui::guided_capture_operator_state_error(config).empty(),
+            "dish screen with the holder-installed profile is accepted: " +
+                orange::gui::guided_capture_operator_state_error(config));
+
+    fixture_state.Set("holder_installed_dish_absent");
+    config = orange::gui::resolve_guided_capture_autorun_config();
+    require(config.fixture_state == "holder_installed_dish_absent" &&
+                orange::gui::guided_capture_operator_state_error(config).empty(),
+            "explicit holder state is accepted");
+
+    profile.Set("unobstructed_canvas_commissioning");
+    fixture_state.Set("dish_screen_on_solid_shelf");
+    config = orange::gui::resolve_guided_capture_autorun_config();
+    require(!orange::gui::guided_capture_operator_state_error(config).empty(),
+            "dish screen outside the holder-installed profile is refused");
+
+    profile.Set("holder_installed_projected_surface");
+    for (const char* bad : {"holder_installed_dish_installed", "holder_removed",
+                            "DISH_SCREEN_ON_SOLID_SHELF", "unknown"}) {
+        fixture_state.Set(bad);
+        config = orange::gui::resolve_guided_capture_autorun_config();
+        const std::string error = orange::gui::guided_capture_operator_state_error(config);
+        require(!config.fixture_state_error.empty() &&
+                    error.find("ORANGE_GUI_FIXTURE_STATE") != std::string::npos,
+                std::string("an invalid fixture state is refused: ") + bad);
+        require(config.fixture_state == "holder_installed_dish_absent",
+                "an invalid fixture state leaves the default in place");
+    }
+}
+
 }  // namespace
 
 void test_static_dots_scenes()
@@ -472,6 +524,7 @@ int main()
         test_profile_derives_recipe_and_purpose();
         test_start_state();
         test_physical_target_and_dark_frame();
+        test_fixture_state();
         test_static_dots_scenes();
         test_calibration_strobe_safety();
     } catch (const std::exception& error) {

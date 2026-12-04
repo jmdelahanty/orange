@@ -1,5 +1,6 @@
 #include "gui/spatial_layout/calibration_workflow.h"
 
+#include "calibration_image_set.h"
 #include "gui/spatial_layout/metadata_panel.h"
 #include "gui/spatial_layout/session_io.h"
 #include "imgui.h"
@@ -111,6 +112,34 @@ void ensure_projected_surface_scale_group_id(SpatialLayoutUiState* ui_state)
     ui_state->calibration_matched_parity_group_id = id.str();
 }
 
+bool installed_fixture_is_dish_screen(const SpatialLayoutUiState& ui_state)
+{
+    return ui_state.calibration_installed_fixture_state ==
+           orange::calibration::kFixtureStateDishScreenOnSolidShelf;
+}
+
+// The holder-installed profile's fixture: the holder plate with no dish
+// (default), or dry dishes on a solid shelf whose floor disc is the screen.
+void apply_installed_fixture_state(SpatialLayoutUiState* ui_state)
+{
+    const bool dish_screen = installed_fixture_is_dish_screen(*ui_state);
+    ui_state->calibration_fixture_state =
+        dish_screen ? orange::calibration::kFixtureStateDishScreenOnSolidShelf
+                    : orange::calibration::kFixtureStateHolderInstalledDishAbsent;
+    ui_state->calibration_dish_installed = dish_screen;
+    ui_state->calibration_dish_id.clear();
+}
+
+const char* installed_fixture_surface_note(const SpatialLayoutUiState& ui_state)
+{
+    return installed_fixture_is_dish_screen(ui_state)
+        ? " Dry dishes sit flat on the solid imaging shelf; the Cinegel disc on "
+          "each dish floor is the operational projected surface. The dishes are "
+          "dry, with no water."
+        : " The holder is installed and its flattened diffuser gel is the "
+          "operational projected surface; dishes and water are absent.";
+}
+
 void apply_projected_surface_scale_calibration_defaults(
     SpatialLayoutUiState* ui_state)
 {
@@ -191,15 +220,14 @@ void apply_projected_surface_scale_calibration_defaults(
     if (holder_installed) {
         ui_state->calibration_workflow_profile_id =
             "holder_installed_projected_surface";
-        ui_state->calibration_fixture_state = "holder_installed_dish_absent";
+        apply_installed_fixture_state(ui_state);
         ui_state->calibration_visibility_domain_id = "imaging_shelf_aperture";
         ui_state->calibration_visibility_domain_shape =
             fixture_visibility_shape.empty() ? "circle" : fixture_visibility_shape;
         ui_state->calibration_visibility_domain_geometry_status = "unmeasured";
         ui_state->calibration_imaging_shelf_installed = true;
         ui_state->calibration_image_set_notes +=
-            " The holder is installed and its flattened diffuser gel is the "
-            "operational projected surface; dishes and water are absent.";
+            installed_fixture_surface_note(*ui_state);
     }
 }
 
@@ -346,7 +374,6 @@ void apply_holder_installed_projection_surface_stage_defaults(
     ensure_holder_installed_parity_group_id(ui_state);
     ui_state->calibration_capture_stage = "projected_surface_holder_installed";
     ui_state->calibration_workflow_profile_id = "holder_installed_projected_surface";
-    ui_state->calibration_fixture_state = "holder_installed_dish_absent";
     ui_state->calibration_homography_role = "operational_candidate";
     ui_state->calibration_visibility_domain_id = "imaging_shelf_aperture";
     ui_state->calibration_visibility_domain_shape = "circle";
@@ -354,8 +381,7 @@ void apply_holder_installed_projection_surface_stage_defaults(
     ui_state->calibration_image_set_target_plane = "projected_surface";
     ui_state->calibration_wet_or_dry = "dry";
     ui_state->calibration_imaging_shelf_installed = true;
-    ui_state->calibration_dish_installed = false;
-    ui_state->calibration_dish_id.clear();
+    apply_installed_fixture_state(ui_state);
     ui_state->calibration_fill_state = "dry_or_empty";
     ui_state->calibration_has_water_fill_mm = false;
     ui_state->calibration_open_water_surface_present = false;
@@ -886,9 +912,31 @@ void render_calibration_workflow_tabs(
                 ui_state->calibration_workflow_tab = 2;
                 apply_calibration_workflow_tab_defaults(ui_state, 2);
             }
+            static constexpr const char* kInstalledFixtureStates[] = {
+                orange::calibration::kFixtureStateHolderInstalledDishAbsent,
+                orange::calibration::kFixtureStateDishScreenOnSolidShelf};
+            int installed_fixture_index =
+                installed_fixture_is_dish_screen(*ui_state) ? 1 : 0;
+            if (ImGui::Combo("Installed fixture",
+                             &installed_fixture_index,
+                             kInstalledFixtureStates,
+                             IM_ARRAYSIZE(kInstalledFixtureStates))) {
+                ui_state->calibration_installed_fixture_state =
+                    kInstalledFixtureStates[installed_fixture_index];
+                if (ui_state->calibration_workflow_profile_id ==
+                    "holder_installed_projected_surface") {
+                    apply_installed_fixture_state(ui_state);
+                }
+            }
             ImGui::TextWrapped(
-                "Shelf/tank holder installed with no dish or water. Capture the circularly visible "
-                "operational support independently from the tank experimental area.");
+                "%s",
+                installed_fixture_is_dish_screen(*ui_state)
+                    ? "Dry dishes on the solid imaging shelf, no water; the Cinegel disc on each "
+                      "dish floor is the screen. Capture the circularly visible operational "
+                      "support independently from the tank experimental area."
+                    : "Shelf/tank holder installed with no dish or water. Capture the circularly "
+                      "visible operational support independently from the tank experimental "
+                      "area.");
             if (ImGui::Button("New holder calibration group")) {
                 ui_state->calibration_matched_parity_group_id.clear();
                 ensure_holder_installed_parity_group_id(ui_state);

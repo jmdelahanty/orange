@@ -340,6 +340,81 @@ def main() -> int:
             "mismatch_detected"
         assert image_set.read_bytes() == original_image_set
         assert source_manifest.read_bytes() == original_manifest
+        assert package["physical_state"] == {
+            "state_id": "holder_installed_dish_absent", "dish_installed": False,
+        }
+        assert observation["physical_state"] == package["physical_state"]
+
+        # Rig rev 18: the dish-screen run records its actual fixture state.
+        dish_run_dir = temporary / "holder_fixture_dish_screen"
+        dish_run_dir.mkdir()
+        dish_manifest = {
+            **manifest,
+            "fixture_state": {
+                "state_id": "dish_screen_on_solid_shelf",
+                "holder_installed": False,
+                "dish_installed": True,
+                "screen": "cinegel_disc_on_dish_floor",
+                "water_present": False,
+            },
+        }
+        dish_persisted = analysis.persist_holder_fixture_evidence(
+            json.loads(json.dumps(report)),
+            dish_manifest,
+            result,
+            dish_run_dir / "validation_report.json",
+            dish_run_dir / "validation_report.md",
+            "# Holder Fixture Validation\n",
+        )
+        dish_package = json.loads(
+            Path(dish_persisted["session_manifest_path"]).read_text(encoding="utf-8")
+        )
+        assert dish_package["physical_state"]["state_id"] == "dish_screen_on_solid_shelf"
+        assert dish_package["physical_state"]["dish_installed"] is True
+        assert dish_package["physical_state"]["screen"] == "cinegel_disc_on_dish_floor"
+        dish_observation = json.loads(
+            (session / dish_package["camera_observations"][0]["observation_path"])
+            .read_text(encoding="utf-8")
+        )
+        assert dish_observation["physical_state"] == dish_package["physical_state"]
+
+    # Fixture state: the guided result must match the run manifest; absent = holder.
+    holder_manifest = {"fixture_state": {"state_id": "holder_installed_dish_absent"}}
+    dish_manifest = {"fixture_state": {"state_id": "dish_screen_on_solid_shelf",
+                                       "dish_installed": True}}
+    old_result = {"config": {}}
+    holder_result = {"config": {"fixture_state": "holder_installed_dish_absent"}}
+    dish_result = {"config": {"fixture_state": "dish_screen_on_solid_shelf"}}
+    assert analysis.check_fixture_state(holder_manifest, old_result) == \
+        "holder_installed_dish_absent"
+    assert analysis.check_fixture_state({}, old_result) == "holder_installed_dish_absent"
+    assert analysis.check_fixture_state(holder_manifest, holder_result) == \
+        "holder_installed_dish_absent"
+    assert analysis.check_fixture_state(dish_manifest, dish_result) == \
+        "dish_screen_on_solid_shelf"
+    for bad_manifest, bad_result in (
+        (dish_manifest, old_result),
+        (dish_manifest, holder_result),
+        (holder_manifest, dish_result),
+        ({"fixture_state": {"state_id": "holder_installed_dish_installed"}}, old_result),
+        (holder_manifest, {"config": {"fixture_state": "holder_removed"}}),
+    ):
+        try:
+            analysis.check_fixture_state(bad_manifest, bad_result)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"fixture state accepted: {bad_manifest} / {bad_result}")
+    for contradictory in (
+        {"fixture_state": {"state_id": "dish_screen_on_solid_shelf", "dish_installed": False}},
+        {"fixture_state": {"state_id": "holder_installed_dish_absent", "dish_installed": True}},
+    ):
+        try:
+            analysis.physical_state(contradictory)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"contradictory physical state accepted: {contradictory}")
     print("analyze_holder_fixture_validation_tests passed")
     return 0
 

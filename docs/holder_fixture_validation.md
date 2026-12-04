@@ -133,7 +133,8 @@ appends five PTP-grouped captures to one Orange calibration session:
 
 All persisted image sets use
 `capture_stage=projected_surface_holder_installed`,
-`fixture_state=holder_installed_dish_absent`. The ring/grid image alone uses
+`fixture_state=holder_installed_dish_absent` (or `dish_screen_on_solid_shelf`,
+see "Dish screen on a solid shelf (rev 18)" below). The ring/grid image alone uses
 `homography_role=operational_candidate`; black, gray, outline, and independent
 verification images use `homography_role=validation_only`. Full-surface
 reference scenes and circular support scenes retain their truthful, different
@@ -146,6 +147,49 @@ transaction with a rejection receipt whose reason is
 `persisted_for_external_holder_evidence_review`. This closes the live
 transaction without deleting the reloadable candidate set and without changing
 runtime authority.
+
+## Dish screen on a solid shelf (rev 18)
+
+Rig revision 18 (`gel_in_dish_on_solid_shelf`) has no holder plate: palm2
+dishes sit flat on a solid 6 mm shelf, each with a 0.06 mm Cinegel disc on its
+floor as the projection screen. Its operational-candidate capture is the same
+workflow with a different, honestly declared fixture state:
+
+- `fixture_state=dish_screen_on_solid_shelf` in every image set (schema
+  version 4; every other image set is still version 3), with
+  `imaging_shelf_installed=true`, `dish_installed=true`,
+  `open_water_surface_present=false`, `wet_or_dry=dry` and the
+  `imaging_shelf_aperture` visibility domain (shape from
+  `--aperture-shape`, normally `circle`, the disc);
+- `capture_stage`, `workflow_profile_id` and `parity_group_role` stay the
+  holder-installed ones;
+- the run manifest's `fixture_state` block has `state_id`
+  `dish_screen_on_solid_shelf`, `holder_installed: false`,
+  `dish_installed: true`, `screen: "cinegel_disc_on_dish_floor"` and
+  `water_present: false`; the evidence package and every camera observation
+  carry it as `physical_state`, and the analyzer refuses a guided result whose
+  `config.fixture_state` differs from it (a result without one is the holder
+  state).
+
+Physical state: dishes dry and seated flat on the shelf with their discs, no
+water, camera IR filters removed, nothing else moved. Then:
+
+```bash
+scripts/run_holder_fixture_validation.py --fixture-state dish_screen_on_solid_shelf  # dry run
+scripts/run_holder_fixture_validation.py --fixture-state dish_screen_on_solid_shelf \
+  --execute --confirm-dish-screen-on-solid-shelf
+```
+
+`--confirm-holder-installed-dish-absent` confirms only the holder state and
+`--confirm-dish-screen-on-solid-shelf` only the dish-screen state; a confirm
+that does not match `--fixture-state` is refused. The runner passes
+`--fixture-state` to `run_gui_guided_capture_smoke.sh` (only valid with
+`--profile holder_installed_projected_surface`), which sets
+`ORANGE_GUI_FIXTURE_STATE` for the GUI; the sudo wrapper allows exactly the two
+values, so it must be reinstalled from a tree that has the key. In the GUI the
+Holder Installed tab's "Installed fixture" selector does the same. The default
+everywhere remains `holder_installed_dish_absent`. Citrus's promotion gate must
+accept the new state separately.
 
 ## Run capture
 

@@ -64,6 +64,7 @@ verify_dry_run() {
   "$1" --dry-run \
   --env ORANGE_GUI_GUIDED_CAPTURE_RECIPE_SEQUENCE=black_reference,uniform_gray,arena_outline,homography_rings,verification_dots \
   --env ORANGE_GUI_FIXTURE_APERTURE_SHAPE=circle \
+  --env ORANGE_GUI_FIXTURE_STATE=dish_screen_on_solid_shelf \
   --env ORANGE_GUI_GUIDED_CAPTURE_SWEEP_FOREGROUND_GRAYS_U8=80,96,112 \
   --env ORANGE_GUI_GUIDED_CAPTURE_SWEEP_REPEATS=5 \
   --env ORANGE_GUI_GUIDED_CAPTURE_INCLUDE_ARENA_OUTLINE_REFERENCE=1 \

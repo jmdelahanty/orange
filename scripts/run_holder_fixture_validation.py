@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Capture holder-installed, dish-absent validation evidence in one session."""
+"""Capture holder-installed-profile fixture validation evidence in one session.
+
+The installed fixture is holder_installed_dish_absent (holder plate, no dish or
+water; the default) or dish_screen_on_solid_shelf (rig rev 18: dry dishes flat on
+a solid shelf, the Cinegel disc on each dish floor is the projection screen).
+"""
 
 from __future__ import annotations
 
@@ -21,6 +26,32 @@ from projector_intensity_authority import (  # noqa: E402  (scripts/ is sys.path
 
 _RECORD_RUN: dict[str, str] = {}
 SCHEMA_ID = "orange.holder_fixture_validation.run_manifest"
+HOLDER_STATE = "holder_installed_dish_absent"
+DISH_SCREEN_STATE = "dish_screen_on_solid_shelf"
+FIXTURE_STATES = (HOLDER_STATE, DISH_SCREEN_STATE)
+CONFIRM_FLAGS = {
+    HOLDER_STATE: "--confirm-holder-installed-dish-absent",
+    DISH_SCREEN_STATE: "--confirm-dish-screen-on-solid-shelf",
+}
+
+
+def fixture_state_block(state_id: str, aperture_shape: str, operator_confirmed: bool) -> dict[str, Any]:
+    """The run manifest's fixture_state block for one installed-fixture state."""
+    dish_screen = state_id == DISH_SCREEN_STATE
+    block: dict[str, Any] = {
+        "state_id": state_id,
+        "holder_installed": not dish_screen,
+        "dish_installed": dish_screen,
+    }
+    if dish_screen:
+        block["screen"] = "cinegel_disc_on_dish_floor"
+    block.update({
+        "water_present": False,
+        "camera_filters_removed": True,
+        "aperture_shape": aperture_shape,
+        "operator_confirmed": operator_confirmed,
+    })
+    return block
 
 
 def utc_now() -> str:
@@ -140,9 +171,27 @@ def main() -> int:
     )
     parser.add_argument("--execute", action="store_true")
     parser.add_argument(
+        "--fixture-state",
+        choices=FIXTURE_STATES,
+        default=HOLDER_STATE,
+        help=(
+            "installed fixture: holder_installed_dish_absent (holder plate, no dish "
+            "or water) or dish_screen_on_solid_shelf (dry dishes on a solid shelf, "
+            "the Cinegel disc on each dish floor is the screen)"
+        ),
+    )
+    parser.add_argument(
         "--confirm-holder-installed-dish-absent",
         action="store_true",
         help="confirm the holder is installed and all dishes/water are absent",
+    )
+    parser.add_argument(
+        "--confirm-dish-screen-on-solid-shelf",
+        action="store_true",
+        help=(
+            "confirm dry dishes sit on the solid shelf with the Cinegel disc on each "
+            "dish floor, and no water"
+        ),
     )
     parser.add_argument(
         "--aperture-shape",
@@ -219,8 +268,18 @@ def main() -> int:
         or args.timeout_seconds <= 0
     ):
         parser.error("frame count, frame rate, exposure, and timeout must be positive")
-    if args.execute and not args.confirm_holder_installed_dish_absent:
-        parser.error("--execute requires --confirm-holder-installed-dish-absent")
+    confirmations = {
+        HOLDER_STATE: args.confirm_holder_installed_dish_absent,
+        DISH_SCREEN_STATE: args.confirm_dish_screen_on_solid_shelf,
+    }
+    for state_id, confirmed in confirmations.items():
+        if confirmed and state_id != args.fixture_state:
+            parser.error(
+                f"{CONFIRM_FLAGS[state_id]} does not match --fixture-state {args.fixture_state}"
+            )
+    operator_confirmed = bool(confirmations[args.fixture_state])
+    if args.execute and not operator_confirmed:
+        parser.error(f"--execute requires {CONFIRM_FLAGS[args.fixture_state]}")
     if not args.citrus_config.is_file():
         parser.error(f"Citrus config does not exist: {args.citrus_config}")
 
@@ -308,15 +367,9 @@ def main() -> int:
             "fixture_aperture_distinct_from_experimental_area": True,
             "fixture_aperture_distinct_from_dish_inner_rim": True,
         },
-        "fixture_state": {
-            "state_id": "holder_installed_dish_absent",
-            "holder_installed": True,
-            "dish_installed": False,
-            "water_present": False,
-            "camera_filters_removed": True,
-            "aperture_shape": args.aperture_shape,
-            "operator_confirmed": bool(args.confirm_holder_installed_dish_absent),
-        },
+        "fixture_state": fixture_state_block(
+            args.fixture_state, args.aperture_shape, operator_confirmed
+        ),
         "projection": {
             "recipe_sequence": recipes,
             "primary_support_recipe": primary_recipe,
@@ -349,7 +402,12 @@ def main() -> int:
     }
 
     print("Holder fixture validation plan:")
-    print(f"  fixture=holder installed, dish/water absent; shape={args.aperture_shape}")
+    fixture_text = (
+        "dry dishes on the solid shelf, Cinegel disc on each dish floor is the screen, no water"
+        if args.fixture_state == DISH_SCREEN_STATE
+        else "holder installed, dish/water absent"
+    )
+    print(f"  fixture={args.fixture_state} ({fixture_text}); shape={args.aperture_shape}")
     print(f"  cameras={','.join(cameras)} PTP-grouped at {args.frame_rate_hz} fps")
     print(f"  sequence={','.join(recipes)}")
     print(
@@ -363,7 +421,7 @@ def main() -> int:
     print(f"  output={output_dir}")
     if not args.execute:
         print(
-            "Dry-run only. Add --execute --confirm-holder-installed-dish-absent "
+            f"Dry-run only. Add --execute {CONFIRM_FLAGS[args.fixture_state]} "
             "when the fixture is ready."
         )
         return 0
@@ -397,6 +455,10 @@ def main() -> int:
         "--citrus-config", str(args.citrus_config),
         "--result-json", str(result_path),
     ]
+    if args.fixture_state != HOLDER_STATE:
+        # Only for a non-default state: the launcher (and a wrapper installed before
+        # ORANGE_GUI_FIXTURE_STATE) then sees exactly today's arguments for the default.
+        command.extend(["--fixture-state", args.fixture_state])
     if args.camera_iris_overrides:
         command.extend([
             "--camera-iris-overrides", args.camera_iris_overrides,

@@ -10,9 +10,28 @@
 namespace orange::calibration {
 
 inline constexpr const char* kCalibrationImageSetSchemaId = "orange.calibration.image_set";
-inline constexpr int kCalibrationImageSetSchemaVersion = 3;  // v2: *_stream_frame_id; v3: camera.raster_transform
+// v2: *_stream_frame_id; v3: camera.raster_transform; v4: fixture_state
+// dish_screen_on_solid_shelf (the v3 enum is closed, so only that state needs v4).
+// The version every image set is written with, except a dish-screen one.
+inline constexpr int kCalibrationImageSetBaseWriteSchemaVersion = 3;
+// The version a fixture_state=dish_screen_on_solid_shelf image set is written with.
+inline constexpr int kCalibrationImageSetDishScreenSchemaVersion = 4;
 // Version 2 image sets (before raster_transform) stay readable where Orange reads its own image sets.
 inline constexpr int kCalibrationImageSetOldestReadableSchemaVersion = 2;
+// The newest version Orange reads (and may write).
+inline constexpr int kCalibrationImageSetMaxReadableSchemaVersion = 4;
+
+// Holder-installed profile fixture states (capture_stage
+// projected_surface_holder_installed): the holder plate with no dish, or
+// (rig rev 18) dry dishes on a solid shelf whose floor disc is the screen.
+inline constexpr const char* kFixtureStateHolderInstalledDishAbsent =
+    "holder_installed_dish_absent";
+inline constexpr const char* kFixtureStateDishScreenOnSolidShelf =
+    "dish_screen_on_solid_shelf";
+
+// The schema_version an image set with this fixture_state is written with:
+// 4 for dish_screen_on_solid_shelf, 3 for everything else.
+int calibration_image_set_write_schema_version(const std::string& fixture_state);
 
 struct CalibrationImageSetShape {
     int height = 0;

@@ -226,6 +226,15 @@ GuidedCaptureAutorunConfig resolve_guided_capture_autorun_config()
         fixture_aperture_shape == "unknown") {
         config.fixture_aperture_shape = fixture_aperture_shape;
     }
+    const std::string fixture_state = env_string("ORANGE_GUI_FIXTURE_STATE");
+    if (fixture_state == "holder_installed_dish_absent" ||
+        fixture_state == "dish_screen_on_solid_shelf") {
+        config.fixture_state = fixture_state;
+    } else if (!fixture_state.empty()) {
+        config.fixture_state_error =
+            "ORANGE_GUI_FIXTURE_STATE must be holder_installed_dish_absent or "
+            "dish_screen_on_solid_shelf; got " + fixture_state;
+    }
     config.sweep_foreground_grays_u8 = split_gray_csv(
         env_string("ORANGE_GUI_GUIDED_CAPTURE_SWEEP_FOREGROUND_GRAYS_U8"));
     config.sweep_repeats = std::clamp(
@@ -276,6 +285,17 @@ GuidedCaptureAutorunConfig resolve_guided_capture_autorun_config()
 
 std::string guided_capture_operator_state_error(const GuidedCaptureAutorunConfig& config)
 {
+    if (!config.fixture_state_error.empty()) {
+        return config.fixture_state_error;
+    }
+    if (config.fixture_state != "holder_installed_dish_absent" &&
+        config.workflow_profile_id != "holder_installed_projected_surface") {
+        return "fixture state " + config.fixture_state +
+               " is declared only by the holder_installed_projected_surface profile; got "
+               "profile " + (config.workflow_profile_id.empty()
+                                 ? std::string("(none)")
+                                 : config.workflow_profile_id);
+    }
     if (!config.physical_target_stage.empty()) {
         const std::string& stage = config.physical_target_stage;
         if (stage != "camera_physical_projected_surface" &&

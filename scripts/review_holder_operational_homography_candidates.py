@@ -90,6 +90,14 @@ def load_candidate_set(
     return manifest, targets
 
 
+# The installed fixtures of the holder-installed profile: the holder plate with
+# no dish, or (rig rev 18) dry dishes on a solid shelf, disc on the dish floor.
+HOLDER_PROFILE_FIXTURE_STATES = (
+    "holder_installed_dish_absent",
+    "dish_screen_on_solid_shelf",
+)
+
+
 def validate_evidence(
     path: Path, targets: list[dict[str, str]]
 ) -> tuple[dict[str, Any], str]:
@@ -100,7 +108,7 @@ def validate_evidence(
         or evidence.get("schema_version") != 1
         or evidence.get("source_image_sets_modified") is not False
         or evidence.get("physical_state", {}).get("state_id")
-        != "holder_installed_dish_absent"
+        not in HOLDER_PROFILE_FIXTURE_STATES
         or evidence.get("operational_candidate_assessment", {}).get("status")
         != "passed"
     ):

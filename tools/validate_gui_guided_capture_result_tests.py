@@ -240,6 +240,32 @@ def main() -> int:
     )
     assert errors == [], errors
 
+    # Fixture state (result v7): absent means the holder state (results before v7).
+    state_payload = valid_payload()
+    state_payload["schema_version"] = 7
+    assert validate_result(
+        state_payload, ["2010093", "2010094"], "black_reference", False,
+        expected_fixture_state="holder_installed_dish_absent",
+    ) == []
+    errors = validate_result(
+        state_payload, ["2010093", "2010094"], "black_reference", False,
+        expected_fixture_state="dish_screen_on_solid_shelf",
+    )
+    assert any("fixture_state" in error for error in errors), errors
+    state_payload["config"]["fixture_state"] = "dish_screen_on_solid_shelf"
+    assert validate_result(
+        state_payload, ["2010093", "2010094"], "black_reference", False,
+        expected_fixture_state="dish_screen_on_solid_shelf",
+    ) == []
+    errors = validate_result(
+        state_payload, ["2010093", "2010094"], "black_reference", False,
+        expected_fixture_state="holder_installed_dish_absent",
+    )
+    assert any("fixture_state" in error for error in errors), errors
+    state_payload["schema_version"] = 8
+    errors = validate_result(state_payload, ["2010093", "2010094"], "black_reference", False)
+    assert any("schema_version" in error for error in errors), errors
+
     print("validate_gui_guided_capture_result_tests passed")
     return 0
 

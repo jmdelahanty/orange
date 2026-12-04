@@ -193,7 +193,13 @@ void test_writer_emits_core_shape()
 
     const nlohmann::json image_set = read_json(output_path);
     require(image_set.value("schema_id", "") == kCalibrationImageSetSchemaId, "schema id");
-    require(image_set.value("schema_version", 0) == kCalibrationImageSetSchemaVersion, "schema version");
+    require(image_set.value("schema_version", 0) == kCalibrationImageSetBaseWriteSchemaVersion,
+            "schema version");
+    require(kCalibrationImageSetBaseWriteSchemaVersion == 3 &&
+                kCalibrationImageSetDishScreenSchemaVersion == 4 &&
+                kCalibrationImageSetMaxReadableSchemaVersion == 4 &&
+                kCalibrationImageSetOldestReadableSchemaVersion == 2,
+            "image-set version constants");
     require(image_set.value("purpose", "") == "homography_grid", "purpose");
     require(image_set.value("target_plane", "") == "projected_surface", "target plane");
     require(image_set.value("coordinate_space", "") == "camera_native_pixels", "coordinate space");
@@ -481,7 +487,8 @@ void test_emits_dry_reference_capture_stage_metadata()
         image_set.value("artifact_schema_id", "") == kCalibrationImageSetSchemaId,
         "artifact schema id emitted");
     require(
-        image_set.value("artifact_schema_version", 0) == kCalibrationImageSetSchemaVersion,
+        image_set.value("artifact_schema_version", 0) ==
+            kCalibrationImageSetBaseWriteSchemaVersion,
         "artifact schema version emitted");
     require(
         image_set.value("capture_stage", "") == "projected_surface_dry_reference",
@@ -726,6 +733,85 @@ void test_emits_holder_installed_projected_surface_metadata()
     require(
         result.image_set.value("homography_role", "") == "operational_candidate",
         "rectangular holder homography may be an operational candidate");
+    require(result.image_set.value("schema_version", 0) == 3 &&
+                result.image_set.value("artifact_schema_version", 0) == 3,
+            "a holder-state image set is still written as v3");
+
+    // The holder state declares no dish.
+    request.artifact_id = "calimg_20260608_2010093_holder_with_dish";
+    request.dish_installed = true;
+    require(
+        !write_calibration_image_set_json_file(
+            (root / "holder_with_dish_image_set.json").string(),
+            request,
+            &result,
+            &error),
+        "holder_installed_dish_absent with dish=true must be rejected");
+    require(error.find("dish=false") != std::string::npos,
+            "holder dish rejection names dish=false: " + error);
+
+    // Rig rev 18: dry dishes on a solid shelf, the disc on each dish floor is
+    // the screen. Same stage, profile and parity role; only the state and
+    // dish_installed differ, and the image set is v4.
+    request.artifact_id = "calimg_20260608_2010093_dish_screen";
+    request.fixture_state = kFixtureStateDishScreenOnSolidShelf;
+    request.pattern_type = "circular_rings";
+    request.pattern_domain = "circular_experimental_domain";
+    request.visibility_domain["shape"] = "circle";
+    request.dish_installed = true;
+    error.clear();
+    require(
+        write_calibration_image_set_json_file(
+            (root / "dish_screen_image_set.json").string(),
+            request,
+            &result,
+            &error),
+        "dish-screen image set should be accepted: " + error);
+    const nlohmann::json dish_screen = read_json(root / "dish_screen_image_set.json");
+    require(dish_screen.value("fixture_state", "") == "dish_screen_on_solid_shelf",
+            "dish-screen fixture state emitted");
+    require(dish_screen.value("schema_version", 0) == 4 &&
+                dish_screen.value("artifact_schema_version", 0) == 4 &&
+                dish_screen.value("schema_id", "") == kCalibrationImageSetSchemaId,
+            "a dish-screen image set is written as v4");
+    require(dish_screen.value("dish_installed", false) &&
+                dish_screen.value("imaging_shelf_installed", false) &&
+                !dish_screen.value("open_water_surface_present", true),
+            "dish-screen image set declares shelf, dish and no open water");
+    require(dish_screen.value("capture_stage", "") ==
+                    "projected_surface_holder_installed" &&
+                dish_screen.value("workflow_profile_id", "") ==
+                    "holder_installed_projected_surface" &&
+                dish_screen.value("parity_group_role", "") ==
+                    "holder_installed_projected_surface",
+            "dish-screen keeps the holder-installed stage, profile and parity role");
+    require(calibration_image_set_write_schema_version("dish_screen_on_solid_shelf") == 4 &&
+                calibration_image_set_write_schema_version("holder_installed_dish_absent") == 3 &&
+                calibration_image_set_write_schema_version("") == 3,
+            "write version by fixture state");
+
+    request.artifact_id = "calimg_20260608_2010093_dish_screen_no_dish";
+    request.dish_installed = false;
+    require(
+        !write_calibration_image_set_json_file(
+            (root / "dish_screen_no_dish_image_set.json").string(),
+            request,
+            &result,
+            &error),
+        "dish_screen_on_solid_shelf with dish=false must be rejected");
+    require(error.find("dish=true") != std::string::npos,
+            "dish-screen rejection names dish=true: " + error);
+
+    request.artifact_id = "calimg_20260608_2010093_dish_screen_wet";
+    request.dish_installed = true;
+    request.open_water_surface_present = true;
+    require(
+        !write_calibration_image_set_json_file(
+            (root / "dish_screen_wet_image_set.json").string(),
+            request,
+            &result,
+            &error),
+        "dish_screen_on_solid_shelf with open water must be rejected");
 
     std::filesystem::remove_all(root);
 }

@@ -696,6 +696,7 @@ void render_calibration_capture_metadata_panel(
     static constexpr const char* kFixtureStatePresets[] = {
         "holder_removed",
         "holder_installed_dish_absent",
+        "dish_screen_on_solid_shelf",
         "holder_installed_dish_installed",
         "unknown"
     };

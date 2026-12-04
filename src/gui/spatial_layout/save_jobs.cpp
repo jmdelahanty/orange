@@ -7,6 +7,7 @@
 
 #include <opencv2/opencv.hpp>
 
+#include <algorithm>
 #include <condition_variable>
 #include <deque>
 #include <filesystem>
@@ -268,7 +269,9 @@ bool link_top_rim_observation_to_camera_arena_aggregate(
             {"artifact_id", associated_image_set_artifact_id},
             {"artifact_schema_id", orange::calibration::kCalibrationImageSetSchemaId},
             {"artifact_schema_version",
-             orange::calibration::kCalibrationImageSetSchemaVersion}
+             image_set.value(
+                 "schema_version",
+                 orange::calibration::kCalibrationImageSetBaseWriteSchemaVersion)}
         };
     }
     manifest["calibration_ref"]["fingerprint"] = image_set_fingerprint;
@@ -491,6 +494,9 @@ nlohmann::json make_generic_calibration_image_set_manifest(
         image_set["available_capture_stages"].is_array()) {
         available_capture_stages = image_set["available_capture_stages"];
     }
+    const int image_set_schema_version = image_set.value(
+        "schema_version",
+        orange::calibration::kCalibrationImageSetBaseWriteSchemaVersion);
     const int image_count =
         image_set.contains("images") && image_set["images"].is_array()
             ? static_cast<int>(image_set["images"].size())
@@ -502,14 +508,14 @@ nlohmann::json make_generic_calibration_image_set_manifest(
         {"schema_version", kCalibrationManifestSchemaVersion},
         {"artifact_id", request.artifact_id},
         {"artifact_schema_id", orange::calibration::kCalibrationImageSetSchemaId},
-        {"artifact_schema_version", orange::calibration::kCalibrationImageSetSchemaVersion},
+        {"artifact_schema_version", image_set_schema_version},
         {"created_utc", image_set.value("created_utc", request.created_utc)},
         {"updated_utc", request.created_utc},
         {"producer", "orange_spatial_layout_ui"},
         {"calibration_ref", {
             {"artifact_id", request.artifact_id},
             {"artifact_schema_id", orange::calibration::kCalibrationImageSetSchemaId},
-            {"artifact_schema_version", orange::calibration::kCalibrationImageSetSchemaVersion},
+            {"artifact_schema_version", image_set_schema_version},
             {"fingerprint", image_set_fingerprint}
         }},
         {"files", {
@@ -866,7 +872,6 @@ GenericCalibrationImageSetSaveResult run_generic_calibration_image_set_save_job(
             image_set["created_utc"] = job.request.created_utc;
         }
         image_set["schema_id"] = orange::calibration::kCalibrationImageSetSchemaId;
-        image_set["schema_version"] = orange::calibration::kCalibrationImageSetSchemaVersion;
         image_set["artifact_id"] = job.request.artifact_id;
         image_set["coordinate_space"] = job.request.coordinate_space;
         image_set.erase("projected_pattern");
@@ -899,6 +904,20 @@ GenericCalibrationImageSetSaveResult run_generic_calibration_image_set_save_job(
         image_set["images"].push_back(
             make_generic_calibration_image_set_image_entry(job.request, image_ref));
         refresh_aggregate_calibration_image_set_summary(&image_set);
+        // The aggregate is v4 as soon as one of its images is a dish-screen
+        // capture (its entry carries artifact_schema_version 4); else v3.
+        int aggregate_schema_version =
+            orange::calibration::kCalibrationImageSetBaseWriteSchemaVersion;
+        for (const auto& entry : image_set["images"]) {
+            if (entry.is_object()) {
+                aggregate_schema_version = std::max(
+                    aggregate_schema_version,
+                    orange::calibration::calibration_image_set_write_schema_version(
+                        entry.value("fixture_state", std::string())));
+            }
+        }
+        image_set["schema_version"] = aggregate_schema_version;
+        image_set["artifact_schema_version"] = aggregate_schema_version;
 
         if (!write_json_file(files.image_set_path, image_set, &result.error)) {
             result.ok = false;

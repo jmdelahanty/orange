@@ -52,6 +52,13 @@ struct GuidedCaptureAutorunConfig {
     std::uint8_t foreground_gray_u8 = 255;
     std::vector<std::string> recipe_sequence;
     std::string fixture_aperture_shape = "circle";
+    // ORANGE_GUI_FIXTURE_STATE: the fixture the holder-installed profile
+    // declares, holder_installed_dish_absent (default) or
+    // dish_screen_on_solid_shelf (dry dishes on a solid shelf, the disc on
+    // each dish floor is the screen). Any other non-empty value is refused
+    // (fixture_state_error, reported by guided_capture_operator_state_error).
+    std::string fixture_state = "holder_installed_dish_absent";
+    std::string fixture_state_error;
     std::vector<std::uint8_t> sweep_foreground_grays_u8;
     int sweep_repeats = 1;
     bool include_arena_outline_reference = false;

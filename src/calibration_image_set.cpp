@@ -97,7 +97,8 @@ bool is_allowed_fixture_state(const std::string& value)
 {
     return value.empty() ||
            value == "holder_removed" ||
-           value == "holder_installed_dish_absent" ||
+           value == kFixtureStateHolderInstalledDishAbsent ||
+           value == kFixtureStateDishScreenOnSolidShelf ||
            value == "holder_installed_dish_installed" ||
            value == "unknown";
 }
@@ -402,18 +403,28 @@ bool validate_request(const CalibrationImageSetRequest& request, std::string* er
                 error_out,
                 "projected_surface_holder_installed must use wet_or_dry=dry");
         }
+        const bool dish_screen =
+            request.fixture_state == kFixtureStateDishScreenOnSolidShelf;
         if (request.workflow_profile_id != "holder_installed_projected_surface" ||
-            request.fixture_state != "holder_installed_dish_absent") {
+            (request.fixture_state != kFixtureStateHolderInstalledDishAbsent &&
+             !dish_screen)) {
             return set_error(
                 error_out,
-                "projected_surface_holder_installed requires the holder-installed profile and fixture state");
+                "projected_surface_holder_installed requires the holder-installed profile and "
+                "fixture state holder_installed_dish_absent or dish_screen_on_solid_shelf");
         }
         if (!request.has_imaging_shelf_installed || !request.imaging_shelf_installed ||
-            !request.has_dish_installed || request.dish_installed ||
             !request.has_open_water_surface_present || request.open_water_surface_present) {
             return set_error(
                 error_out,
-                "projected_surface_holder_installed requires shelf=true, dish=false, and open_water=false");
+                "projected_surface_holder_installed requires shelf=true and open_water=false");
+        }
+        if (!request.has_dish_installed || request.dish_installed != dish_screen) {
+            return set_error(
+                error_out,
+                dish_screen
+                    ? "dish_screen_on_solid_shelf requires dish=true"
+                    : "holder_installed_dish_absent requires dish=false");
         }
         if (request.pattern_domain != "circular_experimental_domain" &&
             request.pattern_domain != "full_projected_surface") {
@@ -874,11 +885,18 @@ nlohmann::json artifact_ref_to_json(const CalibrationImageSetArtifactRef& ref)
 
 } // namespace
 
+int calibration_image_set_write_schema_version(const std::string& fixture_state)
+{
+    return fixture_state == kFixtureStateDishScreenOnSolidShelf
+        ? kCalibrationImageSetDishScreenSchemaVersion
+        : kCalibrationImageSetBaseWriteSchemaVersion;
+}
+
 nlohmann::json calibration_image_set_to_json(const CalibrationImageSetRequest& request)
 {
     nlohmann::json out = {
         {"schema_id", kCalibrationImageSetSchemaId},
-        {"schema_version", kCalibrationImageSetSchemaVersion},
+        {"schema_version", kCalibrationImageSetBaseWriteSchemaVersion},
         {"artifact_id", request.artifact_id},
         {"created_utc", request.created_utc},
         {"purpose", request.purpose},
@@ -897,7 +915,15 @@ nlohmann::json calibration_image_set_to_json(const CalibrationImageSetRequest& r
         out["rig_context"] = request.rig_context;
     }
     out["artifact_schema_id"] = kCalibrationImageSetSchemaId;
-    out["artifact_schema_version"] = kCalibrationImageSetSchemaVersion;
+    out["artifact_schema_version"] = kCalibrationImageSetBaseWriteSchemaVersion;
+    if (calibration_image_set_write_schema_version(request.fixture_state) ==
+        kCalibrationImageSetDishScreenSchemaVersion) {
+        // The v3 fixture_state enum is closed: a dish-screen image set is v4.
+        out.update(nlohmann::json{
+            {"schema_id", kCalibrationImageSetSchemaId},
+            {"schema_version", kCalibrationImageSetDishScreenSchemaVersion}});
+        out["artifact_schema_version"] = kCalibrationImageSetDishScreenSchemaVersion;
+    }
     if (!request.capture_stage.empty()) {
         out["capture_stage"] = request.capture_stage;
     }
