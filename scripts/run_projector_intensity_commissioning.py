@@ -92,6 +92,11 @@ def main() -> int:
         action="store_true",
         help="restart Orange/Citrus for every sample (diagnostic compatibility only)",
     )
+    parser.add_argument(
+        "--canvas",
+        default="shadow",
+        help="Citrus canvas the sweep projects (passed to run_gui_guided_capture_smoke.sh --canvas)",
+    )
     parser.add_argument("--analyze-only", type=Path, metavar="MANIFEST")
     parser.add_argument(
         "--record",
@@ -130,6 +135,9 @@ def main() -> int:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         if manifest.get("schema_id") != SCHEMA_ID:
             parser.error(f"not a projector intensity manifest: {manifest_path}")
+        if manifest.get("citrus_canvas", "shadow") != args.canvas:
+            parser.error(f"--resume on canvas {args.canvas}, but the manifest was started on "
+                         f"{manifest.get('citrus_canvas', 'shadow')}")
     else:
         manifest = {
             "schema_id": SCHEMA_ID,
@@ -137,6 +145,7 @@ def main() -> int:
             "created_utc": utc_now(),
             "updated_utc": utc_now(),
             "status": "planned",
+            "citrus_canvas": args.canvas,
             "fixture_state": {
                 "state_id": "unobstructed_dry_shelf",
                 "holder_installed": False,
@@ -210,6 +219,7 @@ def main() -> int:
             command = [
                 str(guided_script),
                 "--execute",
+                "--canvas", args.canvas,
                 "--profile", "unobstructed_canvas_commissioning",
                 "--recipe", "homography_grid",
                 "--purpose", "homography_grid",
@@ -309,7 +319,8 @@ def main() -> int:
                 command = [
                     str(guided_script),
                     "--execute",
-                    "--profile", "unobstructed_canvas_commissioning",
+                    "--canvas", args.canvas,
+                "--profile", "unobstructed_canvas_commissioning",
                     "--recipe", "homography_grid",
                     "--purpose", "homography_grid",
                     "--cameras", ",".join(cameras),

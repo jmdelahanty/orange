@@ -1345,6 +1345,8 @@ if(BUILD_TESTING)
     add_test(NAME daily_rim_fit_images_tests COMMAND daily_rim_fit_images_tests)
     add_test(NAME citrus_rig_claim_ready_tests
         COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/citrus_rig_claim_ready_tests.py")
+    add_test(NAME citrus_canvas_ready_tests
+        COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/citrus_canvas_ready_tests.py")
     # The burst on a GPU (device 0 only; skipped without one): GPU median == CPU median,
     # burst worker leases, refusals, WriteCapture with the GPU median.
     add_executable(empty_background_burst_tests "tools/empty_background_burst_tests.cpp"

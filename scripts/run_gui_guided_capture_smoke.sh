@@ -41,7 +41,10 @@ DISPLAY_VALUE="${DISPLAY:-:1}"
 XAUTHORITY_VALUE="${XAUTHORITY:-/run/user/1000/gdm/Xauthority}"
 XDG_RUNTIME_DIR_VALUE="${XDG_RUNTIME_DIR:-/run/user/1000}"
 RESULT_JSON=""
-CITRUS_CONFIG="/home/jeremy/citrus/targets/rigs/omnifin0/shadow/shadow.json"
+CITRUS_ROOT="${CITRUS_ROOT:-/home/jeremy/citrus}"
+CITRUS_RIG="omnifin0"
+CANVAS=""
+CITRUS_CONFIG=""   # default: $CITRUS_ROOT/targets/rigs/<rig>/<canvas>/<canvas>.json
 CITRUS_BIN="${CITRUS_BIN:-/home/jeremy/citrus/targets/citrus}"
 CITRUS_PROTOCOL="/home/jeremy/citrus/protocols/good_cop_bad_cop_demo.json"
 CITRUS_SOCKET="/tmp/citrus_local_control.sock"
@@ -92,7 +95,11 @@ Options:
   --timeout-seconds <seconds>
   --display <display>
   --xauthority <path>
-  --citrus-config <path>
+  --canvas <name>           Citrus canvas the launched Citrus loads (default: the
+                            --citrus-config folder name, else shadow)
+  --citrus-config <path>    canvas file Orange reads (default:
+                            $CITRUS_ROOT/targets/rigs/omnifin0/<canvas>/<canvas>.json);
+                            its folder name must equal --canvas
   --physical-target-stage <camera_physical_projected_surface|camera_physical_dish_base_inner_surface|camera_physical_fish_height>
                             the 3 mm hole target lies at this plane, lit from
                             below by the projected uniform gray (recipe
@@ -277,6 +284,12 @@ while [[ $# -gt 0 ]]; do
       XAUTHORITY_VALUE="$1"
       shift
       ;;
+    --canvas)
+      shift
+      require_value --canvas "$#"
+      CANVAS="$1"
+      shift
+      ;;
     --citrus-config)
       shift
       require_value --citrus-config "$#"
@@ -340,6 +353,26 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+# One canvas for both sides: the Citrus this launcher starts loads CANVAS and
+# Orange reads CITRUS_CONFIG; the config's folder must be the canvas
+# (targets/rigs/<rig>/<canvas>/<canvas>.json). Until 2026-12-05 the Citrus
+# canvas was hard-coded to shadow whatever the config said.
+if [[ -z "${CANVAS}" ]]; then
+  if [[ -n "${CITRUS_CONFIG}" ]]; then
+    CANVAS="$(basename "$(dirname "${CITRUS_CONFIG}")")"
+  else
+    CANVAS="shadow"
+  fi
+fi
+[[ "${CANVAS}" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "--canvas must be a plain canvas name: ${CANVAS}" >&2; exit 2; }
+if [[ -z "${CITRUS_CONFIG}" ]]; then
+  CITRUS_CONFIG="${CITRUS_ROOT}/targets/rigs/${CITRUS_RIG}/${CANVAS}/${CANVAS}.json"
+fi
+if [[ "$(basename "$(dirname "${CITRUS_CONFIG}")")" != "${CANVAS}" ]]; then
+  echo "--citrus-config ${CITRUS_CONFIG} is not canvas ${CANVAS}'s file (folder must be ${CANVAS})" >&2
+  exit 2
+fi
 
 case "${PROFILE}" in
   ""|unobstructed_canvas_commissioning|holder_installed_projected_surface|wet_tank_projected_surface|installed_tank_registration)
@@ -619,7 +652,7 @@ CITRUS_ENV=(
   "CITRUS_GUI_LOCAL_CONTROL_SOCKET=${CITRUS_SOCKET}"
   "CITRUS_GUI_AUTORUN=1"
   "CITRUS_GUI_AUTORUN_RIG=omnifin0"
-  "CITRUS_GUI_AUTORUN_CANVAS=shadow"
+  "CITRUS_GUI_AUTORUN_CANVAS=${CANVAS}"
   "CITRUS_GUI_AUTORUN_PROTOCOL_PATH=${CITRUS_PROTOCOL}"
   "CITRUS_GUI_AUTORUN_START_DELAY_SECONDS=86400"
   "CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE=0"
@@ -696,6 +729,7 @@ if [[ -n "${FIXTURE_STATE}" ]]; then
 fi
 
 echo "Guided capture smoke plan:"
+echo "  citrus_canvas=${CANVAS} citrus_config=${CITRUS_CONFIG}"
 echo "  profile=${PROFILE:-none} recipe=${RECIPE} purpose=${PURPOSE} cameras=${CAMERAS} frame_count=${FRAME_COUNT} save=${SAVE}"
 if [[ -n "${RECIPE_SEQUENCE}" ]]; then
   echo "  recipe_sequence=${RECIPE_SEQUENCE} fixture_aperture_shape=${FIXTURE_APERTURE_SHAPE} one_process=true one_session=true"
@@ -800,7 +834,15 @@ done
   exit 1
 }
 
-echo "Citrus control socket is ready; starting Orange guided GUI capture"
+CANVAS_STATUS_JSON="${RESULT_JSON%.json}_citrus_canvas_status.json"
+if ! python3 "${REPO_ROOT}/scripts/citrus_canvas_ready.py" --socket "${CITRUS_SOCKET}" \
+      --rig-id "${CITRUS_RIG}" --canvas "${CANVAS}" --timeout-seconds 120 \
+      --status-json "${CANVAS_STATUS_JSON}"; then
+  echo "Citrus did not load canvas ${CANVAS}; refusing to capture (status: ${CANVAS_STATUS_JSON})" >&2
+  exit 1
+fi
+
+echo "Citrus control socket is ready on canvas ${CANVAS}; starting Orange guided GUI capture"
 set +e
 timeout --signal=INT --kill-after=10s "${TIMEOUT_SECONDS}s" \
   env "${ORANGE_ENV[@]}" \
