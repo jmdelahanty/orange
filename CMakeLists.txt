@@ -1347,6 +1347,8 @@ if(BUILD_TESTING)
         COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/citrus_rig_claim_ready_tests.py")
     add_test(NAME citrus_canvas_ready_tests
         COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/citrus_canvas_ready_tests.py")
+    add_test(NAME gui_launcher_env_forward_tests
+        COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/gui_launcher_env_forward_tests.py")
     # The burst on a GPU (device 0 only; skipped without one): GPU median == CPU median,
     # burst worker leases, refusals, WriteCapture with the GPU median.
     add_executable(empty_background_burst_tests "tools/empty_background_burst_tests.cpp"

@@ -1103,7 +1103,15 @@ while IFS= read -r var_name; do
   [[ -n "${var_name}" ]] || continue
   ENV_ARGS+=("${var_name}=${!var_name}")
 done < <(compgen -e ORANGE_GUI_DAILY_REGISTRATION_AUTORUN | sort)
+# Keys the calibration launchers set outside the GUIDED_CAPTURE_/ARENA_CENTERING_
+# prefixes. Until 2026-12-05 the fixture state and aperture shape were not
+# forwarded, so every holder/dish capture ran with the GUI defaults
+# (holder_installed_dish_absent); tools/gui_launcher_env_forward_tests.py
+# checks that every key run_gui_guided_capture_smoke.sh sets is forwarded.
 for var_name in \
+  ORANGE_GUI_FIXTURE_STATE \
+  ORANGE_GUI_FIXTURE_APERTURE_SHAPE \
+  ORANGE_GUI_AUTORUN_ENABLE_POSE \
   ORANGE_GUI_OPERATOR_MONITOR \
   ORANGE_GUI_RESERVED_MONITOR \
   ORANGE_CITRUS_EXPECTED_STIMULUS_MONITOR \
