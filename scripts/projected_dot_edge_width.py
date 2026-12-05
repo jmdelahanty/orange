@@ -34,9 +34,11 @@ Usage (juicebox env: numpy, scipy, PIL):
   (an intensity sweep stores several).
 
 Checked on the omnifin0 2026-11-18/19 sessions (homography_grid, gray sweep):
-repeat captures of the bare shelf after the refocus agree to 0.99-1.00; the
-holder gel against the bare shelf reads 1.03-1.08; the pre-refocus capture
-(outline 43-66 px) against the post-refocus one reads 1.39-1.91.
+repeat captures of the same surface agree to 1.000-1.013; the holder gel
+against the bare shelf reads 1.02-1.06; the pre-refocus capture (outline
+43-66 px) against the post-refocus one reads 1.46-1.70. Dots are found on a
+top-hat (illumination falloff removed), so dim dots at the field edge count;
+only the larger orientation markers and clipped dots are skipped.
   A camera present in only one session is reported and skipped, so a
   single-arena screen capture (one dish, one camera) works.
 """
@@ -75,7 +77,7 @@ def dot_contrast(path: Path) -> float:
 
 
 def measure_dot(image: np.ndarray, cy: float, cx: float, radius_px: int,
-                background: float) -> dict[str, float] | None:
+                annulus_px: int) -> dict[str, float] | None:
     y0, y1 = int(cy) - radius_px, int(cy) + radius_px + 1
     x0, x1 = int(cx) - radius_px, int(cx) + radius_px + 1
     if y0 < 0 or x0 < 0 or y1 > image.shape[0] or x1 > image.shape[1]:
@@ -91,6 +93,11 @@ def measure_dot(image: np.ndarray, cy: float, cx: float, radius_px: int,
     radius = (np.arange(len(sums)) + 0.5) * 0.25
     profile = sums[valid] / counts[valid]
     radius = radius[valid]
+    # the dot's own background: the profile's outer annulus (illumination falls off across the field)
+    outer = radius > radius_px - annulus_px
+    if not np.any(outer):
+        return None
+    background = float(np.median(profile[outer]))
     plateau = float(np.median(profile[radius < max(2.0, radius_px * 0.1)]))
     height = plateau - background
     if height <= 0:
@@ -120,17 +127,25 @@ def measure_dot(image: np.ndarray, cy: float, cx: float, radius_px: int,
 
 
 def measure_image(path: Path, clip_u8: int, min_area_px: int,
-                  profile_margin_px: int) -> dict[str, Any]:
+                  profile_margin_px: int, background_window_px: int = 200) -> dict[str, Any]:
     image = np.asarray(Image.open(path).convert("L"), dtype=np.float64)
     background = float(np.median(image))
-    top = float(np.percentile(image, 99.9))
-    if top - background < 10:
+    # Detection on a top-hat (image minus its grey opening at --background-window-px,
+    # computed 4x downsampled): dots stand on zero whatever the illumination falloff,
+    # so dim dots at the edge of the field are found whole, not as fragments.
+    small = image[::4, ::4]
+    window = max(3, background_window_px // 4) | 1
+    opened = ndimage.grey_opening(ndimage.uniform_filter(small, 3), size=(window, window))
+    opened = np.kron(opened, np.ones((4, 4)))[: image.shape[0], : image.shape[1]]
+    tophat = image - opened
+    top = float(np.percentile(tophat, 99.9))
+    if top < 10:
         raise ValueError(f"{path}: no dots above background")
-    mask = image > background + 0.5 * (top - background)
+    mask = tophat > 0.3 * top
     labels, count = ndimage.label(mask)
     objects = ndimage.find_objects(labels)
     areas = ndimage.sum_labels(np.ones_like(image), labels, index=np.arange(1, count + 1))
-    centers = ndimage.center_of_mass(image - background, labels, index=np.arange(1, count + 1))
+    centers = ndimage.center_of_mass(np.clip(tophat, 0, None), labels, index=np.arange(1, count + 1))
     candidates = [i for i in range(count) if areas[i] >= min_area_px]
     if not candidates:
         raise ValueError(f"{path}: no dot of at least {min_area_px} px")
@@ -141,7 +156,8 @@ def measure_image(path: Path, clip_u8: int, min_area_px: int,
     skipped = {"clipped": 0, "border_or_profile": 0, "crowded": 0, "size_outlier": 0}
     dots = []
     for n, i in enumerate(candidates):
-        if not 0.6 * typical_area <= areas[i] <= 1.6 * typical_area:
+        # drops the larger orientation-marker dots and fragments only
+        if not 0.4 * typical_area <= areas[i] <= 1.8 * typical_area:
             skipped["size_outlier"] += 1
             continue
         if image[objects[i]].max() >= clip_u8:
@@ -153,7 +169,7 @@ def measure_image(path: Path, clip_u8: int, min_area_px: int,
             skipped["crowded"] += 1
             continue
         cy, cx = centers[i]
-        measured = measure_dot(image, cy, cx, radius_px, background)
+        measured = measure_dot(image, cy, cx, radius_px, max(5, profile_margin_px // 2))
         if measured is None:
             skipped["border_or_profile"] += 1
             continue
@@ -187,6 +203,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--min-area-px", type=int, default=200)
     parser.add_argument("--profile-margin-px", type=int, default=40,
                         help="profile radius = typical dot radius + this")
+    parser.add_argument("--background-window-px", type=int, default=200,
+                        help="grey-opening window for dot detection; must exceed the dot diameter")
     parser.add_argument("--min-dots", type=int, default=10,
                         help="a capture with fewer measured dots fails the comparison")
     parser.add_argument("--max-ratio", type=float,
@@ -203,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
         "screen_session": str(args.screen.resolve()),
         "parameters": {k: getattr(args, k) for k in (
             "reference_purpose", "screen_purpose", "clip_u8", "min_area_px",
-            "profile_margin_px", "max_ratio")},
+            "profile_margin_px", "background_window_px", "min_dots", "max_ratio")},
         "cameras": {},
     }
     failed = False
@@ -214,8 +232,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{serial} skipped: no {where} capture")
             results["cameras"][serial] = {"status": f"missing_{where}"}
             continue
-        ref = measure_image(reference[serial], args.clip_u8, args.min_area_px, args.profile_margin_px)
-        scr = measure_image(screen[serial], args.clip_u8, args.min_area_px, args.profile_margin_px)
+        ref = measure_image(reference[serial], args.clip_u8, args.min_area_px, args.profile_margin_px,
+                            args.background_window_px)
+        scr = measure_image(screen[serial], args.clip_u8, args.min_area_px, args.profile_margin_px,
+                            args.background_window_px)
         ratio = scr["edge_fwhm_px_median"] / ref["edge_fwhm_px_median"]
         compared += 1
         too_few = min(ref["dots_measured"], scr["dots_measured"]) < args.min_dots
