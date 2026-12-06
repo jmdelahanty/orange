@@ -3,7 +3,8 @@
 #
 #   scripts/run_daily_registration_autorun.sh --declared-by <identity> [--execute]
 #
-# Starts Citrus (autorun omnifin0/shadow, waiting for control, no experiment) and the
+# Starts Citrus (autorun omnifin0/<--canvas>, default shadow; waiting for control, no
+# experiment; checked to have loaded that canvas before anything else) and the
 # Orange GUI streaming on the normal IR path (recording, YOLO, crops and pose off).
 # Orange then imports the Citrus canvas, begins the daily-registration transaction,
 # captures the rims and fits each with the known dish radius. It STOPS at the one
@@ -27,7 +28,9 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CITRUS_BIN="${CITRUS_BIN:-/home/jeremy/citrus/targets/citrus}"
-CITRUS_CONFIG="/home/jeremy/citrus/targets/rigs/omnifin0/shadow/shadow.json"
+CITRUS_ROOT="${CITRUS_ROOT:-/home/jeremy/citrus}"
+CANVAS=""
+CITRUS_CONFIG=""
 CITRUS_PROTOCOL="/home/jeremy/citrus/protocols/good_cop_bad_cop_demo.json"
 CITRUS_SOCKET="/tmp/citrus_local_control.sock"
 ORANGE_SOCKET="/tmp/orange_local_control.sock"
@@ -55,7 +58,11 @@ Options:
   --camera-config-dir <dir>       Orange camera preset (default 100_cam4_ptp_fourcam; the
                                   normal IR path: GPO 0 on 2010096 follows exposure)
   --fish-plane-scale <file>       orange.calibration.fish_plane_scale v1 (default: the 2026-11-13 commissioning)
-  --citrus-config <file>          Citrus canvas (default omnifin0/shadow)
+  --canvas <name>                 Citrus canvas Citrus loads (default shadow); the config is
+                                  <citrus>/targets/rigs/omnifin0/<name>/<name>.json
+  --citrus-config <file>          Citrus canvas config; its folder name must equal --canvas
+                                  (without --canvas the canvas is that folder's name)
+  --fish-plane-scale is per canvas: give the one commissioned for this canvas
   --confirm-timeout-seconds <s>   Abort if no confirmation arrives (default 1800)
   --out-dir <dir>                 Logs and result (default ~/orange_data/daily_registration_runs/<UTC stamp>)
   --execute                       Run it (default: print the plan only)
@@ -70,6 +77,7 @@ while [[ $# -gt 0 ]]; do
     --camera-config-dir) CAMERA_CONFIG_DIR="${2:?}"; shift 2 ;;
     --fish-plane-scale) FISH_PLANE_SCALE="${2:?}"; shift 2 ;;
     --citrus-config) CITRUS_CONFIG="${2:?}"; shift 2 ;;
+    --canvas) CANVAS="${2:?}"; shift 2 ;;
     --confirm-timeout-seconds) CONFIRM_TIMEOUT_SECONDS="${2:?}"; shift 2 ;;
     --out-dir) OUT_DIR="${2:?}"; shift 2 ;;
     --execute) EXECUTE=1; shift ;;
@@ -82,7 +90,23 @@ done
 [[ "${CONFIRM_TIMEOUT_SECONDS}" =~ ^[1-9][0-9]*$ ]] || { echo "--confirm-timeout-seconds must be a positive integer" >&2; exit 2; }
 CAMERA_CONFIG_DIR="$(realpath -e "${CAMERA_CONFIG_DIR}")" || { echo "camera config folder not found" >&2; exit 2; }
 FISH_PLANE_SCALE="$(realpath -e "${FISH_PLANE_SCALE}")" || { echo "fish-plane scale file not found" >&2; exit 2; }
+# The canvas Citrus loads and the config Orange imports must be the same canvas
+# (before 2026-12-06 Citrus was always started on shadow).
+if [[ -z "${CANVAS}" && -z "${CITRUS_CONFIG}" ]]; then
+  CANVAS="shadow"
+fi
+if [[ -z "${CITRUS_CONFIG}" ]]; then
+  [[ "${CANVAS}" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "--canvas must be a plain canvas name: ${CANVAS}" >&2; exit 2; }
+  CITRUS_CONFIG="${CITRUS_ROOT}/targets/rigs/omnifin0/${CANVAS}/${CANVAS}.json"
+fi
 CITRUS_CONFIG="$(realpath -e "${CITRUS_CONFIG}")" || { echo "Citrus canvas not found" >&2; exit 2; }
+CONFIG_CANVAS="$(basename "$(dirname "${CITRUS_CONFIG}")")"
+if [[ -z "${CANVAS}" ]]; then
+  CANVAS="${CONFIG_CANVAS}"
+elif [[ "${CONFIG_CANVAS}" != "${CANVAS}" || "$(basename "${CITRUS_CONFIG}" .json)" != "${CANVAS}" ]]; then
+  echo "--citrus-config ${CITRUS_CONFIG} is not canvas ${CANVAS}" >&2
+  exit 2
+fi
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT_DIR="${OUT_DIR:-$HOME/orange_data/daily_registration_runs/${STAMP}}"
 RESULT_JSON="${OUT_DIR}/daily_registration_result.json"
@@ -97,7 +121,7 @@ CITRUS_ENV=(
   "CITRUS_GUI_LOCAL_CONTROL_SOCKET=${CITRUS_SOCKET}"
   "CITRUS_GUI_AUTORUN=1"
   "CITRUS_GUI_AUTORUN_RIG=omnifin0"
-  "CITRUS_GUI_AUTORUN_CANVAS=shadow"
+  "CITRUS_GUI_AUTORUN_CANVAS=${CANVAS}"
   "CITRUS_GUI_AUTORUN_PROTOCOL_PATH=${CITRUS_PROTOCOL}"
   "CITRUS_GUI_AUTORUN_START_DELAY_SECONDS=86400"
   "CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE=0"
@@ -140,7 +164,7 @@ ORANGE_ENV=(
 
 echo "Daily registration autorun plan:"
 echo "  declared_by=${DECLARED_BY} nir_filters=${NIR_FILTERS} camera_config=${CAMERA_CONFIG_DIR}"
-echo "  citrus_config=${CITRUS_CONFIG}"
+echo "  citrus_canvas=${CANVAS} citrus_config=${CITRUS_CONFIG}"
 echo "  fish_plane_scale=${FISH_PLANE_SCALE} ($(sha256sum "${FISH_PLANE_SCALE}" | cut -c1-16)...)"
 echo "  result=${RESULT_JSON} confirm_timeout=${CONFIRM_TIMEOUT_SECONDS}s"
 echo "  steps: Citrus (wait_for_control, rig claim omnifin0 if that build) -> Orange stream (IR path, no recording) -> canvas import ->"
@@ -188,6 +212,9 @@ done
 # its rig is claimed; one without status.rig_claim is ready now.
 python3 "${REPO_ROOT}/scripts/citrus_rig_claim_ready.py" --socket "${CITRUS_SOCKET}" --rig-id omnifin0 \
   --timeout-seconds 120 || { echo "Citrus did not become ready for omnifin0" >&2; tail -n 40 "${CITRUS_LOG}" >&2; exit 1; }
+python3 "${REPO_ROOT}/scripts/citrus_canvas_ready.py" --socket "${CITRUS_SOCKET}" --rig-id omnifin0 \
+  --canvas "${CANVAS}" --timeout-seconds 120 --status-json "${OUT_DIR}/citrus_canvas_status.json" \
+  || { echo "Citrus did not load canvas ${CANVAS}" >&2; tail -n 40 "${CITRUS_LOG}" >&2; exit 1; }
 
 timeout --signal=INT --kill-after=30s "${TIMEOUT_SECONDS}s" \
   env "${ORANGE_ENV[@]}" "${REPO_ROOT}/scripts/run_gui_fourcam_external_ipc_validation.sh" \

@@ -160,6 +160,7 @@ class ArenaLayout:
     size: tuple[int, int]
     origin: tuple[int, int]
     pixels_per_mm_projector: float
+    pixels_per_mm_projector_source: str = "canvas_config"
 
     def rect_edges(self) -> tuple[float, float, float, float]:
         """Continuous canvas coordinates (pixel centres at integers) of the
@@ -340,6 +341,25 @@ def load_layout(citrus_config: Path) -> dict[str, ArenaLayout]:
         )
     if not layout:
         raise InputError(f"{citrus_config}: no arenas with an active camera calibration")
+    # A canvas commissioned since 2026-12 keeps its projected-surface scale only
+    # in the scale_active pointers (Citrus leaves the canvas file unchanged), so
+    # the canvas entry reads 0 (omnifin0 kenji). Use the accepted scale then.
+    calibration_dir = citrus_config.parent / "calibration_artifacts"
+    for arena in layout.values():
+        if arena.pixels_per_mm_projector > 0:
+            continue
+        pointer_path = calibration_dir / (
+            f"scale_active_{arena.arena_id}_{arena.camera_id}_projected_surface.json")
+        if not pointer_path.is_file():
+            raise InputError(
+                f"{arena.arena_id}: pixels_per_mm_projector is 0 in {citrus_config} and there is "
+                f"no accepted scale ({pointer_path.name}); commission the scale first")
+        pointer = read_json(pointer_path)
+        value = float(((pointer.get("scale") or {}).get("canvas_pixels_per_mm")) or 0.0)
+        if pointer.get("status") not in (None, "active", "accepted") or value <= 0:
+            raise InputError(f"{pointer_path}: no usable scale.canvas_pixels_per_mm (status {pointer.get('status')!r})")
+        arena.pixels_per_mm_projector = value
+        arena.pixels_per_mm_projector_source = f"{pointer_path.name}:scale.canvas_pixels_per_mm"
     return layout
 
 
@@ -865,6 +885,11 @@ def build_report(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, An
             "sessions": input_sessions,
             "citrus_config": {"path": str(citrus_config), "sha256": canvas_sha256},
             "homographies": [homographies[s].provenance for s, _ in cameras],
+            "projector_scale": {
+                a: {"pixels_per_mm_projector": layout[a].pixels_per_mm_projector,
+                    "source": layout[a].pixels_per_mm_projector_source}
+                for _, a in cameras if a in layout
+            },
         },
         "parameters": {
             "blocks": args.blocks,

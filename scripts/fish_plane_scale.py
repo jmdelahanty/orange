@@ -25,6 +25,16 @@ Acceptance: both fits quality_pass, s_floor > s_gel, and every k within --k-agre
 of the weighted mean using the per-camera statistical sigma (P_floor is common to all cameras,
 so it cannot make them disagree). Needs at least two cameras.
 
+Single-plane mode (--single SERIAL,FLOOR_REPORT ... --k-from <earlier result>): for a
+configuration whose fish floor IS the projection surface (gel_in_dish_on_solid_shelf, omnifin0
+kenji 2026-12-06) there is no second plane to measure k from. k is the camera's slope of 1/s
+with height, a camera property that holds while the camera focus is unchanged, so it is taken
+per camera from an accepted two-plane result (--k-from) and recorded with that file's sha256.
+P_floor is then the floor height above the projection surface (0 for kenji). Acceptance: the
+floor fit's quality_pass and an accepted --k-from that has the camera. The output has the same
+schema and fields as the two-plane mode (s_floor_px_per_mm, k_px, parameters.p_floor_mm,
+e_mm), so the daily rim fit reads it unchanged.
+
 Exit: 0 accepted, 2 input error, 3 acceptance failed or incomplete.
 """
 
@@ -122,14 +132,138 @@ def parse_pair(text):
     return parts[0], parts[1], parts[2]
 
 
+def single_plane_main(args):
+    water_shift = args.water_over_fish_mm * (1.0 - 1.0 / args.refractive_index)
+    p_floor = args.p_floor_mm
+    p_unc = args.p_floor_unc_mm
+    p_fish = (p_floor + DISK_THICKNESS_MM / 2.0) if args.p_fish_mm is None else args.p_fish_mm
+    try:
+        with open(args.k_from, "r", encoding="utf-8") as handle:
+            prior = json.load(handle)
+        if prior.get("schema_id") != SCHEMA_ID or prior.get("accepted") is not True:
+            raise ValueError(f"{args.k_from}: not an accepted {SCHEMA_ID} result")
+        prior_sha = sha256_token(args.k_from)
+        cameras = {}
+        for serial, floor_path in args.single:
+            floor = load_report(floor_path)
+            reported = floor.get("camera_id")
+            if reported not in (None, serial):
+                raise ValueError(f"{serial}: floor report is for camera {reported}")
+            prior_camera = (prior.get("cameras") or {}).get(serial) or {}
+            k = prior_camera.get("k_px")
+            if not isinstance(k, (int, float)) or not math.isfinite(k) or k <= 0:
+                raise ValueError(f"{serial}: {args.k_from} has no k_px for this camera")
+            k_sigma = prior_camera.get("k_sigma_total_px")
+            s_floor = report_scale(floor, args.scale_field)
+            sigma_floor, sigma_floor_basis = scale_sigma(floor, s_floor, args.scale_sigma_px_per_mm)
+            z_eff = p_fish + water_shift
+            s_fish = s_at(z_eff, s_floor, k, p_floor, args.e_mm)
+            envelope = []
+            for floor_value in (p_floor - p_unc, p_floor, p_floor + p_unc):
+                fish_value = (floor_value + DISK_THICKNESS_MM / 2.0) if args.p_fish_mm is None \
+                    else args.p_fish_mm
+                for e_value in (0.0, args.e_mm, DISK_THICKNESS_MM):
+                    envelope.append(s_at(fish_value + water_shift, s_floor, k, floor_value, e_value))
+            e_only = [s_at(z_eff, s_floor, k, p_floor, e) for e in (0.0, DISK_THICKNESS_MM)]
+            s_fish_sigma_stat = abs(s_at(z_eff, s_floor + sigma_floor, k, p_floor, args.e_mm)
+                                    - s_fish) if sigma_floor else 0.0
+            cameras[serial] = {
+                "inputs": {
+                    "floor_report": {"path": os.path.abspath(floor_path),
+                                     "sha256": sha256_token(floor_path),
+                                     "target_placement": floor.get("target_placement")},
+                    "k_from": {"path": os.path.abspath(args.k_from), "sha256": prior_sha},
+                },
+                "s_floor_px_per_mm": s_floor,
+                "s_floor_sigma_px_per_mm": sigma_floor,
+                "s_sigma_basis": {"floor": sigma_floor_basis},
+                "k_px": k,
+                "k_sigma_total_px": k_sigma,
+                "k_source": "k_from",
+                "p_fish_mm": p_fish,
+                "apparent_height_shift_mm": water_shift,
+                "z_effective_mm": z_eff,
+                "e_mm": args.e_mm,
+                "s_fish_px_per_mm": s_fish,
+                "s_fish_minus_s_floor_fraction": s_fish / s_floor - 1.0,
+                "s_fish_range_e_0_to_3_px_per_mm": [min(e_only), max(e_only)],
+                "s_fish_range_e_and_p_floor_px_per_mm": [min(envelope), max(envelope)],
+                "s_fish_sigma_statistical_px_per_mm": s_fish_sigma_stat,
+                "s_fish_half_range_plus_statistical_px_per_mm": math.hypot(
+                    0.5 * (max(envelope) - min(envelope)), s_fish_sigma_stat),
+                "notes": [],
+                "checks": {"floor_fit_quality_pass": floor.get("quality_pass") is True,
+                           "k_from_accepted": True},
+            }
+    except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    accepted = all(all(c["checks"].values()) for c in cameras.values())
+    result = {
+        "schema_id": SCHEMA_ID,
+        "schema_version": 1,
+        "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "status": "accepted" if accepted else "failed_acceptance",
+        "accepted": accepted,
+        "mode": "single_plane_k_from_prior",
+        "model": {
+            "reference": "docs/omnifin0_calibration_procedure.md section 5",
+            "k": "per camera from --k-from (camera property; camera focus unchanged)",
+            "s_of_z": "1/s(z) = 1/s_floor - (z - P_floor - e)/k",
+            "apparent_height_shift": "w * (1 - 1/n)",
+            "scale_field": args.scale_field,
+        },
+        "parameters": {
+            "p_floor_mm": p_floor,
+            "p_floor_unc_mm": p_unc,
+            "p_floor_source": args.p_floor_source,
+            "e_mm": args.e_mm,
+            "e_range_mm": [0.0, DISK_THICKNESS_MM],
+            "p_fish_mm": p_fish,
+            "p_fish_defaulted_to_p_floor_plus_1_5": args.p_fish_mm is None,
+            "water_over_fish_mm": args.water_over_fish_mm,
+            "refractive_index": args.refractive_index,
+            "k_from": {"path": os.path.abspath(args.k_from), "sha256": prior_sha},
+        },
+        "cameras": cameras,
+        "k_agreement": {"evaluated": False, "reason": "single_plane_k_from_prior"},
+    }
+    text = json.dumps(result, indent=2) + "\n"
+    if args.out:
+        try:
+            with open(args.out, "x", encoding="utf-8") as handle:
+                handle.write(text)
+        except FileExistsError:
+            print(f"refusing to overwrite {args.out}", file=sys.stderr)
+            return 2
+    sys.stdout.write(text)
+    return 0 if accepted else 3
+
+
+def parse_single(text):
+    parts = text.split(",")
+    if len(parts) != 2 or not all(parts):
+        raise argparse.ArgumentTypeError("--single wants SERIAL,FLOOR_REPORT")
+    return parts[0], parts[1]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
-        "--pair", action="append", type=parse_pair, required=True,
+        "--pair", action="append", type=parse_pair, default=[],
         metavar="SERIAL,GEL_REPORT,FLOOR_REPORT",
         help="one per camera: serial, gel fit_report.json, dish-floor fit_report.json",
+    )
+    parser.add_argument(
+        "--single", action="append", type=parse_single, default=[],
+        metavar="SERIAL,FLOOR_REPORT",
+        help="single-plane mode, one per camera: serial, floor fit_report.json (needs --k-from)",
+    )
+    parser.add_argument(
+        "--k-from", default=None,
+        help="single-plane mode: an accepted two-plane result whose per-camera k_px is used",
     )
     parser.add_argument("--p-floor-mm", type=float, required=True,
                         help="dish floor top above the gel top (target bottom on the floor)")
@@ -153,8 +287,15 @@ def main(argv=None):
     parser.add_argument("--out", default=None, help="write the JSON here (never overwrites)")
     args = parser.parse_args(argv)
 
-    if args.p_floor_mm <= 0 or args.p_floor_unc_mm < 0:
-        parser.error("P_floor must be > 0 and its uncertainty >= 0")
+    single_plane = bool(args.single)
+    if single_plane == bool(args.pair):
+        parser.error("give either --pair (two-plane) or --single with --k-from (single-plane)")
+    if single_plane and not args.k_from:
+        parser.error("--single needs --k-from")
+    if not single_plane and args.k_from:
+        parser.error("--k-from is only for --single")
+    if (args.p_floor_mm < 0 if single_plane else args.p_floor_mm <= 0) or args.p_floor_unc_mm < 0:
+        parser.error("P_floor must be > 0 (>= 0 in single-plane mode) and its uncertainty >= 0")
     if not 0.0 <= args.e_mm <= DISK_THICKNESS_MM:
         parser.error("--e-mm must lie in [0, 3]")
     if args.refractive_index < 1.0 or args.water_over_fish_mm < 0:
@@ -162,9 +303,11 @@ def main(argv=None):
     if args.out and os.path.exists(args.out):
         print(f"refusing to overwrite {args.out}", file=sys.stderr)
         return 2
-    serials = [pair[0] for pair in args.pair]
+    serials = [pair[0] for pair in (args.single if single_plane else args.pair)]
     if len(set(serials)) != len(serials):
         parser.error("a camera serial appears twice")
+    if single_plane:
+        return single_plane_main(args)
 
     p_floor = args.p_floor_mm
     p_unc = args.p_floor_unc_mm
