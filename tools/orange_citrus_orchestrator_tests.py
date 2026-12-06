@@ -5255,8 +5255,11 @@ def test_bound_launcher_declaration_dir() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         citrus = root / "citrus"
-        (citrus / "targets" / "rigs" / "omnifin0" / "shadow").mkdir(parents=True)
-        (citrus / "targets" / "rigs" / "omnifin0" / "shadow" / "shadow.json").write_text("{}\n")
+        # The plan's Citrus request names canvas "c"; since 2026-12-06 a plan-declared run
+        # launches the plan's canvas, so the fake Citrus root has it beside shadow.
+        for canvas in ("shadow", "c"):
+            (citrus / "targets" / "rigs" / "omnifin0" / canvas).mkdir(parents=True)
+            (citrus / "targets" / "rigs" / "omnifin0" / canvas / f"{canvas}.json").write_text("{}\n")
         (citrus / "targets" / "citrus").write_text("#!/bin/sh\nexit 1\n")
         (citrus / "targets" / "citrus").chmod(0o755)
         protocol = root / "protocol.json"
