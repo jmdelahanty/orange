@@ -198,6 +198,11 @@ def single_plane_main(args):
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
+    try:
+        apply_rim_edge_diameters(args, cameras)
+    except ValueError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
     accepted = all(all(c["checks"].values()) for c in cameras.values())
     result = {
         "schema_id": SCHEMA_ID,
@@ -238,6 +243,26 @@ def single_plane_main(args):
             return 2
     sys.stdout.write(text)
     return 0 if accepted else 3
+
+
+def parse_rim_edge(text):
+    parts = text.split(",")
+    try:
+        serial, mm, uncertainty = parts[0], float(parts[1]), float(parts[2])
+    except (IndexError, ValueError):
+        raise argparse.ArgumentTypeError("--rim-edge-diameter wants SERIAL,MM,UNCERTAINTY_MM")
+    if len(parts) != 3 or not serial or mm <= 0 or uncertainty < 0:
+        raise argparse.ArgumentTypeError("--rim-edge-diameter wants SERIAL,MM,UNCERTAINTY_MM")
+    return serial, mm, uncertainty
+
+
+def apply_rim_edge_diameters(args, cameras):
+    """cameras.<serial>.rim_fit_edge_diameter, read by the daily rim fit (src/daily_rim_fit.cpp)."""
+    for serial, mm, uncertainty in args.rim_edge_diameter:
+        if serial not in cameras:
+            raise ValueError(f"--rim-edge-diameter {serial}: camera not in this result")
+        cameras[serial]["rim_fit_edge_diameter"] = {
+            "mm": mm, "uncertainty_mm": uncertainty, "source": args.rim_edge_diameter_source}
 
 
 def parse_single(text):
@@ -284,9 +309,19 @@ def main(argv=None):
     parser.add_argument("--scale-sigma-px-per-mm", type=float, default=None,
                         help="override the per-fit scale sigma")
     parser.add_argument("--k-agreement-sigmas", type=float, default=2.0)
+    parser.add_argument(
+        "--rim-edge-diameter", action="append", type=parse_rim_edge, default=[],
+        metavar="SERIAL,MM,UNCERTAINTY_MM",
+        help="per camera: the diameter of the rim edge the daily rim fit should expect "
+             "(cameras.<serial>.rim_fit_edge_diameter; default the calipered 80.15 mm); "
+             "needs --rim-edge-diameter-source")
+    parser.add_argument("--rim-edge-diameter-source", default=None,
+                        help="where the --rim-edge-diameter values come from (recorded verbatim)")
     parser.add_argument("--out", default=None, help="write the JSON here (never overwrites)")
     args = parser.parse_args(argv)
 
+    if bool(args.rim_edge_diameter) != bool(args.rim_edge_diameter_source):
+        parser.error("--rim-edge-diameter and --rim-edge-diameter-source go together")
     single_plane = bool(args.single)
     if single_plane == bool(args.pair):
         parser.error("give either --pair (two-plane) or --single with --k-from (single-plane)")
@@ -414,6 +449,12 @@ def main(argv=None):
             entry["checks"] = checks
             cameras[serial] = entry
     except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+
+    try:
+        apply_rim_edge_diameters(args, cameras)
+    except ValueError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
 

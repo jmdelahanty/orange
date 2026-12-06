@@ -4002,8 +4002,8 @@ bool advance_daily_registration_autorun(
             }
             state->known_radius[cameras[i].camera_serial] = {
                 {"inner_diameter_mm", known.inner_diameter_mm},
-                {"inner_diameter_uncertainty_mm", orange::daily_rim_fit::kCaliperedInnerDiameterUncertaintyMm},
-                {"inner_diameter_source", "caliper, 3 readings, consistent across angles, Jeremy 2026-11-15"},
+                {"inner_diameter_uncertainty_mm", known.inner_diameter_uncertainty_mm},
+                {"inner_diameter_source", known.inner_diameter_source},
                 {"wall_height_mm", known.wall_height_mm},
                 {"z_rim_top_mm", known.z_rim_top_mm},
                 {"px_per_mm", known.px_per_mm},

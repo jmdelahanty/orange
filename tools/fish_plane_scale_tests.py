@@ -124,6 +124,25 @@ def test_single_plane_refusals() -> None:
         assert code == 3 and result["accepted"] is False
 
 
+def test_rim_edge_diameter_override() -> None:
+    with tempfile.TemporaryDirectory() as name:
+        tmp = Path(name)
+        prior = two_plane(tmp)
+        floor = report(tmp / "kenji_94.json", "2010094", 53.1)
+        common = ["--single", f"2010094,{floor}", "--k-from", str(prior), "--p-floor-mm", "0",
+                  "--p-floor-unc-mm", "0.3", "--p-floor-source", "x", "--scale-sigma-px-per-mm", "0.01"]
+        code, result = run(common + ["--rim-edge-diameter", "2010094,80.86,0.1",
+                                     "--rim-edge-diameter-source", "image"])
+        assert code == 0, result
+        assert result["cameras"]["2010094"]["rim_fit_edge_diameter"] == {
+            "mm": 80.86, "uncertainty_mm": 0.1, "source": "image"}
+        code, _ = run(common + ["--rim-edge-diameter", "2010094,80.86,0.1"])  # no source
+        assert code == 2
+        code, _ = run(common + ["--rim-edge-diameter", "2010093,80.86,0.1",
+                                "--rim-edge-diameter-source", "image"])  # camera not present
+        assert code == 2
+
+
 def test_two_plane_still_needs_positive_floor() -> None:
     with tempfile.TemporaryDirectory() as name:
         tmp = Path(name)
@@ -136,7 +155,7 @@ def test_two_plane_still_needs_positive_floor() -> None:
 
 def main() -> int:
     for test in (test_single_plane_uses_prior_k, test_single_plane_refusals,
-                 test_two_plane_still_needs_positive_floor):
+                 test_rim_edge_diameter_override, test_two_plane_still_needs_positive_floor):
         test()
         print(f"ok {test.__name__}")
     return 0

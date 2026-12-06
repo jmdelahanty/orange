@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <random>
 #include <string>
@@ -256,6 +258,36 @@ int main()
     {
         const auto j = fit::to_json(fit::Result{}, fit::Config{}, 0.0187);
         expect(j.at("method") == fit::kFitMethodId && j.contains("limits"), "json carries method and limits");
+    }
+    {
+        // Known radius from a fish-plane scale file: calipered default, then a per-camera
+        // rim_fit_edge_diameter override (omnifin0 kenji 2026-12-06), then a malformed one.
+        const auto dir = std::filesystem::temp_directory_path() / "daily_rim_fit_tests_scale";
+        std::filesystem::create_directories(dir);
+        const auto write = [&](const std::string& name, const std::string& extra) {
+            const auto path = (dir / name).string();
+            std::ofstream(path) << R"({"schema_id":"orange.calibration.fish_plane_scale",)"
+                                << R"("parameters":{"p_floor_mm":0.0,"e_mm":1.5},)"
+                                << R"("cameras":{"2010094":{"s_floor_px_per_mm":53.0,"k_px":40000.0)"
+                                << extra << "}}}";
+            return path;
+        };
+        const auto plain = fit::known_radius_from_scale_file(write("plain.json", ""), "2010094");
+        expect(plain.ok && plain.inner_diameter_mm == fit::kCaliperedInnerDiameterMm &&
+                   plain.inner_diameter_source == fit::kCaliperedInnerDiameterSource,
+               "scale file without override: calipered diameter and source");
+        const auto edge = fit::known_radius_from_scale_file(
+            write("edge.json", R"(,"rim_fit_edge_diameter":{"mm":80.86,"uncertainty_mm":0.1,"source":"image"})"),
+            "2010094");
+        expect(edge.ok && edge.inner_diameter_mm == 80.86 && edge.inner_diameter_uncertainty_mm == 0.1 &&
+                   edge.inner_diameter_source == "image" &&
+                   std::abs(edge.radius_px / plain.radius_px - 80.86 / fit::kCaliperedInnerDiameterMm) < 1e-12,
+               "rim_fit_edge_diameter override sets the diameter, its uncertainty, source and radius");
+        const auto bad = fit::known_radius_from_scale_file(
+            write("bad.json", R"(,"rim_fit_edge_diameter":{"mm":80.86})"), "2010094");
+        expect(!bad.ok && bad.error == "fish_plane_scale_rim_fit_edge_diameter_invalid",
+               "rim_fit_edge_diameter without uncertainty and source is refused");
+        std::filesystem::remove_all(dir);
     }
     std::cout << (failures == 0 ? "daily_rim_fit_tests passed" : "daily_rim_fit_tests FAILED") << "\n";
     return failures == 0 ? 0 : 1;

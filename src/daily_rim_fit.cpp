@@ -798,6 +798,8 @@ KnownRadius known_radius_from_scale_file(const std::string& scale_file_path, con
 {
     KnownRadius out;
     out.inner_diameter_mm = inner_diameter_mm;
+    out.inner_diameter_uncertainty_mm = kCaliperedInnerDiameterUncertaintyMm;
+    out.inner_diameter_source = kCaliperedInnerDiameterSource;
     out.wall_height_mm = wall_height_mm;
     std::ifstream in(scale_file_path, std::ios::binary);
     if (!in) { out.error = "fish_plane_scale_unreadable"; return out; }
@@ -822,9 +824,23 @@ KnownRadius known_radius_from_scale_file(const std::string& scale_file_path, con
         out.error = "fish_plane_scale_parameters_missing";
         return out;
     }
+    if (camera.contains("rim_fit_edge_diameter")) {
+        const auto& edge = camera.at("rim_fit_edge_diameter");
+        double mm = 0.0, uncertainty = 0.0;
+        if (!edge.is_object() || !number(edge, "mm", &mm) || mm <= 0.0 ||
+            !number(edge, "uncertainty_mm", &uncertainty) || uncertainty < 0.0 ||
+            !edge.contains("source") || !edge.at("source").is_string() ||
+            edge.at("source").get<std::string>().empty()) {
+            out.error = "fish_plane_scale_rim_fit_edge_diameter_invalid";
+            return out;
+        }
+        out.inner_diameter_mm = mm;
+        out.inner_diameter_uncertainty_mm = uncertainty;
+        out.inner_diameter_source = edge.at("source").get<std::string>();
+    }
     out.z_rim_top_mm = p_floor + wall_height_mm;
     out.px_per_mm = 1.0 / (1.0 / s_floor - (out.z_rim_top_mm - p_floor - e) / k);
-    out.radius_px = 0.5 * inner_diameter_mm * out.px_per_mm;
+    out.radius_px = 0.5 * out.inner_diameter_mm * out.px_per_mm;
     out.ok = std::isfinite(out.radius_px) && out.radius_px > 0.0;
     if (!out.ok) out.error = "fish_plane_scale_model_invalid";
     return out;

@@ -200,6 +200,8 @@ struct KnownRadius {
     std::string error;
     std::string scale_file_sha256;
     double inner_diameter_mm = 0.0;
+    double inner_diameter_uncertainty_mm = 0.0;
+    std::string inner_diameter_source;  // where inner_diameter_mm comes from
     double wall_height_mm = 0.0;
     double z_rim_top_mm = 0.0;
     double px_per_mm = 0.0;
@@ -211,6 +213,13 @@ inline constexpr double kCaliperedInnerDiameterMm = 80.15;
 inline constexpr double kCaliperedInnerDiameterUncertaintyMm = 0.3;
 inline constexpr double kDishWallHeightMm = 2.8;
 
+inline constexpr const char* kCaliperedInnerDiameterSource =
+    "caliper, 3 readings, consistent across angles, Jeremy 2026-11-15";
+
+// The diameter is the calipered default unless the scale file's camera entry has
+// rim_fit_edge_diameter {mm, uncertainty_mm, source} (added 2026-12-06 for omnifin0
+// kenji, whose arenas 1-2 image their rim edge ~0.33 mm outside the calipered bore):
+// the diameter of the edge the fit locks onto, recorded with its own source.
 KnownRadius known_radius_from_scale_file(const std::string& scale_file_path, const std::string& camera_serial,
                                          double inner_diameter_mm = kCaliperedInnerDiameterMm,
                                          double wall_height_mm = kDishWallHeightMm);
