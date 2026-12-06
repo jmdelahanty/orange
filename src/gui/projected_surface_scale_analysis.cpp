@@ -309,6 +309,14 @@ std::optional<OuterDiameterEstimate> estimate_outer_diameter_mm(
     // illuminated transition along independent radial rays instead. Rays where
     // a fixture or projection boundary provides no bright exterior fail their
     // contrast gate and do not influence the median.
+    //
+    // The exterior level is the brightest smoothed sample outside the inner
+    // window, not the mean at the far end of the ray. On a dish screen
+    // (gel_in_dish_on_solid_shelf, kenji 2026-12-06) the 77 mm disk nearly
+    // fills the dish floor: past the disk edge there is only a 0.4-1.6 mm lit
+    // ring of screen before the dark dish wall, so the far end of the ray
+    // (r 40.2-41 mm) is dark although the dark-to-lit edge is sharp. A wide
+    // lit exterior (holder screens) gives the same edge either way.
     constexpr int total_ray_count = 360;
     constexpr double radial_search_half_width_mm = 2.5;
     constexpr double minimum_transition_contrast_u8 = 20.0;
@@ -337,12 +345,6 @@ std::optional<OuterDiameterEstimate> estimate_outer_diameter_mm(
         const double inner_mean = std::accumulate(
             samples.begin(), samples.begin() + contrast_sample_count, 0.0) /
             contrast_sample_count;
-        const double outer_mean = std::accumulate(
-            samples.end() - contrast_sample_count, samples.end(), 0.0) /
-            contrast_sample_count;
-        if (outer_mean - inner_mean < minimum_transition_contrast_u8) {
-            continue;
-        }
         std::vector<double> smooth(sample_count);
         for (int index = 0; index < sample_count; ++index) {
             const int begin = std::max(0, index - 2);
@@ -351,9 +353,19 @@ std::optional<OuterDiameterEstimate> estimate_outer_diameter_mm(
                 samples.begin() + begin, samples.begin() + end + 1, 0.0) /
                 (end - begin + 1);
         }
+        const auto exterior_peak = std::max_element(
+            smooth.begin() + contrast_sample_count, smooth.end());
+        const int exterior_peak_index =
+            static_cast<int>(exterior_peak - smooth.begin());
+        if (*exterior_peak - inner_mean < minimum_transition_contrast_u8) {
+            continue;
+        }
+        // The disk edge is the steepest rise up to the exterior peak.
         double best_gradient = -std::numeric_limits<double>::infinity();
         int best_index = -1;
-        for (int index = 4; index + 4 < sample_count; ++index) {
+        for (int index = 4;
+             index + 4 < sample_count && index <= exterior_peak_index;
+             ++index) {
             const double gradient = smooth[index + 4] - smooth[index - 4];
             if (gradient > best_gradient) {
                 best_gradient = gradient;

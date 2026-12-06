@@ -28,17 +28,42 @@ std::filesystem::path target_json_path()
            "acrylic_hole_target_78mm_pitch5_margin3_v002.json";
 }
 
+// Dish screen (gel_in_dish_on_solid_shelf): everything dark except a lit ring
+// of screen between the disk edge (r 38.5 mm) and the dish wall. The wall is a
+// circle of radius 38.5 + ring_width_mm whose centre is offset_mm off the disk
+// centre along +x, so an off-centre disk leaves no ring on one side.
+struct DishRing {
+    double ring_width_mm = 0.0;
+    double offset_mm = 0.0;
+};
+
 cv::Mat synthetic_target_image(const std::vector<TargetPoint>& points,
                                cv::Mat* target_mm_to_camera_out,
                                cv::Mat* camera_to_canvas_out,
-                               bool bounded_uniform_gray = false)
+                               bool bounded_uniform_gray = false,
+                               const DishRing* dish_ring = nullptr)
 {
     constexpr double rectified_ppm = 10.0;
     constexpr int rectified_size = 900;
+    const bool dark_exterior = bounded_uniform_gray || dish_ring != nullptr;
     cv::Mat rectified(
         rectified_size, rectified_size, CV_8UC1,
-        cv::Scalar(bounded_uniform_gray ? 24 : 180));
+        cv::Scalar(dark_exterior ? 24 : 180));
     const cv::Point center(rectified_size / 2, rectified_size / 2);
+    if (dish_ring != nullptr) {
+        // Sub-pixel radius and centre (shift 4 = 1/16 px).
+        constexpr int shift = 4;
+        constexpr double scale = 1 << shift;
+        cv::circle(
+            rectified,
+            cv::Point(
+                static_cast<int>(std::lround(
+                    (center.x + dish_ring->offset_mm * rectified_ppm) * scale)),
+                static_cast<int>(std::lround(center.y * scale))),
+            static_cast<int>(std::lround(
+                (38.5 + dish_ring->ring_width_mm) * rectified_ppm * scale)),
+            cv::Scalar(180), cv::FILLED, cv::LINE_AA, shift);
+    }
     if (bounded_uniform_gray) {
         const int arena_half_extent_px = static_cast<int>(41.5 * rectified_ppm);
         cv::rectangle(
@@ -78,7 +103,7 @@ cv::Mat synthetic_target_image(const std::vector<TargetPoint>& points,
     cv::Mat rectified_to_camera = target_to_camera * target_to_rectified.inv();
     cv::Mat camera(
         1200, 1400, CV_8UC1,
-        cv::Scalar(bounded_uniform_gray ? 24 : 180));
+        cv::Scalar(dark_exterior ? 24 : 180));
     cv::warpPerspective(
         rectified,
         camera,
@@ -190,6 +215,68 @@ void test_bounded_uniform_gray_preserves_disk_perimeter()
         "narrow full-arena margin must preserve the 77 mm disk contour");
 }
 
+// kenji 2026-12-06: dish screens leave a 0.4-1.6 mm lit ring between the disk
+// and the dark dish wall; the outside-diameter check used to read its exterior
+// level on the wall (0/360 valid rays on all four arenas).
+void test_dish_screen_narrow_ring_validates_outer_diameter()
+{
+    std::vector<TargetPoint> points;
+    nlohmann::json definition;
+    std::string error;
+    require(
+        orange::gui::projected_surface_scale::load_target_definition(
+            target_json_path(), &points, &definition, &error),
+        "target definition should load: " + error);
+    const DishRing cases[] = {
+        {1.3, 0.0},   // centred disk, typical ring
+        {0.5, 0.0},   // narrowest ring seen
+        {1.3, 1.2},   // off-centre disk: ring 0.1 mm on one side, 2.5 mm opposite
+        {0.8, 1.0},   // off-centre past the ring: no ring at all on one side
+    };
+    for (const DishRing& ring : cases) {
+        cv::Mat expected_target_to_camera;
+        cv::Mat camera_to_canvas;
+        const cv::Mat image = synthetic_target_image(
+            points, &expected_target_to_camera, &camera_to_canvas, false, &ring);
+        const AnalysisResult result = orange::gui::projected_surface_scale::analyze(
+            image, points, definition, camera_to_canvas);
+        const std::string label = "dish ring width " +
+            std::to_string(ring.ring_width_mm) + " mm offset " +
+            std::to_string(ring.offset_mm) + " mm";
+        require(result.ok, label + ": should fit: " + result.error);
+        require(result.quality_pass,
+                label + ": should pass every quality gate: " + result.report.dump());
+        const auto& metrics = result.report.at("metrics");
+        require(std::abs(metrics.value("outer_diameter_measured_mm", 0.0) - 77.0) < 0.5,
+                label + ": outer diameter should read 77 mm: " + metrics.dump());
+    }
+}
+
+// A dark exterior with no lit ring at all must still fail the outside-diameter
+// check rather than find an edge in noise.
+void test_dish_screen_without_ring_fails_outer_diameter()
+{
+    std::vector<TargetPoint> points;
+    nlohmann::json definition;
+    std::string error;
+    require(
+        orange::gui::projected_surface_scale::load_target_definition(
+            target_json_path(), &points, &definition, &error),
+        "target definition should load: " + error);
+    const DishRing no_ring{0.0, 0.0};
+    cv::Mat expected_target_to_camera;
+    cv::Mat camera_to_canvas;
+    const cv::Mat image = synthetic_target_image(
+        points, &expected_target_to_camera, &camera_to_canvas, false, &no_ring);
+    const AnalysisResult result = orange::gui::projected_surface_scale::analyze(
+        image, points, definition, camera_to_canvas);
+    require(!result.quality_pass,
+            "a disk with no lit exterior must not validate its outer diameter");
+    require(!result.report["quality_gates"].value("outer_diameter_validation", true),
+            "the failing gate must be outer_diameter_validation: " +
+                result.report.dump());
+}
+
 }  // namespace
 
 int main()
@@ -198,6 +285,8 @@ int main()
         test_loads_target_and_preserves_physical_contract();
         test_synthetic_fit_and_holdout();
         test_bounded_uniform_gray_preserves_disk_perimeter();
+        test_dish_screen_narrow_ring_validates_outer_diameter();
+        test_dish_screen_without_ring_fails_outer_diameter();
         test_blank_image_fails_closed();
     } catch (const std::exception& error) {
         std::cerr << "projected_surface_scale_analysis_tests failed: "
