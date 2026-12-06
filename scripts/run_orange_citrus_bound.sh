@@ -20,7 +20,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CITRUS_ROOT="${CITRUS_ROOT:-/home/jeremy/citrus}"
 CITRUS_BIN=""
 RIG="omnifin0"
-CANVAS="shadow"
+CANVAS=""  # --canvas; else the plan's canvas (--declaration-dir); else shadow
 PROTOCOL=""
 DECLARED_BY=""
 EXPECTED_ARENAS=4
@@ -46,7 +46,9 @@ Options:
                            ~/citrus/protocols/validation_chaser_last_white0118_black_dot_1chase_112s.json
   --declared-by <identity> The person declaring the recording (required), e.g. delahantyj
   --rig <id>               Citrus rig (default omnifin0)
-  --canvas <name>          Citrus canvas (default shadow); Orange uses
+  --canvas <name>          Citrus canvas (default: the plan's canvas_name with
+                           --declaration-dir, else shadow; a --canvas that differs from
+                           the plan's is refused); Orange uses
                            <citrus>/targets/rigs/<rig>/<canvas>/<canvas>.json
   --expected-arenas <n>    Arenas Citrus must have selected (default 4; Citrus selects all)
   --daily-registration-mode preserve|base_only
@@ -138,8 +140,6 @@ done
 
 [[ -n "$PROTOCOL" && -n "$DECLARED_BY" ]] || { echo "--protocol and --declared-by are required" >&2; exit 2; }
 PROTOCOL="$(realpath -e "$PROTOCOL")" || { echo "protocol not found" >&2; exit 2; }
-CANVAS_CONFIG="$CITRUS_ROOT/targets/rigs/$RIG/$CANVAS/$CANVAS.json"
-[[ -f "$CANVAS_CONFIG" ]] || { echo "canvas config not found: $CANVAS_CONFIG" >&2; exit 2; }
 CITRUS_BIN="${CITRUS_BIN:-$CITRUS_ROOT/targets/citrus}"
 CITRUS_BIN="$(realpath -e "$CITRUS_BIN")" || { echo "Citrus binary not found" >&2; exit 2; }
 [[ -x "$CITRUS_BIN" ]] || { echo "Citrus binary not executable: $CITRUS_BIN" >&2; exit 2; }
@@ -177,11 +177,35 @@ if [[ -n "$DECLARATION_DIR" ]]; then
          "run without --declaration-dir (every camera blank) or switch Citrus to v4 first (Jeremy's word)." >&2
     exit 2
   fi
+  # The plan names the canvas its sessions run on; Citrus gets it in the declaration
+  # request. Launch that canvas, and refuse a --canvas that differs (2026-12-06: the
+  # runner used to start shadow whatever the plan said).
+  PLAN_CANVAS="$(python3 -c 'import json,sys; v=json.load(open(sys.argv[1])).get("canvas_name"); print(v if isinstance(v,str) else "")' "${CITRUS_REQUESTS[0]}")" || PLAN_CANVAS=""
+  if [[ -z "$PLAN_CANVAS" || "$PLAN_CANVAS" == PLACEHOLDER* ]]; then
+    echo "${CITRUS_REQUESTS[0]} names no canvas (canvas_name '${PLAN_CANVAS}'); the plan must name its canvas. Not launching." >&2
+    exit 2
+  fi
+  if [[ -z "$CANVAS" ]]; then
+    CANVAS="$PLAN_CANVAS"
+  elif [[ "$CANVAS" != "$PLAN_CANVAS" ]]; then
+    echo "--canvas $CANVAS differs from the plan's canvas $PLAN_CANVAS (${CITRUS_REQUESTS[0]}). Not launching." >&2
+    exit 2
+  fi
   DECLARATION_ARGS=(--declaration-file "${ORANGE_DECLARATIONS[0]}" --declaration-files-root "$DECLARATION_DIR"
                     --citrus-subject-declaration-request "${CITRUS_REQUESTS[0]}"
                     --background-declared-by "$DECLARED_BY")
 else
   DECLARATION_ARGS=(--declared-by "$DECLARED_BY" --intent stimulus_experiment --blank-subjects)
+fi
+CANVAS="${CANVAS:-shadow}"
+[[ "$CANVAS" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "--canvas must be a plain canvas name: $CANVAS" >&2; exit 2; }
+CANVAS_CONFIG="$CITRUS_ROOT/targets/rigs/$RIG/$CANVAS/$CANVAS.json"
+[[ -f "$CANVAS_CONFIG" ]] || { echo "canvas config not found: $CANVAS_CONFIG" >&2; exit 2; }
+# Attached to the day launcher's Citrus: it must already have this canvas loaded.
+if (( ATTACH && EXECUTE )); then
+  python3 "$REPO_ROOT/scripts/citrus_canvas_ready.py" --socket /tmp/citrus_local_control.sock --rig-id "$RIG" \
+    --canvas "$CANVAS" --timeout-seconds 10 --status-json "$OUT_DIR/citrus_canvas_status.json" ||
+    { echo "the running Citrus has not loaded canvas $CANVAS; not starting" >&2; exit 2; }
 fi
 BACKGROUND_ARGS=(--run-dir "$OUT_DIR")
 [[ -n "$EMPTY_BACKGROUND" ]] && BACKGROUND_ARGS+=(--empty-background "$EMPTY_BACKGROUND")

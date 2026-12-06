@@ -1351,6 +1351,8 @@ if(BUILD_TESTING)
         COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/gui_launcher_env_forward_tests.py")
     add_test(NAME fish_plane_scale_tests
         COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/fish_plane_scale_tests.py")
+    add_test(NAME bound_runner_canvas_tests
+        COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/bound_runner_canvas_tests.py")
     # The burst on a GPU (device 0 only; skipped without one): GPU median == CPU median,
     # burst worker leases, refusals, WriteCapture with the GPU median.
     add_executable(empty_background_burst_tests "tools/empty_background_burst_tests.cpp"
