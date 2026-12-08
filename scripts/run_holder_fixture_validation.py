@@ -215,6 +215,20 @@ def main() -> int:
         help="optional SERIAL=VALUE[,SERIAL=VALUE...] startup iris overrides",
     )
     parser.add_argument(
+        "--camera-config-dir",
+        default="",
+        help=(
+            "Orange camera preset folder (directly in orange_data/config/local) "
+            "the capture opens the cameras with; default: the launcher's "
+            "100_cam4_ptp_fourcam"
+        ),
+    )
+    parser.add_argument(
+        "--camera-config-sha256",
+        default="",
+        help="refuse to capture unless --camera-config-dir has this digest",
+    )
+    parser.add_argument(
         "--frame-count-per-camera-per-recipe",
         type=int,
         default=60,
@@ -385,6 +399,8 @@ def main() -> int:
             "frame_rate_hz": args.frame_rate_hz,
             "exposure_us": args.exposure_us,
             "camera_iris_overrides": args.camera_iris_overrides,
+            "camera_config_dir": args.camera_config_dir or None,
+            "camera_config_expected_sha256": args.camera_config_sha256 or None,
             "invocation_mode": "one_orange_process_one_citrus_process",
             "session_policy": "one_calibration_session",
             "synchronization": {
@@ -463,6 +479,10 @@ def main() -> int:
         command.extend([
             "--camera-iris-overrides", args.camera_iris_overrides,
         ])
+    if args.camera_config_dir:
+        command.extend(["--camera-config-dir", args.camera_config_dir])
+    if args.camera_config_sha256:
+        command.extend(["--camera-config-sha256", args.camera_config_sha256])
     completed = subprocess.run(command, cwd=repo_root, check=False)
     if completed.returncode != 0 or not result_path.is_file():
         manifest["status"] = "capture_failed"

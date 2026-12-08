@@ -29,6 +29,8 @@ APPLY_CALIBRATION_PREFLIGHT=1
 CALIBRATION_FRAME_RATE_HZ=5
 CALIBRATION_EXPOSURE_US=100000
 CAMERA_IRIS_OVERRIDES=""
+CAMERA_CONFIG_EXPECTED_SHA256=""
+CAMERA_CONFIG_RECORD_JSON=""
 FOREGROUND_GRAY_U8=255
 FOREGROUND_GRAY_EXPLICIT=0
 SWEEP_FOREGROUND_GRAYS_U8=""
@@ -88,6 +90,14 @@ Options:
   --calibration-frame-rate-hz <hz>
   --calibration-exposure-us <microseconds>
   --camera-iris-overrides <serial=value[,serial=value...]>
+  --camera-config-dir <dir> Orange camera preset the capture opens the cameras
+                            with (focus, iris, exposure base; default
+                            100_cam4_ptp_fourcam). Must sit directly in
+                            orange_data/config/local. Its digest is written
+                            beside the result and attached to the record.
+  --camera-config-sha256 <sha256:hex>
+                            refuse to start unless the preset folder has this
+                            digest (scripts/camera_config_dir_digest.py)
   --no-start-at-calibration-timing
   --no-calibration-preflight
   --save
@@ -245,6 +255,18 @@ while [[ $# -gt 0 ]]; do
       shift
       require_value --camera-iris-overrides "$#"
       CAMERA_IRIS_OVERRIDES="$1"
+      shift
+      ;;
+    --camera-config-dir)
+      shift
+      require_value --camera-config-dir "$#"
+      ORANGE_CONFIG_SOURCE="$1"
+      shift
+      ;;
+    --camera-config-sha256)
+      shift
+      require_value --camera-config-sha256 "$#"
+      CAMERA_CONFIG_EXPECTED_SHA256="$1"
       shift
       ;;
     --no-calibration-preflight)
@@ -531,6 +553,25 @@ fi
   echo "--cameras must be a comma-separated list of numeric serials" >&2
   exit 2
 }
+# The GUI discovers presets only as direct children of orange_data/config/local,
+# and the timing copy is made beside the source.
+ORANGE_CONFIG_SOURCE="$(realpath -e "${ORANGE_CONFIG_SOURCE}" 2>/dev/null)" || {
+  echo "--camera-config-dir: folder not found" >&2
+  exit 2
+}
+[[ "$(dirname "${ORANGE_CONFIG_SOURCE}")" == "$(realpath -m /home/jeremy/orange_data/config/local)" ]] || {
+  echo "--camera-config-dir must be a folder directly in /home/jeremy/orange_data/config/local: ${ORANGE_CONFIG_SOURCE}" >&2
+  exit 2
+}
+ORANGE_CONFIG_DIR="${ORANGE_CONFIG_SOURCE}"
+CAMERA_CONFIG_SHA256="$(python3 "${REPO_ROOT}/scripts/camera_config_dir_digest.py" "${ORANGE_CONFIG_SOURCE}")" || {
+  echo "--camera-config-dir: cannot digest ${ORANGE_CONFIG_SOURCE}" >&2
+  exit 2
+}
+if [[ -n "${CAMERA_CONFIG_EXPECTED_SHA256}" && "${CAMERA_CONFIG_SHA256}" != "${CAMERA_CONFIG_EXPECTED_SHA256}" ]]; then
+  echo "camera preset ${ORANGE_CONFIG_SOURCE} has digest ${CAMERA_CONFIG_SHA256}, not the expected ${CAMERA_CONFIG_EXPECTED_SHA256}" >&2
+  exit 3
+fi
 [[ "${FRAME_COUNT}" =~ ^[1-9][0-9]*$ ]] || {
   echo "--frame-count must be a positive integer" >&2
   exit 2
@@ -583,6 +624,7 @@ STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 if [[ -z "${RESULT_JSON}" ]]; then
   RESULT_JSON="/tmp/orange_gui_guided_capture_${STAMP}.json"
 fi
+CAMERA_CONFIG_RECORD_JSON="${RESULT_JSON%.json}_camera_config.json"
 CITRUS_LOG="/tmp/orange_gui_guided_capture_${STAMP}_citrus.log"
 ORANGE_LOG="/tmp/orange_gui_guided_capture_${STAMP}_orange.log"
 if [[ -z "${RECORD_STEP_NAME}" ]]; then
@@ -618,6 +660,9 @@ record_step() {
   fi
   if [[ -n "${STATIC_DOTS_SCENES}" && -f "${STATIC_DOTS_SCENES}" ]]; then
     record_args+=(--file "static_dots_scenes=${STATIC_DOTS_SCENES}")
+  fi
+  if [[ -n "${CAMERA_CONFIG_RECORD_JSON:-}" && -f "${CAMERA_CONFIG_RECORD_JSON:-}" ]]; then
+    record_args+=(--file "camera_config=${CAMERA_CONFIG_RECORD_JSON}")
   fi
   python3 "${REPO_ROOT}/scripts/commissioning_record.py" "${record_args[@]}" \
     -- "${BASH_SOURCE[0]}" "${ORIGINAL_ARGS[@]}" >/dev/null ||
@@ -751,6 +796,7 @@ if [[ -n "${SWEEP_FOREGROUND_GRAYS_U8}" ]]; then
   echo "  sweep_grays_u8=${SWEEP_FOREGROUND_GRAYS_U8} sweep_repeats=${SWEEP_REPEATS} arena_outline_reference=${INCLUDE_ARENA_OUTLINE_REFERENCE} one_process=true one_session=true"
 fi
 echo "  ptp_gate_start_timing=${START_AT_CALIBRATION_TIMING} config=${ORANGE_CONFIG_DIR}"
+echo "  camera_preset=${ORANGE_CONFIG_SOURCE} sha256=${CAMERA_CONFIG_SHA256}"
 if [[ -n "${INTENSITY_AUTHORITY_TEXT}" ]]; then
   echo "  foreground_gray_source=commissioned (scripts/projector_intensity_authority.py)"
 fi
@@ -782,6 +828,13 @@ if [[ -n "${INTENSITY_AUTHORITY_TEXT}" ]]; then
   INTENSITY_AUTHORITY_JSON="/tmp/orange_gui_guided_capture_${STAMP}_intensity_authority.json"
   printf '%s\n' "${INTENSITY_AUTHORITY_TEXT}" >"${INTENSITY_AUTHORITY_JSON}"
 fi
+# Which preset (lens focus, iris, exposure base) the cameras opened with.
+CAMERA_CONFIG_WRITE_ARGS=(--write "${CAMERA_CONFIG_RECORD_JSON}")
+if [[ -n "${CAMERA_CONFIG_EXPECTED_SHA256}" ]]; then
+  CAMERA_CONFIG_WRITE_ARGS+=(--expect "${CAMERA_CONFIG_EXPECTED_SHA256}")
+fi
+python3 "${REPO_ROOT}/scripts/camera_config_dir_digest.py" "${ORANGE_CONFIG_SOURCE}" \
+  "${CAMERA_CONFIG_WRITE_ARGS[@]}" >/dev/null
 trap 'record_step $?' EXIT
 
 if [[ -e "${CITRUS_SOCKET}" || -e "${ORANGE_SOCKET}" ]]; then
