@@ -354,9 +354,32 @@ def segment_aperture(
     # projector/camera brightness gradient and invents a diagonal "aperture"
     # edge. Otsu separates the near-black exterior from the illuminated
     # support without assuming how much of the sensor either class occupies.
-    threshold, mask = cv2.threshold(
-        blurred, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU
+    # It runs on log(1 + difference): a directional diffuser (the frosted
+    # palm2 dish, 2026-12-08) lights one side of the support several times
+    # brighter than the other, and a linear Otsu then split that hot spot from
+    # the dimmer rest of the support (17-37 % of the sensor instead of ~71 %).
+    # On a log scale a multiplicative gradient inside the support is small
+    # next to the step from the near-black exterior, so log-Otsu finds the
+    # whole support. Its threshold sits low on the blurred edge, though, so
+    # the edge itself is then cut at half the support's dim level (10th
+    # percentile, edge ramp eroded away) above the exterior: the half-maximum
+    # edge a linear Otsu gives on an evenly lit support, and still below the
+    # dimmest part of an unevenly lit one.
+    log_scale = 255.0 / math.log1p(255.0)
+    log_image = np.clip(
+        np.rint(np.log1p(blurred.astype(np.float32)) * log_scale), 0, 255
+    ).astype(np.uint8)
+    log_threshold, log_mask = cv2.threshold(
+        log_image, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU
     )
+    support_core = cv2.erode(
+        log_mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))
+    )
+    if not np.any(support_core):
+        support_core = log_mask
+    dim_level = float(np.percentile(blurred[support_core > 0], 10))
+    threshold = low + 0.5 * max(0.0, dim_level - low)
+    _, mask = cv2.threshold(blurred, threshold, 255, cv2.THRESH_BINARY)
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21))
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
@@ -373,8 +396,10 @@ def segment_aperture(
     return contour, clean_mask, {
         "difference_p05_u8": low,
         "difference_p95_u8": high,
-        "threshold_method": "global_otsu_on_uniform_minus_black",
+        "threshold_method": "half_dim_support_level_after_log1p_otsu",
         "threshold_u8": float(threshold),
+        "support_dim_level_p10_u8": dim_level,
+        "log1p_otsu_threshold_scaled_u8": float(log_threshold),
         "area_camera_px2": area,
         "area_fraction_of_sensor": area / image_area,
     }

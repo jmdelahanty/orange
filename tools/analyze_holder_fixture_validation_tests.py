@@ -46,7 +46,26 @@ def main() -> int:
         clipped_uniform, black
     )
     assert clipped_segmentation["threshold_method"] == \
-        "global_otsu_on_uniform_minus_black"
+        "half_dim_support_level_after_log1p_otsu"
+
+    # A directional diffuser: one side of the support several times brighter
+    # than the rest (the frosted palm2 dish). The whole disc is the support,
+    # not just its hot spot.
+    hot_uniform = np.zeros(shape, dtype=np.uint8)
+    cv2.circle(hot_uniform, (400, 400), 350, 25, cv2.FILLED)
+    hot_spot = np.zeros(shape, dtype=np.uint8)
+    cv2.circle(hot_spot, (400, 150), 220, 255, cv2.FILLED)
+    hot_uniform[(hot_spot > 0) & (hot_uniform > 0)] = 160
+    hot_uniform = cv2.GaussianBlur(hot_uniform, (61, 61), 0)
+    hot_uniform[cv2.circle(np.zeros(shape, np.uint8), (400, 400), 350, 255,
+                           cv2.FILLED) == 0] = 0
+    hot_contour, _, hot_segmentation = analysis.segment_aperture(
+        hot_uniform, black
+    )
+    assert 0.55 < hot_segmentation["area_fraction_of_sensor"] < 0.65, \
+        hot_segmentation
+    hot_fit = analysis.fit_circle(analysis.resample_contour(hot_contour))
+    assert abs(hot_fit["radius"] - 350.0) < 4.0, hot_fit
     clipped_boundary = analysis.resample_contour(
         clipped_contour, maximum_points=512
     )
