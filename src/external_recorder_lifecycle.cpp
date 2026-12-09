@@ -2,6 +2,7 @@
 #include "external_recorder_lifecycle.h"
 
 #include "external_recorder_contract_utils.h"
+#include "external_recorder_endpoint_overrides.h"
 
 #include <array>
 #include <cstdlib>
@@ -56,40 +57,21 @@ void write_verifier_handoff_artifact(SupervisedRecorderLifecycleState* state)
 
 }  // namespace
 
+// Publishes one recorder endpoint (session id or socket path) to Orange's own
+// recorder clients for the lifecycle's duration. It writes the thread-safe
+// endpoint overlay, never the process environment: this runs on the GUI's
+// async record-start worker, and a setenv() here raced the GUI thread's
+// getenv() (SIGSEGV at a record start, 2026-12-09). See
+// external_recorder_endpoint_overrides.h.
 class ScopedExternalRecorderEnvOverride {
 public:
     ScopedExternalRecorderEnvOverride(const std::string& name, const std::string& value)
-        : name_(name)
+        : override_(name, value)
     {
-        if (name_.empty()) {
-            return;
-        }
-        const char* existing = std::getenv(name_.c_str());
-        if (existing) {
-            had_original_ = true;
-            original_value_ = existing;
-        }
-        setenv(name_.c_str(), value.c_str(), 1);
-        active_ = true;
-    }
-
-    ~ScopedExternalRecorderEnvOverride()
-    {
-        if (!active_ || name_.empty()) {
-            return;
-        }
-        if (had_original_) {
-            setenv(name_.c_str(), original_value_.c_str(), 1);
-        } else {
-            unsetenv(name_.c_str());
-        }
     }
 
 private:
-    std::string name_;
-    std::string original_value_;
-    bool had_original_ = false;
-    bool active_ = false;
+    ScopedEndpointOverride override_;
 };
 
 SupervisedRecorderLifecycleState::SupervisedRecorderLifecycleState() = default;

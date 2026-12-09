@@ -1,6 +1,7 @@
 // src/crop_and_encode_worker.cpp
 
 #include "crop_and_encode_worker.h"
+#include "external_recorder_endpoint_overrides.h"
 #include "timing/clock.h"
 #include "recording_startup_audit.h"
 #include "crop_preview_worker.h"
@@ -408,30 +409,28 @@ private:
         const std::string stream_key = camera_serial_ + "_crop";
         const std::string per_stream =
             "ORANGE_EXTERNAL_RECORDER_SESSION_ID_STREAM_" + stream_key;
-        if (const char* value = std::getenv(per_stream.c_str()); value && *value) {
+        if (std::string value = ::orange::external_recorder::LookupEndpointSetting(per_stream); !value.empty()) {
             return value;
         }
         const std::string per_camera =
             "ORANGE_EXTERNAL_CROP_RECORDER_SESSION_ID_CAM_" + camera_serial_;
-        if (const char* value = std::getenv(per_camera.c_str()); value && *value) {
+        if (std::string value = ::orange::external_recorder::LookupEndpointSetting(per_camera); !value.empty()) {
             return value;
         }
-        if (const char* value = std::getenv("ORANGE_EXTERNAL_CROP_RECORDER_SESSION_ID");
-            value && *value) {
+        if (std::string value = ::orange::external_recorder::LookupEndpointSetting("ORANGE_EXTERNAL_CROP_RECORDER_SESSION_ID"); !value.empty()) {
             return value;
         }
         const std::string supervised_crop =
             "ORANGE_EXTERNAL_RECORDER_SESSION_ID_CAM_" + camera_serial_ + "_crop";
-        if (const char* value = std::getenv(supervised_crop.c_str()); value && *value) {
+        if (std::string value = ::orange::external_recorder::LookupEndpointSetting(supervised_crop); !value.empty()) {
             return value;
         }
         const std::string full_per_camera =
             "ORANGE_EXTERNAL_RECORDER_SESSION_ID_CAM_" + camera_serial_;
-        if (const char* value = std::getenv(full_per_camera.c_str()); value && *value) {
+        if (std::string value = ::orange::external_recorder::LookupEndpointSetting(full_per_camera); !value.empty()) {
             return value;
         }
-        if (const char* value = std::getenv("ORANGE_EXTERNAL_RECORDER_SESSION_ID");
-            value && *value) {
+        if (std::string value = ::orange::external_recorder::LookupEndpointSetting("ORANGE_EXTERNAL_RECORDER_SESSION_ID"); !value.empty()) {
             return value;
         }
         if (!recording_folder.empty()) {
@@ -445,21 +444,20 @@ private:
         const std::string stream_key = camera_serial_ + "_crop";
         const std::string per_stream =
             "ORANGE_EXTERNAL_RECORDER_SOCKET_STREAM_" + stream_key;
-        if (const char* value = std::getenv(per_stream.c_str()); value && *value) {
+        if (std::string value = ::orange::external_recorder::LookupEndpointSetting(per_stream); !value.empty()) {
             return value;
         }
         const std::string per_camera =
             "ORANGE_EXTERNAL_CROP_RECORDER_SOCKET_CAM_" + camera_serial_;
-        if (const char* value = std::getenv(per_camera.c_str()); value && *value) {
+        if (std::string value = ::orange::external_recorder::LookupEndpointSetting(per_camera); !value.empty()) {
             return value;
         }
-        if (const char* value = std::getenv("ORANGE_EXTERNAL_CROP_RECORDER_SOCKET");
-            value && *value) {
+        if (std::string value = ::orange::external_recorder::LookupEndpointSetting("ORANGE_EXTERNAL_CROP_RECORDER_SOCKET"); !value.empty()) {
             return value;
         }
         const std::string supervised_crop =
             "ORANGE_EXTERNAL_RECORDER_SOCKET_CAM_" + camera_serial_ + "_crop";
-        if (const char* value = std::getenv(supervised_crop.c_str()); value && *value) {
+        if (std::string value = ::orange::external_recorder::LookupEndpointSetting(supervised_crop); !value.empty()) {
             return value;
         }
         return "/tmp/orange_external_recorder_" + camera_serial_ + "_crop.sock";

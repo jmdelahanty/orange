@@ -1,15 +1,18 @@
 #include "external_recorder_lifecycle.h"
 #include "external_recorder_supervisor.h"
+#include "external_recorder_endpoint_overrides.h"
 
 #include "json.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -1308,6 +1311,9 @@ void test_supervised_lifecycle_writes_artifacts_and_env()
     options.process_options.terminate_timeout_ms = 2000;
     options.process_options.allow_regular_file_socket_ready_for_tests = true;
 
+    // The lifecycle publishes endpoints through the thread-safe overlay and
+    // must never write the process environment (setenv on the GUI's async
+    // record-start worker raced getenv on the GUI thread, 2026-12-09).
     const char* original_session_env = std::getenv("ORANGE_EXTERNAL_RECORDER_SESSION_ID");
     const std::string original_session_value = original_session_env ? original_session_env : "";
     const bool had_original_session = original_session_env != nullptr;
@@ -1315,6 +1321,18 @@ void test_supervised_lifecycle_writes_artifacts_and_env()
         std::getenv("ORANGE_EXTERNAL_RECORDER_SOCKET_CAM_2010096");
     const std::string original_socket_value = original_socket_env ? original_socket_env : "";
     const bool had_original_socket = original_socket_env != nullptr;
+    const auto env_unchanged = [&]() {
+        const char* session_now = std::getenv("ORANGE_EXTERNAL_RECORDER_SESSION_ID");
+        const char* socket_now = std::getenv("ORANGE_EXTERNAL_RECORDER_SOCKET_CAM_2010096");
+        const bool session_same = had_original_session
+            ? (session_now && std::string(session_now) == original_session_value)
+            : session_now == nullptr;
+        const bool socket_same = had_original_socket
+            ? (socket_now && std::string(socket_now) == original_socket_value)
+            : socket_now == nullptr;
+        return session_same && socket_same &&
+               std::getenv("ORANGE_EXTERNAL_RECORDER_SOCKET_STREAM_2010096") == nullptr;
+    };
 
     SupervisedRecorderLifecycleState state;
     std::string error;
@@ -1329,43 +1347,88 @@ void test_supervised_lifecycle_writes_artifacts_and_env()
     require(std::filesystem::exists(root / "duration_aware_storage_preflight.json"),
             "lifecycle should persist its duration-aware storage decision");
 
-    const char* session_env = std::getenv("ORANGE_EXTERNAL_RECORDER_SESSION_ID");
-    require(session_env && std::string(session_env) == "lifecycle_session",
-            "global recorder session env should be set");
-    const char* socket_env = std::getenv("ORANGE_EXTERNAL_RECORDER_SOCKET_CAM_2010096");
-    require(socket_env &&
-                std::string(socket_env) ==
-                    contract["streams"]["2010096"]["socket_path"].get<std::string>(),
-            "per-camera socket env should be set");
-    const char* stream_socket_env =
-        std::getenv("ORANGE_EXTERNAL_RECORDER_SOCKET_STREAM_2010096");
-    require(stream_socket_env &&
-                std::string(stream_socket_env) ==
-                    contract["streams"]["2010096"]["socket_path"].get<std::string>(),
-            "per-stream socket env should be set");
+    using orange::external_recorder::EndpointOverride;
+    using orange::external_recorder::LookupEndpointSetting;
+    const std::string expected_socket =
+        contract["streams"]["2010096"]["socket_path"].get<std::string>();
+    require(EndpointOverride("ORANGE_EXTERNAL_RECORDER_SESSION_ID").value_or("") ==
+                "lifecycle_session",
+            "global recorder session endpoint should be set");
+    require(LookupEndpointSetting("ORANGE_EXTERNAL_RECORDER_SOCKET_CAM_2010096") ==
+                expected_socket,
+            "per-camera socket endpoint should be set");
+    require(LookupEndpointSetting("ORANGE_EXTERNAL_RECORDER_SOCKET_STREAM_2010096") ==
+                expected_socket,
+            "per-stream socket endpoint should be set");
+    require(env_unchanged(), "lifecycle start must not write the process environment");
 
     require(StopSupervisedRecorderLifecycle(&state, &error),
             "supervised lifecycle should stop: " + error);
     require(!state.started, "lifecycle state should be stopped");
-    const char* restored_session_env = std::getenv("ORANGE_EXTERNAL_RECORDER_SESSION_ID");
-    require((had_original_session &&
-             restored_session_env &&
-             std::string(restored_session_env) == original_session_value) ||
-                (!had_original_session && restored_session_env == nullptr),
-            "global recorder session env should be restored");
-    const char* restored_socket_env =
-        std::getenv("ORANGE_EXTERNAL_RECORDER_SOCKET_CAM_2010096");
-    require((had_original_socket &&
-             restored_socket_env &&
-             std::string(restored_socket_env) == original_socket_value) ||
-                (!had_original_socket && restored_socket_env == nullptr),
-            "per-camera socket env should be restored");
+    require(!EndpointOverride("ORANGE_EXTERNAL_RECORDER_SESSION_ID").has_value(),
+            "global recorder session endpoint should be cleared");
+    require(!EndpointOverride("ORANGE_EXTERNAL_RECORDER_SOCKET_CAM_2010096").has_value(),
+            "per-camera socket endpoint should be cleared");
+    require(env_unchanged(), "lifecycle stop must not write the process environment");
     require(std::filesystem::exists(root / "external_recorder_supervisor_runtime.json"),
             "runtime artifact should exist");
     require(std::filesystem::exists(root / "external_recorder_verifier_handoff.json"),
             "handoff artifact should exist");
 
     std::filesystem::remove_all(root);
+}
+
+
+void test_endpoint_overrides_nest_and_leave_environment_alone()
+{
+    using orange::external_recorder::EndpointOverride;
+    using orange::external_recorder::LookupEndpointSetting;
+    using orange::external_recorder::ScopedEndpointOverride;
+    const std::string name = "ORANGE_TEST_ENDPOINT_OVERRIDE_NEST";
+    unsetenv(name.c_str());
+    require(LookupEndpointSetting(name).empty(), "unset name should look up empty");
+    {
+        ScopedEndpointOverride outer(name, "full_frame_session");
+        require(LookupEndpointSetting(name) == "full_frame_session", "outer value visible");
+        {
+            ScopedEndpointOverride inner(name, "crop_session");
+            require(LookupEndpointSetting(name) == "crop_session", "inner value wins");
+        }
+        require(LookupEndpointSetting(name) == "full_frame_session", "outer value restored");
+        require(std::getenv(name.c_str()) == nullptr, "overlay must not write the environment");
+    }
+    require(!EndpointOverride(name).has_value(), "overlay entry removed after scope");
+
+    // An operator-exported value is the fallback and survives the overlay.
+    setenv(name.c_str(), "operator_value", 1);
+    {
+        ScopedEndpointOverride scoped(name, "lifecycle_value");
+        require(LookupEndpointSetting(name) == "lifecycle_value", "overlay beats environment");
+    }
+    require(LookupEndpointSetting(name) == "operator_value", "environment value is the fallback");
+    unsetenv(name.c_str());
+
+    // The 2026-12-09 crash: getenv on one thread while another published the
+    // recorder endpoints. With the overlay, publishing never touches environ,
+    // so concurrent getenv/lookup stay safe; run both for a while.
+    std::atomic<bool> stop{false};
+    std::thread reader([&]() {
+        while (!stop.load()) {
+            (void)std::getenv("PATH");
+            (void)LookupEndpointSetting(name + "_0");
+        }
+    });
+    for (int round = 0; round < 2000; ++round) {
+        std::vector<std::unique_ptr<ScopedEndpointOverride>> overrides;
+        for (int i = 0; i < 40; ++i) {
+            overrides.push_back(std::make_unique<ScopedEndpointOverride>(
+                name + "_" + std::to_string(i), "value_" + std::to_string(round)));
+        }
+    }
+    stop.store(true);
+    reader.join();
+    require(std::getenv((name + "_0").c_str()) == nullptr,
+            "publishing endpoints must never create environment entries");
 }
 
 }  // namespace
@@ -1417,6 +1480,7 @@ int main(int argc, char** argv)
         {"process_poll_detects_unexpected_signal_exit", test_process_poll_detects_unexpected_signal_exit},
         {"process_poll_reads_status_sidecar", test_process_poll_reads_status_sidecar},
         {"supervised_lifecycle_writes_artifacts_and_env", test_supervised_lifecycle_writes_artifacts_and_env},
+        {"endpoint_overrides_nest_and_leave_environment_alone", test_endpoint_overrides_nest_and_leave_environment_alone},
     };
 
     bool ok = true;

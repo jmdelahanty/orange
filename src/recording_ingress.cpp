@@ -1,4 +1,5 @@
 #include "recording_ingress.h"
+#include "external_recorder_endpoint_overrides.h"
 #include "timing/clock.h"
 #include "recording_startup_audit.h"
 
@@ -625,10 +626,10 @@ private:
     {
         const std::string per_camera_env =
             "ORANGE_EXTERNAL_RECORDER_SESSION_ID_CAM_" + camera_serial_;
-        if (const char* value = std::getenv(per_camera_env.c_str()); value && *value) {
+        if (std::string value = ::orange::external_recorder::LookupEndpointSetting(per_camera_env); !value.empty()) {
             return value;
         }
-        if (const char* value = std::getenv("ORANGE_EXTERNAL_RECORDER_SESSION_ID"); value && *value) {
+        if (std::string value = ::orange::external_recorder::LookupEndpointSetting("ORANGE_EXTERNAL_RECORDER_SESSION_ID"); !value.empty()) {
             return value;
         }
         return "external_ipc_" + camera_serial_;
@@ -638,10 +639,10 @@ private:
     {
         const std::string per_camera_env =
             "ORANGE_EXTERNAL_RECORDER_SOCKET_CAM_" + camera_serial_;
-        if (const char* path = std::getenv(per_camera_env.c_str()); path && *path) {
+        if (std::string path = ::orange::external_recorder::LookupEndpointSetting(per_camera_env); !path.empty()) {
             return path;
         }
-        if (const char* path = std::getenv("ORANGE_EXTERNAL_RECORDER_SOCKET"); path && *path) {
+        if (std::string path = ::orange::external_recorder::LookupEndpointSetting("ORANGE_EXTERNAL_RECORDER_SOCKET"); !path.empty()) {
             return path;
         }
         return "/tmp/orange_external_recorder_" + camera_serial_ + ".sock";
