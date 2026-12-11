@@ -1,0 +1,426 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orange.orchard_session_start.v1",
+  "title": "Orange session start report for an orchard run record (version 1)",
+  "description": "Written by scripts/write_orange_session_report.py --phase start into the bound runner's out-dir as orange_session_start.json, once Orange is recording and Citrus has accepted start_experiment; write-once (temp file + rename). Never inside a recording folder. Read by orchard tools/run_record.py append-orange (experiment-spec), which pins a copy of this file. Contract: docs/orange_orchard_session_report_contract.md. Paths absolute, times UTC whole seconds ending in Z; written_at_utc is when the file was written, never an event time. backfilled true = written after the fact from the logs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_id",
+    "schema_version",
+    "written_at_utc",
+    "backfilled",
+    "plan",
+    "orange",
+    "run_dir",
+    "recording_id",
+    "empty_background",
+    "scene_confirmation",
+    "recording_started_at_utc",
+    "citrus_start",
+    "loaded_check",
+    "checks"
+  ],
+  "properties": {
+    "schema_id": {
+      "const": "orange.orchard_session_start"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "written_at_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "backfilled": {
+      "type": "boolean"
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plan_id",
+        "revision",
+        "plan_sha256",
+        "session_id",
+        "declaration_dir"
+      ],
+      "properties": {
+        "plan_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "plan_sha256": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "The plan's sha256 (orchard tools/run_plan.py hash) in Orange's digest form sha256:<hex> (agent-contracts digest_form_v1); orchard's record keeps the bare hex, so the reader strips the prefix."
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^S[0-9]+$"
+        },
+        "declaration_dir": {
+          "type": "string",
+          "pattern": "^/"
+        }
+      }
+    },
+    "orange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "release",
+        "commit",
+        "camera_preset",
+        "canvas",
+        "daily_registration"
+      ],
+      "properties": {
+        "release": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The /opt release tag the GUI ran (source_version.install), null for a tree build."
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "camera_preset": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "path",
+            "sha256"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string",
+              "pattern": "^/"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          }
+        },
+        "canvas": {
+          "type": "string",
+          "minLength": 1
+        },
+        "daily_registration": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "registration_json",
+            "registration_json_sha256",
+            "transaction_id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "registration.json registration_id (dailyreg_<transaction_id>): the name recordings' snapshots and Citrus use. Records carry this one."
+            },
+            "registration_json": {
+              "type": "string",
+              "pattern": "^/"
+            },
+            "registration_json_sha256": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "transaction_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "registration.json transaction_id (dailyregtxn_...), the registration folder's name; the same object as id."
+            }
+          }
+        }
+      }
+    },
+    "run_dir": {
+      "type": "string",
+      "pattern": "^/"
+    },
+    "recording_id": {
+      "type": "string",
+      "pattern": "^[0-9]{4}_[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{2}$"
+    },
+    "empty_background": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capture_id",
+        "sha256",
+        "sha256_of",
+        "started_at_utc",
+        "finished_at_utc"
+      ],
+      "properties": {
+        "capture_id": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "sha256_of": {
+          "type": "string"
+        },
+        "started_at_utc": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "finished_at_utc": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        }
+      }
+    },
+    "scene_confirmation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "confirmed_at_utc",
+        "confirmed_by",
+        "statement",
+        "operator_words",
+        "operator_preview_look"
+      ],
+      "properties": {
+        "confirmed_at_utc": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "confirmed_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "statement": {
+          "enum": [
+            "fish_loaded_scene_unchanged",
+            "fish_free_scene_unchanged"
+          ],
+          "description": "The runner's statement code. The reader writes load entries only for fish_loaded_scene_unchanged."
+        },
+        "operator_words": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What the operator told the Orange session, verbatim; null when not recorded (backfill without the words)."
+        },
+        "operator_preview_look": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "looked",
+            "before_start",
+            "words",
+            "said_to",
+            "said_at_utc"
+          ],
+          "properties": {
+            "looked": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "before_start": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "words": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "said_to": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Where the words were said when not at the scene confirmation itself (for example the experiment-spec session, for a backfill); null when said to the Orange session at the scene confirmation."
+            },
+            "said_at_utc": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+              "description": "When the words were said, when not at the scene confirmation; null otherwise. A statement made later must never read as made at the rig."
+            }
+          },
+          "description": "The operator's own look at the live preview before the go, asked at the scene confirmation, per session. The operator's check, never Orange's. null = not asked or not said."
+        }
+      }
+    },
+    "recording_started_at_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "citrus_start": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation_id",
+        "queued_at_utc"
+      ],
+      "properties": {
+        "operation_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "queued_at_utc": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        }
+      }
+    },
+    "loaded_check": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "arena_id",
+          "camera_serial",
+          "larva_detected",
+          "detection_window",
+          "operator_count_said"
+        ],
+        "properties": {
+          "arena_id": {
+            "type": "string",
+            "pattern": "^arena_[0-9]+$"
+          },
+          "camera_serial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "larva_detected": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether Orange's detector found a larva in the window. The detector keeps one box per frame: presence, not a count. null = not checked."
+          },
+          "detection_window": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "frames",
+                  "frames_with_detection",
+                  "relative_to_recording_start",
+                  "first_frame_utc",
+                  "last_frame_utc"
+                ],
+                "properties": {
+                  "frames": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "frames_with_detection": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "relative_to_recording_start": {
+                    "enum": [
+                      "before",
+                      "after"
+                    ]
+                  },
+                  "first_frame_utc": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  "last_frame_utc": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  }
+                }
+              }
+            ]
+          },
+          "operator_count_said": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The operator's own words about the count, or null."
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check",
+          "ok"
+        ],
+        "properties": {
+          "check": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "arena_id": {
+            "type": "string",
+            "pattern": "^arena_[0-9]+$"
+          },
+          "camera_serial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,479 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orange.orchard_session_result.v1",
+  "title": "Orange session result report for an orchard run record (version 1)",
+  "description": "Written by scripts/write_orange_session_report.py --phase result into the bound runner's out-dir as orange_session_result.json, after the runner exited, receipts settled, the validator finished and the H5s were hashed; also for a refused or failed start (recordings empty). Write-once; a correction is orange_session_result.r2.json with replaces. Read by orchard tools/run_record.py append-orange, which stops when attention is not empty. Contract: docs/orange_orchard_session_report_contract.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_id",
+    "schema_version",
+    "written_at_utc",
+    "backfilled",
+    "replaces",
+    "plan",
+    "start_report",
+    "outcome",
+    "outcome_reason",
+    "started_at_utc",
+    "ended_at_utc",
+    "runner",
+    "cameras",
+    "validator",
+    "recordings",
+    "hashing",
+    "checks",
+    "attention"
+  ],
+  "properties": {
+    "schema_id": {
+      "const": "orange.orchard_session_result"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "written_at_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "backfilled": {
+      "type": "boolean"
+    },
+    "replaces": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "sha256"
+          ],
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^/"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          }
+        }
+      ]
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plan_id",
+        "plan_sha256",
+        "session_id"
+      ],
+      "properties": {
+        "plan_id": {
+          "type": "string"
+        },
+        "plan_sha256": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "The plan's sha256 (orchard tools/run_plan.py hash) in Orange's digest form sha256:<hex> (agent-contracts digest_form_v1); orchard's record keeps the bare hex, so the reader strips the prefix."
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^S[0-9]+$"
+        }
+      }
+    },
+    "start_report": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "sha256"
+          ],
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^/"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          }
+        }
+      ],
+      "description": "null when no start file exists (a refused or failed start)."
+    },
+    "outcome": {
+      "enum": [
+        "completed",
+        "aborted",
+        "refused",
+        "failed"
+      ],
+      "description": "Orange states it; the reader never infers it from runner.result."
+    },
+    "outcome_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "started_at_utc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "ended_at_utc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "runner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "result",
+        "summary",
+        "receipts_settled_at_utc"
+      ],
+      "properties": {
+        "result": {
+          "type": "string"
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^/"
+        },
+        "receipts_settled_at_utc": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        }
+      }
+    },
+    "cameras": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "camera_serial",
+          "frames",
+          "frame_id_gaps",
+          "full_frame",
+          "crop"
+        ],
+        "properties": {
+          "camera_serial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "frames": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "frame_id_gaps": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "full_frame": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "received",
+              "encoded",
+              "encode_dropped"
+            ],
+            "properties": {
+              "received": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "encoded": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "encode_dropped": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "crop": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "received",
+                  "encoded",
+                  "encode_dropped"
+                ],
+                "properties": {
+                  "received": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "encoded": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "encode_dropped": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "validator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "failures",
+        "warnings",
+        "result"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "not_run"
+          ]
+        },
+        "failures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "result": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^/"
+        }
+      }
+    },
+    "recordings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "arena_id",
+          "recording_id",
+          "camera_serial",
+          "citsess_id",
+          "h5_path",
+          "h5_sha256",
+          "finalization_status",
+          "protocol_semantic_sha256",
+          "sealed_subject"
+        ],
+        "properties": {
+          "arena_id": {
+            "type": "string",
+            "pattern": "^arena_[0-9]+$"
+          },
+          "recording_id": {
+            "type": "string",
+            "pattern": "^[0-9]{4}_[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{2}$"
+          },
+          "camera_serial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "citsess_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "h5_path": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^/"
+          },
+          "h5_sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "null only while hashing.status is stopped_before_next_start."
+          },
+          "finalization_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sealed_subject": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "subject_id"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "fish"
+                  },
+                  "subject_id": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "member_ids"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "group"
+                  },
+                  "member_ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "status",
+                  "reason"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "none"
+                  },
+                  "status": {
+                    "const": "not_collected"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            ]
+          },
+          "protocol_semantic_sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "Citrus's sealed protocol semantic hash for the arena. Named for Orange's digest form (digest_form_v1); the reader writes it to the record's protocol_semantic_hash."
+          }
+        },
+        "description": "Run record field names (the reader copies them as they are), except protocol_semantic_sha256 -> protocol_semantic_hash and the Orange-only citsess_id, h5_path, sealed_subject."
+      }
+    },
+    "hashing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "stopped_before_next_start",
+            "not_applicable"
+          ]
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check",
+          "ok"
+        ],
+        "properties": {
+          "check": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "arena_id": {
+            "type": "string",
+            "pattern": "^arena_[0-9]+$"
+          },
+          "camera_serial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "attention": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Plain words: every failed check and anything experiment-spec must look at before appending."
+    }
+  }
+}

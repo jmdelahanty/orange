@@ -1,0 +1,81 @@
+{
+  "schema_id": "orange.orchard_session_start",
+  "schema_version": 1,
+  "written_at_utc": "2026-12-10T18:51:10Z",
+  "backfilled": false,
+  "plan": {
+    "plan_id": "omnifin0-chaser-black-on-white-2026-12-10",
+    "revision": 1,
+    "plan_sha256": "sha256:abababababababababababababababababababababababababababababababab",
+    "session_id": "S1",
+    "declaration_dir": "/home/jeremy/orchard_declarations/2026-12-10/S1"
+  },
+  "orange": {
+    "release": "orange-v2026.12.09",
+    "commit": "e1b4bcf700000000000000000000000000000000",
+    "camera_preset": {
+      "name": "100_cam4_ptp_fourcam_frosted_20261208",
+      "path": "/home/jeremy/orange_data/config/local/100_cam4_ptp_fourcam_frosted_20261208",
+      "sha256": "sha256:abababababababababababababababababababababababababababababababab"
+    },
+    "canvas": "frosted",
+    "daily_registration": {
+      "id": "dailyreg_dailyregtxn_example",
+      "registration_json": "/home/jeremy/citrus/targets/rigs/omnifin0/frosted/registration.json",
+      "registration_json_sha256": "sha256:abababababababababababababababababababababababababababababababab",
+      "transaction_id": "dailyregtxn_example"
+    }
+  },
+  "run_dir": "/home/jeremy/orange_data/orchestrator_runs/20261210_S1_black_on_white",
+  "recording_id": "2026_12_10_13_50_00",
+  "empty_background": {
+    "capture_id": "2026_12_10_13_48_03",
+    "sha256": "sha256:abababababababababababababababababababababababababababababababab",
+    "sha256_of": "empty_background_capture.json field sha256",
+    "started_at_utc": "2026-12-10T18:48:03Z",
+    "finished_at_utc": "2026-12-10T18:48:05Z"
+  },
+  "scene_confirmation": {
+    "confirmed_at_utc": "2026-12-10T18:50:00Z",
+    "confirmed_by": "delahantyj",
+    "statement": "fish_loaded_scene_unchanged",
+    "operator_words": "fish loaded, one per dish, scene unchanged, go",
+    "operator_preview_look": {
+      "looked": true,
+      "before_start": true,
+      "words": "I do look at the preview before each go",
+      "said_to": null,
+      "said_at_utc": null
+    }
+  },
+  "recording_started_at_utc": "2026-12-10T18:50:05Z",
+  "citrus_start": {
+    "operation_id": "orange_citrus_example",
+    "queued_at_utc": "2026-12-10T18:50:06Z"
+  },
+  "loaded_check": [
+    {
+      "arena_id": "arena_1",
+      "camera_serial": "2010093",
+      "larva_detected": true,
+      "detection_window": {
+        "frames": 500,
+        "frames_with_detection": 500,
+        "relative_to_recording_start": "after",
+        "first_frame_utc": "2026-12-10T18:50:05Z",
+        "last_frame_utc": "2026-12-10T18:50:10Z"
+      },
+      "operator_count_said": "one per dish"
+    }
+  ],
+  "checks": [
+    {
+      "check": "preset_digest_matches_plan",
+      "ok": true
+    },
+    {
+      "check": "plan_sha256_matches_declaration",
+      "ok": true
+    }
+  ]
+}

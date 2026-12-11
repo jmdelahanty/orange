@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orange.orchard_note_drafts.v1",
+  "title": "Orange note drafts for an orchard spec's notes (version 1)",
+  "description": "orange_session_notes.json in the bound runner's out-dir: zero or more drafts, appended (rewritten atomically with the earlier drafts unchanged). experiment-spec decides per draft whether it becomes a note and reports draft_id -> note number; a declined draft stays. Contract: docs/orange_orchard_session_report_contract.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_id",
+    "schema_version",
+    "drafts"
+  ],
+  "properties": {
+    "schema_id": {
+      "const": "orange.orchard_note_drafts"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "drafts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "draft_id",
+          "written_at_utc",
+          "spec_id",
+          "kind",
+          "by",
+          "summary"
+        ],
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "pattern": "^orange-.+-[0-9]+$"
+          },
+          "written_at_utc": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+          },
+          "spec_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "deviation",
+              "observation",
+              "procedure",
+              "decision"
+            ]
+          },
+          "by": {
+            "const": "orange"
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1
+          },
+          "applies_to": {
+            "type": "string",
+            "minLength": 1
+          },
+          "at": {
+            "type": "string",
+            "minLength": 1
+          },
+          "plan": {
+            "type": "string",
+            "minLength": 1
+          },
+          "session": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recording": {
+            "type": "string",
+            "minLength": 1
+          },
+          "arena": {
+            "type": "string",
+            "minLength": 1
+          },
+          "citsess": {
+            "type": "string",
+            "minLength": 1
+          },
+          "h5": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fish": {
+            "type": "string",
+            "minLength": 1
+          },
+          "corrects": {
+            "type": "string",
+            "pattern": "^N[0-9]+$"
+          }
+        },
+        "dependentRequired": {
+          "arena": [
+            "recording"
+          ]
+        },
+        "description": "Exactly the keys orchard tools/spec_notes.py add takes (flag names with - as _), plus draft_id and written_at_utc. Never statement (Jeremy's own words) and never use (only Jeremy marks data exclude)."
+      }
+    }
+  }
+}

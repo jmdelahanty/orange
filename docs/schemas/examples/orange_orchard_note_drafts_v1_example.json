@@ -1,0 +1,18 @@
+{
+  "schema_id": "orange.orchard_note_drafts",
+  "schema_version": 1,
+  "drafts": [
+    {
+      "draft_id": "orange-20261210_S3_black_on_white-1",
+      "written_at_utc": "2026-12-10T20:10:00Z",
+      "spec_id": "omnifin0-chaser-black-on-white",
+      "kind": "observation",
+      "by": "orange",
+      "summary": "Arena 2: the larva rested about 0.9 mm from the wall; Citrus counts it outside the 39.0 mm area.",
+      "source": "Orange YOLO event log, box centres",
+      "session": "S3",
+      "recording": "2026_12_10_14_32_23",
+      "arena": "arena_2"
+    }
+  ]
+}

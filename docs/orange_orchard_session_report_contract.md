@@ -1,9 +1,10 @@
 # Orange session reports for orchard run records (draft v1, r2)
 
-Status: draft, 2026-12-10. Jeremy approved building the Orange side ("you have go for those
-components ... we should make this a spec too"). experiment-spec owns the orchard side; r2 takes in
-its review of r1 (four answers, changes a-i). Nothing is built against this until Jeremy has
-answered what "a spec" means here (this contract with schemas, or also an orchard spec).
+Status: draft, 2026-12-10, r3 2026-12-11. Jeremy approved building the Orange side ("you have go
+for those components ... we should make this a spec too") and said the spec is this contract with
+schemas ("the contract with schemas, no orchard spec needed for now"). experiment-spec owns the
+orchard side; r2 took in its review of r1 (four answers, changes a-i); r3 adds the operator's
+preview look (orchard N59/N68), the schemas, and the two digest-form names below.
 
 ## Why
 
@@ -39,8 +40,10 @@ record schema has a slot for it: `result.orange_report` (path), with a sibling
 - **Hashing.** H5 hashing (nice 19, housekeeping cores 20-31) is finished, or stopped, before the
   next session's START. If stopped, the result file comes later and says so; experiment-spec closes
   from it when it arrives.
-- **Schemas** live in Orange `docs/schemas/`; orchard keeps a pinned copy whose sha256 a test checks.
-  Not agent-contracts (Palette does not read these files).
+- **Schemas** live in Orange `docs/schemas/` (`orange_orchard_session_start_v1`,
+  `orange_orchard_session_result_v1`, `orange_orchard_note_drafts_v1`, with examples in
+  `docs/schemas/examples/`); orchard keeps a pinned copy whose sha256 a test checks. Not
+  agent-contracts (Palette does not read these files).
 
 | File | Written when | Schema id |
 |---|---|---|
@@ -55,14 +58,14 @@ record schema has a slot for it: `result.orange_report` (path), with a sibling
   "schema_id": "orange.orchard_session_start", "schema_version": 1,
   "written_at_utc": "2026-12-10T18:51:10Z", "backfilled": false,
   "plan": {"plan_id": "omnifin0-chaser-black-on-white-2026-12-10", "revision": 1,
-           "plan_sha256": "6d316da1...", "session_id": "S1",
+           "plan_sha256": "sha256:6d316da1...", "session_id": "S1",
            "declaration_dir": "/home/jeremy/orchard_declarations/2026-12-10/.../S1"},
   "orange": {"release": "orange-v2026.12.09", "commit": "e1b4bcf7...",
              "camera_preset": {"name": "100_cam4_ptp_fourcam_frosted_20261208",
                                "path": "/home/jeremy/orange_data/config/local/...",
                                "sha256": "sha256:989a3554..."},
              "canvas": "frosted",
-             "daily_registration": {"id": "dailyregtxn_...",
+             "daily_registration": {"id": "dailyreg_dailyregtxn_...", "transaction_id": "dailyregtxn_...",
                                     "registration_json": "/home/jeremy/citrus/targets/rigs/.../registration.json",
                                     "registration_json_sha256": "sha256:c516bda2..."}},
   "run_dir": "/home/jeremy/orange_data/orchestrator_runs/...",
@@ -73,7 +76,10 @@ record schema has a slot for it: `result.orange_report` (path), with a sibling
                        "started_at_utc": "...", "finished_at_utc": "..."},
   "scene_confirmation": {"confirmed_at_utc": "2026-12-10T18:50:00Z", "confirmed_by": "delahantyj",
                          "statement": "fish_loaded_scene_unchanged",
-                         "operator_words": "fish loaded, one per dish, scene unchanged, go"},
+                         "operator_words": "fish loaded, one per dish, scene unchanged, go",
+                         "operator_preview_look": {"looked": true, "before_start": true,
+                                                   "words": "I looked at the preview, one larva in each dish",
+                                                   "said_to": null, "said_at_utc": null}},
   "recording_started_at_utc": "2026-12-10T18:50:05Z",
   "citrus_start": {"operation_id": "orange_citrus_...", "queued_at_utc": "..."},
   "loaded_check": [{"arena_id": "arena_1", "camera_serial": "2010093",
@@ -96,8 +102,19 @@ record schema has a slot for it: `result.orange_report` (path), with a sibling
     frames it looked at and whether they lie before or after the recording start. The detector keeps
     one box per frame, so this is presence, not a count.
   - `operator_count_said`: the operator's own words about the count ("one per dish"), or null.
-  The reader's load note then reads, for example, "the operator said one per dish; Orange's detector
-  found a larva in 500 of 500 frames after recording start".
+  - `scene_confirmation.operator_preview_look`: the operator's own look at the live preview before
+    the go, asked by the Orange session at the scene confirmation and recorded in the operator's
+    words. `looked` and `before_start` are true / false / null (null = not asked or not said); it is
+    per session, since the operator looks at all cameras at once. It is the operator's check, not
+    Orange's: the session report never says Orange looked. `said_to` and `said_at_utc` are null when
+    the words were said at the scene confirmation; otherwise they say where and when (a backfill
+    from words said later, e.g. in experiment-spec's session), so a later statement never reads as
+    made at the rig.
+  - `orange.daily_registration.id` is the registration's `registration_id`
+    (`dailyreg_<transaction_id>`), the name snapshots and Citrus use; `transaction_id` is the same
+    registration's folder name. Records carry `id`.
+  The reader's load note then reads, for example, "the operator looked at the preview before START
+  and said one per dish; Orange's detector found a larva in 500 of 500 frames after recording start".
 
 ## orange_session_result.json
 
@@ -122,7 +139,7 @@ record schema has a slot for it: `result.orange_report` (path), with a sibling
                   "camera_serial": "2010093", "citsess_id": "citsess_...",
                   "h5_path": "/mnt/Data2/orange_data/exp/unsorted/<id>/citrus/<file>.h5",
                   "h5_sha256": "sha256:...", "finalization_status": "COMPLETE",
-                  "protocol_semantic_hash": "sha256:...",
+                  "protocol_semantic_sha256": "sha256:...",
                   "sealed_subject": {"kind": "fish", "subject_id": "<fish uuid>"}}],
   "hashing": {"status": "complete"},
   "checks": [{"check": "fish_matches_plan", "arena_id": "arena_1", "ok": true},
@@ -138,8 +155,11 @@ record schema has a slot for it: `result.orange_report` (path), with a sibling
   Orange states it; the reader never infers it from `runner.result`. For `refused` or `failed`,
   `recordings` is empty and the reason is in `outcome_reason` and `attention`.
 - `recordings[]` uses the run record's field names (`arena_id`, `recording_id`, `camera_serial`,
-  `h5_sha256`, `finalization_status`, `protocol_semantic_hash`) so the reader copies them without
-  renaming. `dpf_at_start` comes from the plan, not from Orange.
+  `h5_sha256`, `finalization_status`) so the reader copies them without renaming. One exception:
+  Orange's digest-form rule (every digest under a `sha256` / `*_sha256` name, as `sha256:<hex>`)
+  names the semantic hash `protocol_semantic_sha256`; the reader writes it to the record's
+  `protocol_semantic_hash`. For the same rule `plan.plan_sha256` is `sha256:<hex>`, and the reader
+  strips the prefix for the record's bare-hex `plan_sha256`. `dpf_at_start` comes from the plan, not from Orange.
 - `sealed_subject` (change d) says what Citrus sealed for the arena:
   - an individual: `{"kind": "fish", "subject_id": "<uuid>"}` (the record's `mzb_fish_id` after the
     reader checks it against the plan);

@@ -1,0 +1,89 @@
+{
+  "schema_id": "orange.orchard_session_result",
+  "schema_version": 1,
+  "written_at_utc": "2026-12-10T19:05:00Z",
+  "backfilled": false,
+  "replaces": null,
+  "plan": {
+    "plan_id": "omnifin0-chaser-black-on-white-2026-12-10",
+    "plan_sha256": "sha256:abababababababababababababababababababababababababababababababab",
+    "session_id": "S1"
+  },
+  "start_report": {
+    "path": "/home/jeremy/orange_data/orchestrator_runs/20261210_S1_black_on_white/orange_session_start.json",
+    "sha256": "sha256:abababababababababababababababababababababababababababababababab"
+  },
+  "outcome": "completed",
+  "outcome_reason": null,
+  "started_at_utc": "2026-12-10T18:50:05Z",
+  "ended_at_utc": "2026-12-10T19:02:48Z",
+  "runner": {
+    "result": "pass",
+    "summary": "/home/jeremy/orange_data/orchestrator_runs/20261210_S1_black_on_white/summary.json",
+    "receipts_settled_at_utc": "2026-12-10T19:03:08Z"
+  },
+  "cameras": [
+    {
+      "camera_serial": "2010093",
+      "frames": 76234,
+      "frame_id_gaps": 0,
+      "full_frame": {
+        "received": 76234,
+        "encoded": 76234,
+        "encode_dropped": 0
+      },
+      "crop": {
+        "received": 76234,
+        "encoded": 76234,
+        "encode_dropped": 0
+      }
+    }
+  ],
+  "validator": {
+    "status": "pass",
+    "failures": [],
+    "warnings": [
+      "Cam2010093 saturation inside the rim"
+    ],
+    "result": "/home/jeremy/orange_data/recording_validation/2026_12_10_13_50_00.json"
+  },
+  "recordings": [
+    {
+      "arena_id": "arena_1",
+      "recording_id": "2026_12_10_13_50_00",
+      "camera_serial": "2010093",
+      "citsess_id": "citsess_example",
+      "h5_path": "/mnt/Data2/orange_data/exp/unsorted/2026_12_10_13_50_00/citrus/example.h5",
+      "h5_sha256": "sha256:abababababababababababababababababababababababababababababababab",
+      "finalization_status": "COMPLETE",
+      "sealed_subject": {
+        "kind": "fish",
+        "subject_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "protocol_semantic_sha256": "sha256:abababababababababababababababababababababababababababababababab"
+    }
+  ],
+  "hashing": {
+    "status": "complete"
+  },
+  "checks": [
+    {
+      "check": "fish_matches_plan",
+      "arena_id": "arena_1",
+      "ok": true
+    },
+    {
+      "check": "all_h5_complete",
+      "ok": true
+    },
+    {
+      "check": "no_frame_gaps",
+      "ok": true
+    },
+    {
+      "check": "no_encode_drops",
+      "ok": true
+    }
+  ],
+  "attention": []
+}
