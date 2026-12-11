@@ -336,10 +336,12 @@
           ],
           "properties": {
             "x_px": {
-              "type": "integer"
+              "type": "integer",
+              "description": "left edge of the crop (top-left corner x), source-frame pixels (the recorded full-frame image; x right, y down); not the centre"
             },
             "y_px": {
-              "type": "integer"
+              "type": "integer",
+              "description": "top edge of the crop (top-left corner y), source-frame pixels (the recorded full-frame image; x right, y down); not the centre"
             },
             "width_px": {
               "type": "integer"
@@ -350,7 +352,8 @@
             "blank_frame": {
               "type": "boolean"
             }
-          }
+          },
+          "description": "The pose crop: top-left corner (x_px, y_px) plus size, in source-frame pixels (the recorded full-frame image; x right, y down)."
         },
         "detection": {
           "type": "object",
@@ -425,10 +428,12 @@
                   ],
                   "properties": {
                     "x_px": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "keypoint x in crop pixels (add crop.x_px for source-frame pixels)"
                     },
                     "y_px": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "keypoint y in crop pixels (add crop.y_px for source-frame pixels)"
                     },
                     "confidence": {
                       "type": "number"
@@ -436,7 +441,8 @@
                     "visible": {
                       "type": "boolean"
                     }
-                  }
+                  },
+                  "description": "Keypoint position in CROP pixels (origin = the crop's top-left corner). Source-frame position = crop.x_px + x_px, crop.y_px + y_px."
                 }
               }
             }

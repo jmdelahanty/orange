@@ -523,16 +523,20 @@
                     ],
                     "properties": {
                       "x_px": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "left edge of the box (top-left corner x), source-frame pixels (the recorded full-frame image; x right, y down); not the centre"
                       },
                       "y_px": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "top edge of the box (top-left corner y), source-frame pixels (the recorded full-frame image; x right, y down); not the centre"
                       },
                       "width_px": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "box width, px"
                       },
                       "height_px": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "box height, px"
                       },
                       "label": {
                         "type": "integer"
@@ -540,7 +544,8 @@
                       "confidence": {
                         "type": "number"
                       }
-                    }
+                    },
+                    "description": "The rejected detection box: top-left corner (x_px, y_px) plus size, in source-frame pixels (the recorded full-frame image; x right, y down). Centre = x_px + width_px/2, y_px + height_px/2."
                   },
                   "centroid_px": {
                     "type": "object",
@@ -595,16 +600,20 @@
                 "minimum": 0
               },
               "x_px": {
-                "type": "number"
+                "type": "number",
+                "description": "left edge of the box (top-left corner x), source-frame pixels (the recorded full-frame image; x right, y down); not the centre"
               },
               "y_px": {
-                "type": "number"
+                "type": "number",
+                "description": "top edge of the box (top-left corner y), source-frame pixels (the recorded full-frame image; x right, y down); not the centre"
               },
               "width_px": {
-                "type": "number"
+                "type": "number",
+                "description": "box width, px"
               },
               "height_px": {
-                "type": "number"
+                "type": "number",
+                "description": "box height, px"
               },
               "label": {
                 "type": "integer"
@@ -619,7 +628,8 @@
                 },
                 "description": "present only when the engine emitted keypoints (flat x,y,conf triples); absent for detect-only engines"
               }
-            }
+            },
+            "description": "The detection box: top-left corner (x_px, y_px) plus size, in source-frame pixels (the recorded full-frame image; x right, y down). Centre = x_px + width_px/2, y_px + height_px/2."
           }
         },
         "citrus_live_ipc": {
