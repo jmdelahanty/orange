@@ -4292,6 +4292,115 @@ def test_idle_citrus_before_orange_finalize_is_waited_out() -> None:
             require(seen["idle_ends_wait"] is True, "idle after Orange's finalize ends the wait after the grace")
 
 
+
+def _bound_folder_with_receipts(root: Path, receipts: int, context_count: int) -> Path:
+    folder = root / "2026_12_15_00_00_00"
+    bindings = folder / "recording_observation_bindings"
+    (bindings / "receipts").mkdir(parents=True)
+    for index in range(receipts):
+        (bindings / "receipts" / f"obsctx_{index}.json").write_text("{}")
+    (bindings / "finalized_collection.json").write_text(json.dumps({
+        "status": "finalized", "binding_status": "bound", "context_count": context_count,
+        "finalized_at_utc": "2026-12-15T00:03:00Z"}))
+    return folder
+
+
+def test_citrus_exit_after_delivery_is_read_from_orange_receipts() -> None:
+    """2026-12-15: bound runs launch Citrus with
+    CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE=1 so it leaves through its normal
+    exit path (a SIGTERM leaves its stimulus-preview segment behind). It exits
+    in the frame its delivery is confirmed, often before the runner reads
+    "delivered"; Orange's finalized collection is then the evidence."""
+    import tempfile
+    module = load_module()
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        args = module.parse_args([
+            "--execute", "--declared-by", "delahantyj", "--intent", "stimulus_experiment",
+            "--blank-subjects", "--citrus-receipt-timeout-seconds", "20",
+            "--long-wait-poll-interval-seconds", "0.01", "--poll-interval-seconds", "0.01",
+            "--citrus-socket", str(root / "absent.sock")])
+        orange_status = {"readiness": {"recording_finalized": True}}
+
+        # Delivered: every receipt stored and the collection finalized.
+        folder = _bound_folder_with_receipts(root, 4, 4)
+        orchestrator = module.Orchestrator(args)
+        orchestrator.citrus_control_complete = True
+        orchestrator.last_citrus_status = {"experiment": {"last_operation_id": "citexp_1"},
+                                           "recording_observation_finalization": {"state": "verifying"}}
+        command = f"{shlex.quote(sys.executable)} -c {shlex.quote('import sys; sys.exit(0)')}"
+        orchestrator.start_process("citrus", command, {}, "")
+        orchestrator.processes["citrus"].wait(timeout=10)
+        status = orchestrator.settle_bound_receipts({**orange_status, "recording": {"folder": str(folder)}})
+        finalization = status["recording_observation_finalization"]
+        require(finalization["state"] == "delivered" and finalization["receipt_count"] == 4,
+                f"a clean exit with Orange's receipts reads as delivered: {finalization}")
+        require(status["experiment"]["last_operation_id"] == "citexp_1",
+                "the last real Citrus status is kept for the stop checks")
+        require(orchestrator.bound_record["receipts"]["inferred_from"]
+                == "orange_finalized_collection_after_citrus_exit", "the summary says how it was read")
+        require(orchestrator.citrus_receipts_delivered, "delivery is recorded for the exit wait")
+
+        # Not delivered: a receipt is missing; after the grace the run fails.
+        saved_grace = module.CITRUS_EXIT_EVIDENCE_GRACE_SECONDS
+        module.CITRUS_EXIT_EVIDENCE_GRACE_SECONDS = 0.0
+        try:
+            short = _bound_folder_with_receipts(root / "short", 3, 4)
+            orchestrator = module.Orchestrator(args)
+            orchestrator.citrus_control_complete = True
+            orchestrator.start_process("citrus", command, {}, "")
+            orchestrator.processes["citrus"].wait(timeout=10)
+            message = ""
+            try:
+                orchestrator.settle_bound_receipts({**orange_status, "recording": {"folder": str(short)}})
+            except module.OrchestratorError as exc:
+                message = str(exc)
+            require("before its receipts were delivered" in message,
+                    f"an exit without every receipt fails the run: {message!r}")
+            require(not getattr(orchestrator, "citrus_receipts_delivered", False),
+                    "no delivery is recorded")
+        finally:
+            module.CITRUS_EXIT_EVIDENCE_GRACE_SECONDS = saved_grace
+
+
+def test_bound_run_lets_citrus_exit_by_itself() -> None:
+    """After delivery the runner waits for a self-exiting Citrus instead of
+    signalling it; without the env (or before delivery) cleanup is unchanged."""
+    module = load_module()
+    exits = f"{shlex.quote(sys.executable)} -c {shlex.quote('import time; time.sleep(0.3)')}"
+    sleeps = f"{shlex.quote(sys.executable)} -c {shlex.quote('import time; time.sleep(60)')}"
+    base = ["--execute", "--citrus-command", "citrus", "--citrus-exit-timeout-seconds", "10"]
+    require(module.citrus_exits_after_complete(module.parse_args(
+        base + ["--citrus-env", "CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE=1"])), "1 means exit")
+    require(not module.citrus_exits_after_complete(module.parse_args(
+        base + ["--citrus-env", "CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE=0"])), "0 means stay")
+    require(not module.citrus_exits_after_complete(module.parse_args(
+        ["--execute", "--citrus-env", "CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE=1"])),
+        "not launched here (attach): nothing to wait for")
+
+    args = module.parse_args(base + ["--citrus-env", "CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE=1"])
+    orchestrator = module.Orchestrator(args)
+    orchestrator.start_process("citrus", exits, {}, "")
+    orchestrator.citrus_receipts_delivered = True
+    orchestrator.wait_for_citrus_self_exit()
+    orchestrator.cleanup_started_processes()
+    record = orchestrator.bound_record["citrus_exit"]
+    require(record["by_itself"] and record["returncode"] == 0, f"Citrus left by itself: {record}")
+    require("cleanup_action" not in orchestrator.started_processes[0], "cleanup sent no signal")
+
+    for extra, delivered in ((["--citrus-env", "CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE=1"], False),
+                             (["--citrus-env", "CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE=0"], True)):
+        orchestrator = module.Orchestrator(module.parse_args(base + extra))
+        orchestrator.start_process("citrus", sleeps, {}, "")
+        orchestrator.citrus_receipts_delivered = delivered
+        started = time.monotonic()
+        orchestrator.wait_for_citrus_self_exit()
+        orchestrator.cleanup_started_processes(terminate_timeout_seconds=2.0)
+        require(time.monotonic() - started < 5.0, "no exit wait")
+        require("citrus_exit" not in orchestrator.bound_record, "no exit wait recorded")
+        require(orchestrator.started_processes[0].get("cleanup_action") == "terminate_process_group",
+                "cleanup signals Citrus as before")
+
 def test_capture_retries_while_image_levels_measure() -> None:
     module = load_module()
     require(module.image_levels_busy("the image-levels check is measuring Cam2010093; retry in a few seconds"),
@@ -5391,6 +5500,8 @@ def main() -> int:
         test_attach_accepts_a_completed_previous_session,
         test_attach_waits_for_the_day_ready_marker,
         test_idle_citrus_before_orange_finalize_is_waited_out,
+        test_citrus_exit_after_delivery_is_read_from_orange_receipts,
+        test_bound_run_lets_citrus_exit_by_itself,
         test_capture_retries_while_image_levels_measure,
     ]
     for test in tests:

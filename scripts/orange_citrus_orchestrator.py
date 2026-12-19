@@ -2878,6 +2878,47 @@ def citrus_finalization_settled(status: dict[str, Any]) -> bool:
     return state == CITRUS_FINALIZATION_DELIVERED or state in CITRUS_FINALIZATION_FAILED
 
 
+def citrus_exits_after_complete(args: argparse.Namespace) -> bool:
+    """A Citrus this run launches with CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE on
+    leaves by itself once its receipts are delivered (and its completion is
+    sent), through its normal exit path."""
+    if not args.citrus_command:
+        return False
+    value = parse_env_items(args.citrus_env).get("CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE", "")
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+# After Citrus exits, how long Orange may take to show its finalized binding
+# collection before the exit counts as "receipts not delivered".
+CITRUS_EXIT_EVIDENCE_GRACE_SECONDS = 30.0
+
+
+def orange_bound_finalized_collection(recording_folder: str) -> dict[str, Any] | None:
+    """Orange's evidence that it stored every Citrus receipt of a bound
+    recording: recording_observation_bindings/finalized_collection.json says
+    finalized and bound, and receipts/ holds one receipt per context. None
+    when any of that is missing."""
+    bindings = Path(recording_folder) / "recording_observation_bindings"
+    try:
+        collection = json.loads((bindings / "finalized_collection.json").read_text())
+    except (OSError, ValueError):
+        return None
+    receipts_dir = bindings / "receipts"
+    receipts = sorted(p.name for p in receipts_dir.glob("*.json")) if receipts_dir.is_dir() else []
+    if not (
+        isinstance(collection, dict)
+        and collection.get("status") == "finalized"
+        and collection.get("binding_status") == "bound"
+        and receipts
+        and collection.get("context_count") == len(receipts)
+    ):
+        return None
+    return {
+        "finalized_at_utc": collection.get("finalized_at_utc"),
+        "receipt_count": len(receipts),
+    }
+
+
 def citrus_finalization_never_started(status: dict[str, Any]) -> bool:
     """Idle with no attempts: Citrus built no receipts (an H5 sealed FAILED,
     "Receipt build failed closed"), so none will come."""
@@ -3274,11 +3315,22 @@ class Orchestrator:
                         accepted_clean_process_exit=True,
                     )
                     return inferred_status
+            if label == "citrus" and description == "receipts_delivered":
+                inferred_status = self.infer_citrus_delivered_after_clean_exit(last_status)
+                if inferred_status is not None:
+                    step.finish(
+                        ok=True,
+                        status=inferred_status,
+                        accepted_clean_process_exit=True,
+                    )
+                    return inferred_status
             self.raise_if_started_process_exited(f"waiting for {label} {description}")
             status_received = False
             try:
                 _, status = self.status(label, schema_id, socket_path)
                 last_status = status
+                if label == "citrus":
+                    self.last_citrus_status = status
                 last_error = ""  # an earlier connection error is stale once a status arrives
                 if predicate(status):
                     step.finish(ok=True, status=status)
@@ -3470,6 +3522,63 @@ class Orchestrator:
                 f"pid={pid} returncode={returncode} log_path={log_path}"
             )
 
+    def infer_citrus_delivered_after_clean_exit(
+        self,
+        last_status: dict[str, Any],
+    ) -> dict[str, Any] | None:
+        """While waiting for "receipts_delivered": a Citrus launched with
+        CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE exits in the frame its delivery
+        is confirmed, so its socket can be gone before any status says
+        "delivered". Orange stores the receipts before it confirms them, so
+        Orange's finalized binding collection is the evidence. Returns None
+        while Citrus runs (or Orange's evidence may still be coming); raises
+        when Citrus exited and the evidence did not appear."""
+        self.refresh_started_processes()
+        process = self.processes.get("citrus")
+        if process is None or process.poll() is None:
+            return None
+        folder = getattr(self, "settle_recording_folder", "") or ""
+        evidence = orange_bound_finalized_collection(folder) if folder else None
+        if evidence is None:
+            exited_seen_at = self.__dict__.setdefault("_citrus_exit_seen_at", time.monotonic())
+            if time.monotonic() - exited_seen_at < CITRUS_EXIT_EVIDENCE_GRACE_SECONDS:
+                return None
+            raise OrchestratorError(
+                f"Citrus exited (returncode {process.returncode}) before its receipts were "
+                "delivered: no finalized binding collection with every receipt in "
+                f"{folder or '<unknown recording folder>'}"
+            )
+        status = copy.deepcopy(last_status or getattr(self, "last_citrus_status", None) or {})
+        finalization = dict(status.get("recording_observation_finalization") or {})
+        finalization.update({
+            "state": CITRUS_FINALIZATION_DELIVERED,
+            "inferred_from": "orange_finalized_collection_after_citrus_exit",
+            "citrus_returncode": process.returncode,
+            **evidence,
+        })
+        status["recording_observation_finalization"] = finalization
+        return status
+
+    def wait_for_citrus_self_exit(self) -> None:
+        """Bound run, receipts delivered, Citrus launched with
+        CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE: let Citrus leave through its
+        normal exit path (its destructors remove the stimulus-preview segment)
+        before the cleanup signals whatever is still running."""
+        if not getattr(self, "citrus_receipts_delivered", False):
+            return
+        if not citrus_exits_after_complete(self.args) or self.processes.get("citrus") is None:
+            return
+        started = time.monotonic()
+        returncode = self.wait_for_process_exit(
+            "citrus", self.args.citrus_exit_timeout_seconds, required=False
+        )
+        self.bound_record["citrus_exit"] = {
+            "by_itself": returncode is not None,
+            "returncode": returncode,
+            "waited_s": round(time.monotonic() - started, 3),
+            "limit_s": self.args.citrus_exit_timeout_seconds,
+        }
+
     def infer_orange_finalized_after_clean_exit(
         self,
         *,
@@ -3659,6 +3768,8 @@ class Orchestrator:
         self.orange_exit_expected = True
         final_citrus_status: dict[str, Any] = {}
         folder = orange_recording_folder(final_orange_status)
+        # Where a Citrus that exits by itself has left its receipts.
+        self.settle_recording_folder = folder
         limit = self.args.citrus_receipt_timeout_seconds or (
             citrus_receipt_wait_limit_seconds(folder) if folder else 900.0
         )
@@ -3699,6 +3810,8 @@ class Orchestrator:
             "receipt_build_error": citrus_receipt_build_error(final_citrus_status) or None,
             "orange_completion_sent": json_path(final_citrus_status,
                                                 ["experiment", "orange_completion_sent"], None),
+            "inferred_from": json_path(final_citrus_status,
+                                       ["recording_observation_finalization", "inferred_from"], None),
         }
         if folder:
             self.bound_record["citrus_h5_session_status"] = citrus_h5_session_statuses(folder)
@@ -3711,6 +3824,7 @@ class Orchestrator:
             else:
                 reason = f"recording_observation_finalization.state={state!r}"
             raise OrchestratorError("Citrus receipts not delivered: " + reason)
+        self.citrus_receipts_delivered = True
         # Orange's GUI exits by itself once the receipts are stored.
         orange_process = self.processes.get("orange")
         if orange_process is not None:
@@ -4275,6 +4389,7 @@ class Orchestrator:
             final_orange_status,
             final_citrus_status,
         )
+        self.wait_for_citrus_self_exit()
         self.cleanup_started_processes()
         self.cleanup_launched_socket_files()
 
@@ -5200,8 +5315,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="Headless: time after Citrus's terminal state for orange_client to finalize, "
                              "receive Citrus's receipts and exit.")
     parser.add_argument("--citrus-exit-timeout-seconds", type=positive_float, default=180.0,
-                        help="Headless: time for a launched Citrus to exit on its own after orange_client exits "
-                             "(CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE) before it is terminated.")
+                        help="Time for a launched Citrus with CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE to exit "
+                             "on its own before it is terminated: headless, after orange_client exits; GUI "
+                             "bound runs, after its receipts are delivered.")
     parser.add_argument("--camera-config-json", type=Path, default=None,
                         help="The launcher's camera preset record (scripts/camera_config_dir_digest.py "
                              "--write: name, path, hash_rule, files, sha256, expected_sha256), copied "
@@ -5516,6 +5632,8 @@ def main(argv: list[str] | None = None) -> int:
                 except Exception as settle_exc:  # the run already failed; record why
                     error = f"{error}; receipts: {settle_exc}"
             failure_stop_response = orchestrator.best_effort_stop_after_failure()
+            # Receipts delivered: Citrus may still leave by itself first.
+            orchestrator.wait_for_citrus_self_exit()
             cleanup_labels = {"citrus"}
             if (
                 not orchestrator.orange_recording_started

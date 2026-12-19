@@ -235,7 +235,10 @@ ARGS=(
   --citrus-env "CITRUS_GUI_AUTORUN_PROTOCOL_PATH=$PROTOCOL"
   --citrus-env CITRUS_GUI_AUTORUN_SELECT_ALL=1
   --citrus-env CITRUS_GUI_AUTORUN_START=wait_for_control
-  --citrus-env CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE=0
+  # Citrus leaves through its normal exit path once its receipts are delivered
+  # (a SIGTERM skips its destructors and leaves its stimulus-preview segment);
+  # the orchestrator waits --citrus-exit-timeout-seconds before it signals.
+  --citrus-env CITRUS_GUI_AUTORUN_EXIT_AFTER_COMPLETE=1
   --orange-log "$OUT_DIR/orange.log" --citrus-log "$OUT_DIR/citrus.log"
   --summary-json "$OUT_DIR/summary.json"
 )
