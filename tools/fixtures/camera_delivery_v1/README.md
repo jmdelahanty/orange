@@ -177,6 +177,11 @@ These digests are real:
 
 Every other digest, size and count is illustrative.
 
+Only region 4's stream manifests exist as fixture files. Regions 1-3 name manifest digests with
+no file behind them, so rule 5's cross-file check runs end to end on region 4 only. The fixture
+set Orange proposes to agent-contracts will be bytes from a real fish-free run, with every
+child's manifest included, the producing commit and SHA256SUMS (Palette, 2026-12-20).
+
 The stream manifest fixtures do not list the recorder logs. This draft puts them in the parent's
 `other_files` under the stream's directory, so they stay in the camera's scope.
 
