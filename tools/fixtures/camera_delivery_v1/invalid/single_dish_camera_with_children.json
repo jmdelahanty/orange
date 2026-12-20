@@ -1,0 +1,301 @@
+{
+  "schema_id": "orange.camera_delivery",
+  "schema_version": 1,
+  "written_at_utc": "2026-12-20T16:31:09.902Z",
+  "session_id": "2026_12_20_16_00_58",
+  "camera_serial": "2010094",
+  "start_snapshot_sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "supersedes_sha256": null,
+  "arena_layout": "single_dish",
+  "arena_group": null,
+  "scope": {
+    "file_name_prefix": "Cam2010094_",
+    "directories": []
+  },
+  "frame_window": {
+    "master_frames_in_window": 180000,
+    "first_recording_frame_id": 1,
+    "last_recording_frame_id": 180000
+  },
+  "empty_background": {
+    "capture_id": "bg_2026_12_20_15_42_10",
+    "descriptor_sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  },
+  "camera_files": {
+    "yolo_event_log": {
+      "relative_path": "Cam2010094_yolo_events.jsonl",
+      "exists": true,
+      "size_bytes": 801233411,
+      "sha256": "sha256:f6a027ae844ed7c105733e4a79b557f379ff339ac89e5723e6dbfe04d89ee89c",
+      "content_schema": {
+        "schema_id": "orange.yolo_event",
+        "schema_version": 5
+      }
+    },
+    "pose_event_log": {
+      "relative_path": "Cam2010094_pose_events.jsonl",
+      "exists": true,
+      "size_bytes": 701233411,
+      "sha256": "sha256:3a7d3ca153dd794125522779ccd67079349d604d981526ce7e3aa02a7d9685a5",
+      "content_schema": {
+        "schema_id": "orange.pose_event",
+        "schema_version": 3
+      }
+    },
+    "arena_group_fit": null,
+    "context_image": null,
+    "empty_background_image": {
+      "relative_path": "empty_background/Cam2010094_median.png",
+      "exists": true,
+      "size_bytes": 9100001,
+      "sha256": "sha256:11a256d4e886f24bee334a2828815f9cc33e856b17d1e66616df088f4c3f4d80",
+      "content_schema": null
+    },
+    "master_frame_journal": {
+      "relative_path": "Cam2010094_master_frames_v2.csv",
+      "exists": true,
+      "size_bytes": 21480113,
+      "sha256": "sha256:63a0d36576fc43c2187948a0d0796078bbb5f9ab784c537565f0f77f5586c631",
+      "content_schema": {
+        "schema_id": "orange.recording.master_frame_journal",
+        "schema_version": 2
+      }
+    },
+    "crop_ledger": {
+      "relative_path": "Cam2010094_crop_meta.csv",
+      "exists": true,
+      "size_bytes": 30111842,
+      "sha256": "sha256:5666b0114e7542fe705dbbb2da4b7ca8f67d24b40869a38a46541ab8fb52915c",
+      "content_schema": null
+    }
+  },
+  "other_files": [
+    {
+      "role": "perf",
+      "clip_index": null,
+      "relative_path": "Cam2010094_yolo_perf.csv",
+      "exists": true,
+      "size_bytes": 18220431,
+      "sha256": "sha256:6d4cd940752c485b6f1b5e273e6bbfdd63ce64037919e98dc4b86dc25330dad0"
+    },
+    {
+      "role": "perf",
+      "clip_index": null,
+      "relative_path": "Cam2010094_pipeline_perf.csv",
+      "exists": true,
+      "size_bytes": 402211,
+      "sha256": "sha256:dffaeb7be91f8c605374cc13d70377045100dba84d656c7962dc41a3c75b428b"
+    },
+    {
+      "role": "full_frame_output",
+      "clip_index": 0,
+      "relative_path": "clip_000000/Cam2010094_full.mp4",
+      "exists": true,
+      "size_bytes": 1000,
+      "sha256": "sha256:ce873d0d8b1b1b845230c0835bc3e4d9f2a066ad4e60c1a49ea2b90a3a3de192"
+    },
+    {
+      "role": "full_frame_output",
+      "clip_index": 0,
+      "relative_path": "clip_000000/Cam2010094_full_meta.csv",
+      "exists": true,
+      "size_bytes": 1000,
+      "sha256": "sha256:31884eaf2959df84c321322437c87f189f820f499c69099079269a013cad9f1f"
+    },
+    {
+      "role": "full_frame_output",
+      "clip_index": 0,
+      "relative_path": "clip_000000/Cam2010094_full_keyframe.json",
+      "exists": true,
+      "size_bytes": 1000,
+      "sha256": "sha256:c5bc24e44fb7fb2a164b5bf933ed4c414277a639abc1ae081a0456d9aef7e218"
+    },
+    {
+      "role": "full_frame_output",
+      "clip_index": 0,
+      "relative_path": "clip_000000/Cam2010094_full.mp4.finalization.json",
+      "exists": true,
+      "size_bytes": 1000,
+      "sha256": "sha256:e3707e6661629a7ce69cbdb37cbc8628666b9549c9887d3c17b62f6cb127946b"
+    },
+    {
+      "role": "crop_output",
+      "clip_index": 0,
+      "relative_path": "clip_000000/Cam2010094_crop.mp4",
+      "exists": true,
+      "size_bytes": 1000,
+      "sha256": "sha256:8305154532e8b5a12886dfa6fad7fb35084007cae4dd36e8075925133697f7b2"
+    },
+    {
+      "role": "crop_output",
+      "clip_index": 0,
+      "relative_path": "clip_000000/Cam2010094_crop_meta.csv",
+      "exists": true,
+      "size_bytes": 1000,
+      "sha256": "sha256:83ee177e133ed052118bf089b51de3256c61ead7d2814a7e27d914b50ad19903"
+    },
+    {
+      "role": "crop_output",
+      "clip_index": 0,
+      "relative_path": "clip_000000/Cam2010094_crop_keyframe.json",
+      "exists": true,
+      "size_bytes": 1000,
+      "sha256": "sha256:7919acca31af8d87aff203fde1c4c6c6a016eee16bff2bcd99d514ec1c3f0680"
+    },
+    {
+      "role": "crop_output",
+      "clip_index": 0,
+      "relative_path": "clip_000000/Cam2010094_crop.mp4.finalization.json",
+      "exists": true,
+      "size_bytes": 1000,
+      "sha256": "sha256:647b9bfb7b25d81da99d67118b8453062b6c0a83cbf1dac3f816689d6591e82d"
+    },
+    {
+      "role": "full_frame_output",
+      "clip_index": 1,
+      "relative_path": "clip_000001/Cam2010094_full.mp4",
+      "exists": true,
+      "size_bytes": 1001,
+      "sha256": "sha256:8619db86c6a5f0133d39aaeb188e5a53c956ab97205cdf9543b375a68b4b2b8f"
+    },
+    {
+      "role": "full_frame_output",
+      "clip_index": 1,
+      "relative_path": "clip_000001/Cam2010094_full_meta.csv",
+      "exists": true,
+      "size_bytes": 1001,
+      "sha256": "sha256:0fa76015ef056582944d4b88f3da701ba9facb8eb40e355583e9fda3ec86203f"
+    },
+    {
+      "role": "full_frame_output",
+      "clip_index": 1,
+      "relative_path": "clip_000001/Cam2010094_full_keyframe.json",
+      "exists": true,
+      "size_bytes": 1001,
+      "sha256": "sha256:9be1e50e96a535180aa8bdde6f1dbe433b2ebc4d548afaf7628380da7a732fc7"
+    },
+    {
+      "role": "full_frame_output",
+      "clip_index": 1,
+      "relative_path": "clip_000001/Cam2010094_full.mp4.finalization.json",
+      "exists": true,
+      "size_bytes": 1001,
+      "sha256": "sha256:6f79366afc74b0603fb9c5f0256e84125064d5368d8e70397bdf84d7e284db7a"
+    },
+    {
+      "role": "crop_output",
+      "clip_index": 1,
+      "relative_path": "clip_000001/Cam2010094_crop.mp4",
+      "exists": true,
+      "size_bytes": 1001,
+      "sha256": "sha256:4c84b0f2f5c10ec7b305c72e153282c1fe0ef4624ac45dff846fd71e5715b103"
+    },
+    {
+      "role": "crop_output",
+      "clip_index": 1,
+      "relative_path": "clip_000001/Cam2010094_crop_meta.csv",
+      "exists": true,
+      "size_bytes": 1001,
+      "sha256": "sha256:4d5a16169e2f49677f67d0de0d8676b97c024808c51ac0d9bc86efcd9a1bd1fe"
+    },
+    {
+      "role": "crop_output",
+      "clip_index": 1,
+      "relative_path": "clip_000001/Cam2010094_crop_keyframe.json",
+      "exists": true,
+      "size_bytes": 1001,
+      "sha256": "sha256:a7828c3f1386428fb0e7b167aa488151a8b78c3adac01f9f6a2e8312bde4ebdb"
+    },
+    {
+      "role": "crop_output",
+      "clip_index": 1,
+      "relative_path": "clip_000001/Cam2010094_crop.mp4.finalization.json",
+      "exists": true,
+      "size_bytes": 1001,
+      "sha256": "sha256:b5c66bba46cb6a6ecf9e48caceb703632fab001aef953563af03ac6a67fc7f7f"
+    }
+  ],
+  "regions": null,
+  "children": [
+    {
+      "arena_group_id": "group_1",
+      "region_id": 1,
+      "stream_kind": "arena_region",
+      "stream_id": "Cam2010093_arena_r1",
+      "manifest_relative_path": "arena_streams/Cam2010093_group_1_r1/Cam2010093_arena_r1_stream_manifest.json",
+      "manifest_sha256": "sha256:bf518cf03186fff973a51bfde0aa22aa8ff288ed021d4dfa06a4be8962cba96b",
+      "declared_outcome": "finalized",
+      "failure": null
+    },
+    {
+      "arena_group_id": "group_1",
+      "region_id": 1,
+      "stream_kind": "subject_crop",
+      "stream_id": "Cam2010093_subject_r1",
+      "manifest_relative_path": "arena_streams/Cam2010093_group_1_r1/Cam2010093_subject_r1_stream_manifest.json",
+      "manifest_sha256": "sha256:2962d171a3f20a59da93125f3f59cee646c285640628357a84be336bdae0eb09",
+      "declared_outcome": "finalized",
+      "failure": null
+    },
+    {
+      "arena_group_id": "group_1",
+      "region_id": 2,
+      "stream_kind": "arena_region",
+      "stream_id": "Cam2010093_arena_r2",
+      "manifest_relative_path": "arena_streams/Cam2010093_group_1_r2/Cam2010093_arena_r2_stream_manifest.json",
+      "manifest_sha256": "sha256:55f457712ebd471c93b00467b5debe023cbb16a0d05b08c88dffe4f268b2e42e",
+      "declared_outcome": "finalized",
+      "failure": null
+    },
+    {
+      "arena_group_id": "group_1",
+      "region_id": 2,
+      "stream_kind": "subject_crop",
+      "stream_id": "Cam2010093_subject_r2",
+      "manifest_relative_path": "arena_streams/Cam2010093_group_1_r2/Cam2010093_subject_r2_stream_manifest.json",
+      "manifest_sha256": "sha256:4bdaa83da53115ba9095ed0fb5efd62fb03a9bb7dc19ee724df21ffd809adafb",
+      "declared_outcome": "finalized",
+      "failure": null
+    },
+    {
+      "arena_group_id": "group_1",
+      "region_id": 3,
+      "stream_kind": "arena_region",
+      "stream_id": "Cam2010093_arena_r3",
+      "manifest_relative_path": "arena_streams/Cam2010093_group_1_r3/Cam2010093_arena_r3_stream_manifest.json",
+      "manifest_sha256": "sha256:66f0eb15ce7beffef3eedce01d7a4a709ea95c3e77a2a1b086eb1ba510ac1d0a",
+      "declared_outcome": "finalized",
+      "failure": null
+    },
+    {
+      "arena_group_id": "group_1",
+      "region_id": 3,
+      "stream_kind": "subject_crop",
+      "stream_id": "Cam2010093_subject_r3",
+      "manifest_relative_path": "arena_streams/Cam2010093_group_1_r3/Cam2010093_subject_r3_stream_manifest.json",
+      "manifest_sha256": "sha256:98d5adb0c25440f655d8291d1ba6ca796f15071d3a7c566a6b2299fb5c67452e",
+      "declared_outcome": "finalized",
+      "failure": null
+    },
+    {
+      "arena_group_id": "group_1",
+      "region_id": 4,
+      "stream_kind": "arena_region",
+      "stream_id": "Cam2010093_arena_r4",
+      "manifest_relative_path": "arena_streams/Cam2010093_group_1_r4/Cam2010093_arena_r4_stream_manifest.json",
+      "manifest_sha256": "sha256:105b4c2ce89b92dc57c856378e9f66601ef22fb78aa53eef9db2203d0ca570bd",
+      "declared_outcome": "finalized",
+      "failure": null
+    },
+    {
+      "arena_group_id": "group_1",
+      "region_id": 4,
+      "stream_kind": "subject_crop",
+      "stream_id": "Cam2010093_subject_r4",
+      "manifest_relative_path": "arena_streams/Cam2010093_group_1_r4/Cam2010093_subject_r4_stream_manifest.json",
+      "manifest_sha256": "sha256:37908d2e053c102ec6a8d6267b58bca8469b059093b8e7610d4d0dc89337d38e",
+      "declared_outcome": "finalized",
+      "failure": null
+    }
+  ]
+}

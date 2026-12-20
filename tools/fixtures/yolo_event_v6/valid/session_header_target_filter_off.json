@@ -42,7 +42,7 @@
   },
   "arena_group": {
     "arena_group_id": "group_1",
-    "group_fit_path": "/home/jeremy/orange_data/calibrations/active/arena_group/Cam2010093.json",
+    "group_fit_relative_path": "Cam2010093/arena_group.json",
     "group_fit_sha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
     "registration_id": "daily_2026_12_20T150000Z_2010093",
     "region_count": 4,

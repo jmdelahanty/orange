@@ -1,0 +1,365 @@
+{
+  "schema_id": "orange.calibration.dish_rim_gate_evaluation",
+  "schema_version": 2,
+  "gate_id": "orange_dish_rim_auto_accept_v2",
+  "gate_version": 2,
+  "outcome": "refused",
+  "failures": [
+    "part_not_pinned",
+    "anchor_fit_missing",
+    "well_refused"
+  ],
+  "wells_refused": 4,
+  "camera_serial": "2010093",
+  "evaluated_at_utc": "2026-12-20T15:00:12Z",
+  "orange_build": {
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "commit_short": "aaaaaaaa",
+    "dirty_tracked": false
+  },
+  "requester": {
+    "transport": "local_control_socket",
+    "peer": {
+      "uid": 1000,
+      "gid": 1000,
+      "pid": 4242,
+      "user": "jeremy"
+    },
+    "request_id": "r1",
+    "operation_id": "op1",
+    "command_source": "orange_local_control_client",
+    "received_at_utc": "2026-12-20T15:00:12Z"
+  },
+  "declared_by": "delahantyj",
+  "layout": "arena_group",
+  "limits": {
+    "radius_tolerance_fraction": 0.02,
+    "radius_tolerance_floor_mm": 0.8,
+    "max_center_shift_mm": 2.53,
+    "max_radius_change_mm": 0.66,
+    "edge_min_fraction": 0.4,
+    "edge_point_count": 720,
+    "edge_min_step_dn": 12.0,
+    "edge_search_px": 6.0,
+    "required_hough_pass_index": 1,
+    "water_refractive_index": 1.333,
+    "dimension_rule": "sample_then_part_v1",
+    "radius_band_rule": "max_fraction_or_floor_mm_v1",
+    "observation_rule": "every_well_must_pass"
+  },
+  "inputs": {
+    "rig_config": {
+      "status": "pinned",
+      "rig_id": "omnifin0",
+      "rig_geometry_revision": 19,
+      "path": "/etc/pancakebatter/rigs/omnifin0.yml",
+      "sha256": "sha256:deeb98c9088d1a4c69821b79f9d1b49b01f7ff6ac76d207e0b1985e886e4ef7b"
+    },
+    "rig_parts": {
+      "status": "pinned",
+      "sidecar_path": "/etc/pancakebatter/parts/omnifin0/parts.source",
+      "sidecar_sha256": "sha256:2133d78b8cf628a9138058f2fc5cc5601c0d3a6d0c39474c5839b7fcd43b6300",
+      "hardware_library_commit": "ee4287dc3de14fd1ecfdf5db9f3159d16190d0cd"
+    },
+    "part_selection": {
+      "source": "run_plan_declaration",
+      "part_id": "tank.fish_imaging.four_well_40mm",
+      "sample_id": null
+    },
+    "part": {
+      "status": "not_in_rig_parts",
+      "part_id": "tank.fish_imaging.four_well_40mm",
+      "path": null,
+      "sha256": null,
+      "part_status": null
+    },
+    "sample": null,
+    "fish_plane_scale": {
+      "path": "/home/jeremy/orange_data/calibrations/registration_inputs/shadow_20261216/fish_plane_scale_shadow_1119_rim_a2a3img_20261216.json",
+      "sha256": "sha256:29d44206b42bc4ae08d112c19f5b0a2a3191c62becd8a8b9271ecc8b9e631f71",
+      "s_floor_px_per_mm": 53.35943011236183,
+      "k_px": 40071.78705425561,
+      "p_floor_mm": 8.13,
+      "e_mm": 1.5
+    }
+  },
+  "image": {
+    "width_px": 4512,
+    "height_px": 4512
+  },
+  "wells": [
+    {
+      "well_id": "W1",
+      "outcome": "refused",
+      "failures": [
+        "inner_diameter_missing",
+        "wall_height_missing"
+      ],
+      "dimensions": {
+        "inner_diameter": {
+          "value_mm": null,
+          "status": "missing",
+          "from": "none",
+          "source": null
+        },
+        "wall_height": {
+          "value_mm": null,
+          "status": "missing",
+          "from": "none",
+          "source": null
+        }
+      },
+      "fit": {
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "checks": {
+        "radius_in_physical_range": {
+          "passed": false,
+          "radius_px": 1069.8,
+          "radius_mm": null,
+          "z_low_mm": null,
+          "z_high_mm": null,
+          "px_per_mm_low": null,
+          "px_per_mm_high": null,
+          "expected_low_px": null,
+          "expected_high_px": null,
+          "band_half_width_mm": null,
+          "band_basis": "not_computed",
+          "accept_low_px": null,
+          "accept_high_px": null,
+          "accept_low_mm": null,
+          "accept_high_mm": null
+        },
+        "change_from_anchor": {
+          "passed": false,
+          "px_per_mm": null,
+          "max_center_shift_px": null,
+          "max_radius_change_px": null,
+          "anchor_circle": null,
+          "center_shift_px": null,
+          "center_shift_mm": null,
+          "radius_change_px": null,
+          "radius_change_mm": null
+        },
+        "edge_support": {
+          "passed": true,
+          "fraction": 0.91
+        },
+        "first_hough_pass": {
+          "passed": true,
+          "hough_pass_index": 1
+        }
+      }
+    },
+    {
+      "well_id": "W2",
+      "outcome": "refused",
+      "failures": [
+        "inner_diameter_missing",
+        "wall_height_missing"
+      ],
+      "dimensions": {
+        "inner_diameter": {
+          "value_mm": null,
+          "status": "missing",
+          "from": "none",
+          "source": null
+        },
+        "wall_height": {
+          "value_mm": null,
+          "status": "missing",
+          "from": "none",
+          "source": null
+        }
+      },
+      "fit": {
+        "center_px": {
+          "x": 3384.1,
+          "y": 1128.6
+        },
+        "radius_px": 1069.8
+      },
+      "checks": {
+        "radius_in_physical_range": {
+          "passed": false,
+          "radius_px": 1069.8,
+          "radius_mm": null,
+          "z_low_mm": null,
+          "z_high_mm": null,
+          "px_per_mm_low": null,
+          "px_per_mm_high": null,
+          "expected_low_px": null,
+          "expected_high_px": null,
+          "band_half_width_mm": null,
+          "band_basis": "not_computed",
+          "accept_low_px": null,
+          "accept_high_px": null,
+          "accept_low_mm": null,
+          "accept_high_mm": null
+        },
+        "change_from_anchor": {
+          "passed": false,
+          "px_per_mm": null,
+          "max_center_shift_px": null,
+          "max_radius_change_px": null,
+          "anchor_circle": null,
+          "center_shift_px": null,
+          "center_shift_mm": null,
+          "radius_change_px": null,
+          "radius_change_mm": null
+        },
+        "edge_support": {
+          "passed": true,
+          "fraction": 0.93
+        },
+        "first_hough_pass": {
+          "passed": true,
+          "hough_pass_index": 1
+        }
+      }
+    },
+    {
+      "well_id": "W3",
+      "outcome": "refused",
+      "failures": [
+        "inner_diameter_missing",
+        "wall_height_missing"
+      ],
+      "dimensions": {
+        "inner_diameter": {
+          "value_mm": null,
+          "status": "missing",
+          "from": "none",
+          "source": null
+        },
+        "wall_height": {
+          "value_mm": null,
+          "status": "missing",
+          "from": "none",
+          "source": null
+        }
+      },
+      "fit": {
+        "center_px": {
+          "x": 1127.6,
+          "y": 3383.8
+        },
+        "radius_px": 1069.8
+      },
+      "checks": {
+        "radius_in_physical_range": {
+          "passed": false,
+          "radius_px": 1069.8,
+          "radius_mm": null,
+          "z_low_mm": null,
+          "z_high_mm": null,
+          "px_per_mm_low": null,
+          "px_per_mm_high": null,
+          "expected_low_px": null,
+          "expected_high_px": null,
+          "band_half_width_mm": null,
+          "band_basis": "not_computed",
+          "accept_low_px": null,
+          "accept_high_px": null,
+          "accept_low_mm": null,
+          "accept_high_mm": null
+        },
+        "change_from_anchor": {
+          "passed": false,
+          "px_per_mm": null,
+          "max_center_shift_px": null,
+          "max_radius_change_px": null,
+          "anchor_circle": null,
+          "center_shift_px": null,
+          "center_shift_mm": null,
+          "radius_change_px": null,
+          "radius_change_mm": null
+        },
+        "edge_support": {
+          "passed": true,
+          "fraction": 0.9
+        },
+        "first_hough_pass": {
+          "passed": true,
+          "hough_pass_index": 1
+        }
+      }
+    },
+    {
+      "well_id": "W4",
+      "outcome": "refused",
+      "failures": [
+        "inner_diameter_missing",
+        "wall_height_missing"
+      ],
+      "dimensions": {
+        "inner_diameter": {
+          "value_mm": null,
+          "status": "missing",
+          "from": "none",
+          "source": null
+        },
+        "wall_height": {
+          "value_mm": null,
+          "status": "missing",
+          "from": "none",
+          "source": null
+        }
+      },
+      "fit": {
+        "center_px": {
+          "x": 3383.9,
+          "y": 3384.3
+        },
+        "radius_px": 1069.8
+      },
+      "checks": {
+        "radius_in_physical_range": {
+          "passed": false,
+          "radius_px": 1069.8,
+          "radius_mm": null,
+          "z_low_mm": null,
+          "z_high_mm": null,
+          "px_per_mm_low": null,
+          "px_per_mm_high": null,
+          "expected_low_px": null,
+          "expected_high_px": null,
+          "band_half_width_mm": null,
+          "band_basis": "not_computed",
+          "accept_low_px": null,
+          "accept_high_px": null,
+          "accept_low_mm": null,
+          "accept_high_mm": null
+        },
+        "change_from_anchor": {
+          "passed": false,
+          "px_per_mm": null,
+          "max_center_shift_px": null,
+          "max_radius_change_px": null,
+          "anchor_circle": null,
+          "center_shift_px": null,
+          "center_shift_mm": null,
+          "radius_change_px": null,
+          "radius_change_mm": null
+        },
+        "edge_support": {
+          "passed": true,
+          "fraction": 0.92
+        },
+        "first_hough_pass": {
+          "passed": true,
+          "hough_pass_index": 1
+        }
+      }
+    }
+  ],
+  "anchor": null,
+  "drift": {
+    "rule": "compare_to_last_operator_reviewed_fit",
+    "chain_depth": null
+  }
+}

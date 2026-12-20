@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "orange.recording.geometry_contract.v4",
   "title": "Orange Recording Geometry Contract (version 4 DRAFT)",
-  "description": "DRAFT 2026-12-20 (arena groups, design doc Phase 1); not written by Orange yet and not agreed with Palette or Citrus. Version 3 (itself a DRAFT: version 2 plus rim observation v4 acceptance and the declared freshness block) plus arena groups. A camera may carry arena_layout arena_group with arena_group: the group fit (orange.arena_group v1) by arena_group_id, absolute path and sha256 of the file's raw bytes, the box-to-region rule (orange.arena_assignment v1), and every region's well_id, arena_id, fitted circle, dead_zone_inset_px and stream_rect COPIED from the file (Palette reads this contract and is not handed the file; the digest binds the copy). Such a camera's physical-registration snapshot entry comes from a rim observation version 5 (registeredWellGroup: one acceptance, wells[]) and it has no camera-level arena_id. A camera without arena_layout (or single_dish) keeps exactly the version 3 shape. Each region's background is the camera's one full-frame median. Palette's identity per arena stream is (acquisition session, camera_serial, arena_group_id, region_id); Palette mints the id, Orange does not. Restated in the subset Orange's schema generator accepts (version 2/3 did not pass it): the registeredDishMask live-pipeline oneOf is the equivalent pair of if/else rules; if blocks no longer list required keys (the keys they test are required anyway); sha256 patterns end in (?![\\s\\S]); radii are minimum 1 instead of exclusiveMinimum 0; the acceptance branches are local $defs, and a quality_gate evaluation is constrained by its identifying fields only. Rules JSON Schema cannot express, checked by the writer and readers: every region's values equal arena_group.json's region of that region_id (file sha256 = arena_group.sha256), and its key is the decimal region_id; arena_group.registration_id, part and the wells equal the version 5 entry's (registration_id, wells[].well_id = the regions' well_ids); region_id values run 1..N; arena_id and well_id are unique across the camera's regions, and arena_id is unique across the recording's cameras and regions; stream_rect width/height are even and inside the frame; dead_zone_inset_px < radius_px; a mode off/audit entry also carries active_in_orange_neural_input_mask (version 3's rule; the generator cannot test key presence in an if); a version 4/5 entry carries the observation's acceptance verbatim and a version 3 entry none; the per-camera entries under cameras.<serial>.physical_registration and physical_registration_geometry.cameras.<serial> are the same (version 4 checks both). Version 3 text: DRAFT 2026-11-15. Version 2 plus: a camera's physical-registration snapshot entry (registeredDishMask) may come from a rim observation version 4 (orange.calibration.dish_top_rim_observation.v4), and then carries that observation's acceptance (basis operator_review or quality_gate, with the gate's full evaluation); version 3 observations are admitted unchanged. The selection's one-day freshness evaluation (written since Orange b98d3ad0 as an additional property of version 2) is declared: physical_registration_geometry.cameras.<serial>.freshness. The per-camera copy under cameras.<serial>.physical_registration is checked the same way. Nothing else changes. Version 2 text: Immutable recording-start snapshot of selected experiment geometry and optional commissioned projection authority.",
+  "description": "DRAFT 2026-12-20 (arena groups, design doc Phase 1); not written by Orange yet and not agreed with Palette or Citrus. Version 3 (itself a DRAFT: version 2 plus rim observation v4 acceptance and the declared freshness block) plus arena groups. A camera may carry arena_layout arena_group with arena_group: the group fit (orange.arena_group v1) by arena_group_id, absolute path and sha256 of the file's raw bytes, the box-to-region rule (orange.arena_assignment v1), and every region's well_id, arena_id, fitted circle, dead_zone_inset_px and stream_rect COPIED from the file (Palette reads this contract and is not handed the file; the digest binds the copy). Such a camera's physical-registration snapshot entry comes from a rim observation version 5 (registeredWellGroup: one acceptance, wells[]) and it has no camera-level arena_id. A camera without arena_layout (or single_dish) keeps exactly the version 3 shape. Each region's background is the camera's one full-frame median. Palette's identity per arena stream is (acquisition session, camera_serial, arena_group_id, region_id); Palette mints the id, Orange does not. Daily registration of a group camera (Citrus, 2026-12-20, main 2425df7: group parts go through Citrus's daily registration set, targets keyed by (arena_id, camera_id)): cameras.<serial>.daily_registration_geometry is version 3, one entry per region (region_id, well_id, arena_id, the group transform at the well's nominal centre, the fitted radius, the version 5 rim observation by relative path and sha256) plus the version 5 snapshot; a single-dish camera keeps version 2. The top-level daily_registration_geometry.cameras resolver record is not redrafted for groups. Restated in the subset Orange's schema generator accepts (version 2/3 did not pass it): the registeredDishMask live-pipeline oneOf is the equivalent pair of if/else rules; if blocks no longer list required keys (the keys they test are required anyway); sha256 patterns end in (?![\\s\\S]); radii are minimum 1 instead of exclusiveMinimum 0; the acceptance branches are local $defs, and a quality_gate evaluation is constrained by its identifying fields only. Rules JSON Schema cannot express, checked by the writer and readers: every region's values equal arena_group.json's region of that region_id (file sha256 = arena_group.sha256), and its key is the decimal region_id; arena_group.registration_id, part and the wells equal the version 5 entry's (registration_id, wells[].well_id = the regions' well_ids); region_id values run 1..N; arena_id and well_id are unique across the camera's regions, and arena_id is unique across the recording's cameras and regions; stream_rect width/height are even and inside the frame; dead_zone_inset_px < radius_px; a mode off/audit entry also carries active_in_orange_neural_input_mask (version 3's rule; the generator cannot test key presence in an if); a version 4/5 entry carries the observation's acceptance verbatim and a version 3 entry none; the per-camera entries under cameras.<serial>.physical_registration and physical_registration_geometry.cameras.<serial> are the same (version 4 checks both). Version 3 text: DRAFT 2026-11-15. Version 2 plus: a camera's physical-registration snapshot entry (registeredDishMask) may come from a rim observation version 4 (orange.calibration.dish_top_rim_observation.v4), and then carries that observation's acceptance (basis operator_review or quality_gate, with the gate's full evaluation); version 3 observations are admitted unchanged. The selection's one-day freshness evaluation (written since Orange b98d3ad0 as an additional property of version 2) is declared: physical_registration_geometry.cameras.<serial>.freshness. The per-camera copy under cameras.<serial>.physical_registration is checked the same way. Nothing else changes. Version 2 text: Immutable recording-start snapshot of selected experiment geometry and optional commissioned projection authority.",
   "type": "object",
   "required": [
     "schema_id",
@@ -457,40 +457,8 @@
             "type": "object"
           },
           "daily_registration_geometry": {
-            "type": "object",
-            "properties": {
-              "schema_id": {
-                "const": "orange.recording.daily_registration_camera_geometry"
-              },
-              "schema_version": {
-                "const": 2
-              },
-              "status": {
-                "const": "resolved"
-              },
-              "mode": {
-                "const": "selected_daily_registration"
-              },
-              "registration_id": {
-                "type": "string"
-              },
-              "registration": {
-                "type": "object"
-              },
-              "recording_snapshot_entry": {
-                "$ref": "#/$defs/registeredDishMask"
-              }
-            },
-            "required": [
-              "schema_id",
-              "schema_version",
-              "status",
-              "mode",
-              "registration_id",
-              "registration",
-              "recording_snapshot_entry"
-            ],
-            "additionalProperties": true
+            "$ref": "#/$defs/dailyRegistrationCameraEntry",
+            "description": "Version 2 (one entry per camera) for a single-dish camera, version 3 (one entry per region) for an arena_group camera; the camera's allOf ties the version to arena_layout."
           },
           "physical_registration": {
             "type": "object",
@@ -578,7 +546,7 @@
               "single_dish",
               "arena_group"
             ],
-            "description": "Absent means single_dish (the version 3 camera shape). arena_group requires arena_group and a version 5 physical-registration entry, and forbids the camera-level arena_id."
+            "description": "Absent means single_dish (the version 3 camera shape). arena_group requires arena_group, a version 5 physical-registration entry and, when daily_registration_geometry is present, its version 3 (per-region) entry; it forbids the camera-level arena_id."
           },
           "arena_group": {
             "$ref": "#/$defs/arenaGroupReference"
@@ -651,6 +619,37 @@
                 "required": [
                   "arena_id"
                 ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "arena_layout": {
+                  "const": "single_dish"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "daily_registration_geometry": {
+                  "properties": {
+                    "schema_version": {
+                      "const": 2
+                    }
+                  }
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "daily_registration_geometry": {
+                  "properties": {
+                    "schema_version": {
+                      "const": 3
+                    }
+                  }
+                }
               }
             }
           }
@@ -1551,7 +1550,7 @@
       "additionalProperties": false,
       "required": [
         "arena_group_id",
-        "path",
+        "relative_path",
         "sha256",
         "registration_id",
         "part",
@@ -1567,12 +1566,12 @@
           "maxLength": 64,
           "pattern": "^[a-z0-9_]+(?![\\s\\S])"
         },
-        "path": {
+        "relative_path": {
+          "description": "The sealed copy of arena_group.json, relative to the recording root ('/' separated, no leading '/', no '..'); never an absolute host path (Citrus, 2026-12-20).",
           "type": "string",
           "minLength": 1,
-          "maxLength": 4096,
-          "pattern": "^/.+(?![\\s\\S])",
-          "description": "Absolute path Orange read arena_group.json from at record start (the path handed to Citrus)."
+          "maxLength": 512,
+          "pattern": "^(?![\\s\\S]*\\.\\.)[A-Za-z0-9_-][A-Za-z0-9_./-]*(?![\\s\\S])"
         },
         "sha256": {
           "type": "string",
@@ -1663,6 +1662,233 @@
             "$ref": "#/$defs/arenaRegion"
           },
           "description": "Keyed by the decimal region_id."
+        }
+      }
+    },
+    "dailyRegistrationCameraEntry": {
+      "description": "cameras.<serial>.daily_registration_geometry: version 2 (single dish) or version 3 (arena group); schema_version tells them apart.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/dailyRegistrationDishEntry"
+        },
+        {
+          "$ref": "#/$defs/dailyRegistrationGroupEntry"
+        }
+      ]
+    },
+    "dailyRegistrationDishEntry": {
+      "description": "Version 2: a single-dish camera's daily registration (Citrus daily registration set, one target per camera), unchanged from contract version 3. registration is Citrus's registration.json by absolute source_path and sha256; recording_snapshot_entry is the version 3/4 rim observation's snapshot.",
+      "type": "object",
+      "properties": {
+        "schema_id": {
+          "const": "orange.recording.daily_registration_camera_geometry"
+        },
+        "schema_version": {
+          "const": 2
+        },
+        "status": {
+          "const": "resolved"
+        },
+        "mode": {
+          "const": "selected_daily_registration"
+        },
+        "registration_id": {
+          "type": "string"
+        },
+        "registration": {
+          "type": "object"
+        },
+        "recording_snapshot_entry": {
+          "$ref": "#/$defs/registeredDishMask"
+        }
+      },
+      "required": [
+        "schema_id",
+        "schema_version",
+        "status",
+        "mode",
+        "registration_id",
+        "registration",
+        "recording_snapshot_entry"
+      ],
+      "additionalProperties": true
+    },
+    "dailyRegistrationGroupEntry": {
+      "description": "Version 3: an arena_group camera's daily registration. Citrus (2026-12-20, main 2425df7): group parts go through Citrus's daily registration set, whose targets and observations are keyed by (arena_id, camera_id), so the four wells under one camera are four Citrus targets; each region entry is what Orange handed Citrus for that target. recording_snapshot_entry is the snapshot of the one version 5 rim observation that every region's rim_observation names. Sealed paths are relative to the recording session folder (Citrus, 2026-12-20), never absolute. Rules JSON Schema cannot express, checked by the writer and readers: the regions' keys are their decimal region_id, and region_ids, well_ids and arena_ids are exactly those of cameras.<serial>.arena_group.regions, region by region; observed_rim_radius_camera_px equals that region's radius_px; rim_center_camera_px is the arena_group.json similarity transform (at arena_group.relative_path, sha256 = arena_group.sha256) applied to part.wells[well_id] (center_x_mm, center_y_mm), so its distance from the region's fitted centre is that region's residual_px; every region's rim_observation is the same file, its artifact_id equals recording_snapshot_entry.artifact_id, and its wells[] holds the region's well_id; recording_snapshot_entry.registration_id equals arena_group.registration_id and its wells[].well_id are the regions' well_ids. registration_id is the Citrus daily registration set's id (as in version 2), not the rim observation's registration_id.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_id",
+        "schema_version",
+        "status",
+        "mode",
+        "registration_id",
+        "registration",
+        "recording_snapshot_entry",
+        "regions"
+      ],
+      "properties": {
+        "schema_id": {
+          "const": "orange.recording.daily_registration_camera_geometry"
+        },
+        "schema_version": {
+          "const": 3
+        },
+        "status": {
+          "const": "resolved",
+          "description": "Every region of the camera resolved (one Citrus target each)."
+        },
+        "mode": {
+          "const": "selected_daily_registration"
+        },
+        "registration_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_.-]+(?![\\s\\S])"
+        },
+        "registration": {
+          "description": "Citrus's registration.json (the accepted daily registration set) as copied into the recording.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "relative_path",
+            "sha256"
+          ],
+          "properties": {
+            "relative_path": {
+              "description": "The sealed copy, relative to the recording session folder ('/' separated, no leading '/', no '..').",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(?![\\s\\S]*\\.\\.)[A-Za-z0-9_-][A-Za-z0-9_./-]*(?![\\s\\S])"
+            },
+            "sha256": {
+              "type": "string",
+              "minLength": 71,
+              "maxLength": 71,
+              "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])",
+              "description": "sha256 of registration.json's raw bytes."
+            }
+          }
+        },
+        "recording_snapshot_entry": {
+          "$ref": "#/$defs/registeredWellGroup"
+        },
+        "regions": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 16,
+          "propertyNames": {
+            "pattern": "^([1-9]|1[0-6])(?![\\s\\S])"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/dailyRegistrationRegion"
+          },
+          "description": "Keyed by the decimal region_id; one entry per region of cameras.<serial>.arena_group.regions."
+        }
+      }
+    },
+    "dailyRegistrationRegion": {
+      "description": "One region's daily registration observation, as handed to Citrus for target (arena_id, camera_serial). Field names follow Citrus's observation (rim_center_camera_px, observed_rim_radius_camera_px, rim_observation).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "region_id",
+        "well_id",
+        "arena_id",
+        "rim_center_camera_px",
+        "rim_center_rule",
+        "observed_rim_radius_camera_px",
+        "rim_observation"
+      ],
+      "properties": {
+        "region_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "well_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z0-9_]+(?![\\s\\S])"
+        },
+        "arena_id": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 16,
+          "pattern": "^arena_[1-9][0-9]*(?![\\s\\S])",
+          "description": "The Citrus canvas arena name: Citrus's target key with the camera serial."
+        },
+        "rim_center_camera_px": {
+          "description": "The observation centre in camera native pixels: the arena-group similarity transform evaluated at the well's nominal centre (not the well's own fitted circle centre).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "rim_center_rule": {
+          "const": "orange_arena_group_transform_at_nominal_well_center_v1",
+          "description": "rim_center_camera_px = arena_group.json transform (rotate rotation_deg, scale scale_px_per_mm, translate translation_x/y_px) of part.wells[well_id] (center_x_mm, center_y_mm)."
+        },
+        "observed_rim_radius_camera_px": {
+          "type": "number",
+          "minimum": 1,
+          "description": "The well's fitted radius (the arena_group region's radius_px, which equals the version 5 well's accepted radius)."
+        },
+        "rim_observation": {
+          "description": "The version 5 rim observation the group fit came from (one per camera; the region's well is wells[well_id]).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "artifact_id",
+            "artifact_schema_id",
+            "artifact_schema_version",
+            "relative_path",
+            "sha256"
+          ],
+          "properties": {
+            "artifact_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_.:-]+(?![\\s\\S])"
+            },
+            "artifact_schema_id": {
+              "const": "orange.calibration.dish_top_rim_observation"
+            },
+            "artifact_schema_version": {
+              "type": "integer",
+              "const": 5
+            },
+            "relative_path": {
+              "description": "The sealed copy of observation.json, relative to the recording session folder ('/' separated, no leading '/', no '..'); never an absolute host path (Citrus, 2026-12-20).",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(?![\\s\\S]*\\.\\.)[A-Za-z0-9_-][A-Za-z0-9_./-]*(?![\\s\\S])"
+            },
+            "sha256": {
+              "type": "string",
+              "minLength": 71,
+              "maxLength": 71,
+              "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])",
+              "description": "sha256 of observation.json's raw bytes."
+            }
+          }
         }
       }
     }

@@ -1,0 +1,406 @@
+{
+  "schema_id": "orange.recording_subject_confirmation",
+  "schema_version": 3,
+  "confirmed_by": "local_control",
+  "confirmed_at_utc": "2026-12-20T14:00:01Z",
+  "cameras": {
+    "2010093": {
+      "arena_group": {
+        "arena_group_id": "group_1",
+        "sha256": "04c0db7be78486c08454b31c7216b68969aa40d6c476cc7675662f600dc659ae"
+      },
+      "regions": {
+        "1": {
+          "region_id": 1,
+          "arena_id": "arena_1",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "2": {
+          "region_id": 2,
+          "arena_id": "arena_2",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "3": {
+          "region_id": 3,
+          "arena_id": "arena_3",
+          "dish_id": null,
+          "subject_count": null,
+          "blank": true
+        },
+        "4": {
+          "region_id": 4,
+          "arena_id": "arena_4",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        }
+      }
+    },
+    "2010094": {
+      "arena_group": {
+        "arena_group_id": "group_1",
+        "sha256": "sha256:c625d78bdcf8599275a9db7a283644616816ef546b8283f119620f3f74e0502c"
+      },
+      "regions": {
+        "1": {
+          "region_id": 1,
+          "arena_id": "arena_5",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "2": {
+          "region_id": 2,
+          "arena_id": "arena_6",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "3": {
+          "region_id": 3,
+          "arena_id": "arena_7",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "4": {
+          "region_id": 4,
+          "arena_id": "arena_8",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        }
+      }
+    },
+    "2010095": {
+      "arena_group": {
+        "arena_group_id": "group_1",
+        "sha256": "sha256:372049f14c73e6a31139b7bb894a1ef27bcca6092290c5de4bdadf3e2032f55c"
+      },
+      "regions": {
+        "1": {
+          "region_id": 1,
+          "arena_id": "arena_9",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "2": {
+          "region_id": 2,
+          "arena_id": "arena_10",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "3": {
+          "region_id": 3,
+          "arena_id": "arena_11",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "4": {
+          "region_id": 4,
+          "arena_id": "arena_12",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        }
+      }
+    },
+    "2010096": {
+      "arena_group": {
+        "arena_group_id": "group_1",
+        "sha256": "sha256:9bf5f5e17f1d0db9c4e190a994d4ab3f36fc71bdff15c750472a7105e1a585b8"
+      },
+      "regions": {
+        "1": {
+          "region_id": 1,
+          "arena_id": "arena_13",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "2": {
+          "region_id": 2,
+          "arena_id": "arena_14",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "3": {
+          "region_id": 3,
+          "arena_id": "arena_15",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "4": {
+          "region_id": 4,
+          "arena_id": "arena_16",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        }
+      }
+    }
+  },
+  "config": {
+    "schema_version": 3,
+    "cameras": {
+      "2010093": {
+        "regions": [
+          {
+            "region_id": 1,
+            "arena_id": "arena_1",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 2,
+            "arena_id": "arena_2",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 3,
+            "arena_id": "arena_3",
+            "blank": true
+          },
+          {
+            "region_id": 4,
+            "arena_id": "arena_4",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          }
+        ]
+      },
+      "2010094": {
+        "regions": [
+          {
+            "region_id": 1,
+            "arena_id": "arena_5",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 2,
+            "arena_id": "arena_6",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 3,
+            "arena_id": "arena_7",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 4,
+            "arena_id": "arena_8",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          }
+        ]
+      },
+      "2010095": {
+        "regions": [
+          {
+            "region_id": 1,
+            "arena_id": "arena_9",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 2,
+            "arena_id": "arena_10",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 3,
+            "arena_id": "arena_11",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 4,
+            "arena_id": "arena_12",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          }
+        ]
+      },
+      "2010096": {
+        "regions": [
+          {
+            "region_id": 1,
+            "arena_id": "arena_13",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 2,
+            "arena_id": "arena_14",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 3,
+            "arena_id": "arena_15",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 4,
+            "arena_id": "arena_16",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          }
+        ]
+      }
+    }
+  },
+  "declaration": {
+    "schema_id": "orange.recording_start_declaration",
+    "schema_version": 3,
+    "declared_by": "delahantyj",
+    "recording_intent": "stimulus_experiment",
+    "subject_references": {
+      "schema_version": 3,
+      "cameras": {
+        "2010093": {
+          "regions": [
+            {
+              "region_id": 1,
+              "arena_id": "arena_1",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 2,
+              "arena_id": "arena_2",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 3,
+              "arena_id": "arena_3",
+              "blank": true
+            },
+            {
+              "region_id": 4,
+              "arena_id": "arena_4",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            }
+          ]
+        },
+        "2010094": {
+          "regions": [
+            {
+              "region_id": 1,
+              "arena_id": "arena_5",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 2,
+              "arena_id": "arena_6",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 3,
+              "arena_id": "arena_7",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 4,
+              "arena_id": "arena_8",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            }
+          ]
+        },
+        "2010095": {
+          "regions": [
+            {
+              "region_id": 1,
+              "arena_id": "arena_9",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 2,
+              "arena_id": "arena_10",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 3,
+              "arena_id": "arena_11",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 4,
+              "arena_id": "arena_12",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            }
+          ]
+        },
+        "2010096": {
+          "regions": [
+            {
+              "region_id": 1,
+              "arena_id": "arena_13",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 2,
+              "arena_id": "arena_14",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 3,
+              "arena_id": "arena_15",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 4,
+              "arena_id": "arena_16",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            }
+          ]
+        }
+      }
+    },
+    "source": {
+      "kind": "operator"
+    }
+  },
+  "requester": {
+    "transport": "local_control_socket",
+    "peer": {
+      "uid": 1000,
+      "gid": 1000,
+      "pid": 4242,
+      "user": "jeremy"
+    },
+    "request_id": "req-1",
+    "operation_id": "op-1",
+    "command_source": "orange_local_control_client",
+    "received_at_utc": "2026-12-20T14:00:00Z"
+  }
+}

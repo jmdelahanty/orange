@@ -35,7 +35,16 @@ SETS = [
     ("recording_start_declaration_v3", "orange_recording_start_declaration_v3.schema.json", 8, 20),
     ("yolo_event_v6", "orange_yolo_event_v6.schema.json", 10, 20),
     ("stream_manifest_v1", "orange_stream_manifest_v1.schema.json", 4, 20),
+    ("pose_event_v4", "orange_pose_event_v4.schema.json", 5, 20),
+    ("crop_ledger_v2", "orange_crop_ledger_v2.schema.json", 8, 19),
+    ("camera_delivery_v1", "orange_camera_delivery_v1.schema.json", 4, 20),
+    ("recording_subject_confirmation_v3", "orange_recording_subject_confirmation_v3.schema.json", 8, 20),
+    ("recording_subject_reference_v4", "orange_recording_subject_reference_v4.schema.json", 7, 19),
+    ("dish_rim_gate_evaluation_v2", "orange_calibration_dish_rim_gate_evaluation_v2.schema.json", 7, 20),
 ]
+# Fixtures that are a block keyed by camera serial, each value one document (the schema describes
+# one camera's entry): valid when every value validates, invalid when at least one fails.
+BLOCK_SETS = {"recording_subject_reference_v4"}
 
 
 def registry():
@@ -65,7 +74,9 @@ def main() -> int:
             for path in paths:
                 if folder == "arena_assignment_v1" and not path.name.startswith("record_"):
                     continue
-                errors = list(validator.iter_errors(json.loads(path.read_text())))
+                doc = json.loads(path.read_text())
+                docs = list(doc.values()) if folder in BLOCK_SETS else [doc]
+                errors = [e for d in docs for e in validator.iter_errors(d)]
                 ok = (not errors) if should_pass else bool(errors)
                 detail = "" if ok else (f": {errors[0].message}" if errors else ": validated but must fail")
                 print(f"[{'PASS' if ok else 'FAIL'}] {folder}/{kind}/{path.name}{detail}")

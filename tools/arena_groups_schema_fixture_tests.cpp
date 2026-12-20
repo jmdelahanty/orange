@@ -1,6 +1,8 @@
 // Arena-group DRAFT fixtures against the generated strict readers: arena_group_v1,
 // arena_assignment_v1 (record_* files), dish_top_rim_observation_v5, recording_geometry_contract_v4,
-// recording_start_declaration_v3, yolo_event_v6 and stream_manifest_v1 under tools/fixtures.
+// recording_start_declaration_v3, yolo_event_v6, stream_manifest_v1, pose_event_v4, crop_ledger_v2,
+// camera_delivery_v1, recording_subject_confirmation_v3, recording_subject_reference_v4 and
+// dish_rim_gate_evaluation_v2 under tools/fixtures.
 // Everything under valid/ must parse and round-trip (parse -> to_json gives back the same JSON
 // value); everything under invalid/ must be refused.
 // tools/arena_groups_schema_fixture_tests.py runs the same files through jsonschema.
@@ -8,6 +10,12 @@
 //   arena_groups_schema_fixture_tests <tools/fixtures dir>
 #include "orange_outputs/orange_arena_assignment_v1.h"
 #include "orange_outputs/orange_arena_group_v1.h"
+#include "orange_outputs/orange_calibration_dish_rim_gate_evaluation_v2.h"
+#include "orange_outputs/orange_camera_delivery_v1.h"
+#include "orange_outputs/orange_crop_ledger_v2.h"
+#include "orange_outputs/orange_pose_event_v4.h"
+#include "orange_outputs/orange_recording_subject_confirmation_v3.h"
+#include "orange_outputs/orange_recording_subject_reference_v4.h"
 #include "orange_outputs/orange_calibration_dish_top_rim_observation_v5.h"
 #include "orange_outputs/orange_recording_geometry_contract_v4.h"
 #include "orange_outputs/orange_recording_start_declaration_v3.h"
@@ -28,13 +36,19 @@ namespace geometry = orange::outputs::gen::recording_geometry_contract_v4;
 namespace declaration = orange::outputs::gen::recording_start_declaration_v3;
 namespace yolo = orange::outputs::gen::yolo_event_v6;
 namespace manifest = orange::outputs::gen::stream_manifest_v1;
+namespace pose = orange::outputs::gen::pose_event_v4;
+namespace ledger = orange::outputs::gen::crop_ledger_v2;
+namespace delivery = orange::outputs::gen::camera_delivery_v1;
+namespace confirmation = orange::outputs::gen::recording_subject_confirmation_v3;
+namespace reference = orange::outputs::gen::recording_subject_reference_v4;
+namespace gate = orange::outputs::gen::dish_rim_gate_evaluation_v2;
 namespace fs = std::filesystem;
 
-#define ORANGE_FIXTURE_SET(ns, type, folder, prefix, min_valid, min_invalid)                               \
+#define ORANGE_FIXTURE_SET(ns, type, folder, prefix, min_valid, min_invalid, ...)                          \
     run_set<ns::type>(                                                                                    \
         root / folder, prefix, min_valid, min_invalid,                                                    \
         [](const nlohmann::json& j, ns::type* v, std::string* e) { return ns::parse(j, v, e); },         \
-        [](const ns::type& v) { return ns::to_json(v); })
+        [](const ns::type& v) { return ns::to_json(v); }, ##__VA_ARGS__)
 
 namespace {
 int failures = 0;
@@ -57,9 +71,11 @@ std::vector<fs::path> json_files(const fs::path& dir)
     return paths;
 }
 
+// block: the file is an object keyed by camera serial whose every value is one document; valid when
+// every value parses and round-trips, invalid when at least one value is refused.
 template <typename T, typename Parse, typename Write>
 void run_set(const fs::path& dir, const std::string& prefix, std::size_t min_valid, std::size_t min_invalid,
-             Parse parse, Write write)
+             Parse parse, Write write, bool block = false)
 {
     for (const bool valid : {true, false}) {
         const fs::path sub = dir / (valid ? "valid" : "invalid");
@@ -69,13 +85,27 @@ void run_set(const fs::path& dir, const std::string& prefix, std::size_t min_val
             ++count;
             std::ifstream in(path);
             const nlohmann::json doc = nlohmann::json::parse(in);
-            T value;
+            std::vector<nlohmann::json> docs;
+            if (block) {
+                for (const auto& item : doc.items()) docs.push_back(item.value());
+            } else {
+                docs.push_back(doc);
+            }
+            bool parsed = true;
+            bool round_trips = true;
             std::string error;
-            const bool parsed = parse(doc, &value, &error);
+            for (const nlohmann::json& one : docs) {
+                T value;
+                if (!parse(one, &value, &error)) {
+                    parsed = false;
+                    break;
+                }
+                round_trips = round_trips && write(value) == one;
+            }
             const std::string name = sub.filename().string() + "/" + path.filename().string();
             if (valid) {
                 check(parsed, name + (parsed ? "" : ": " + error));
-                if (parsed) check(write(value) == doc, name + " round-trips");
+                if (parsed) check(round_trips, name + " round-trips");
             } else {
                 check(!parsed, name + (parsed ? ": parsed but must be refused" : " refused: " + error));
             }
@@ -106,6 +136,12 @@ int main(int argc, char** argv)
     ORANGE_FIXTURE_SET(declaration, OrangeRecordingStartDeclarationV3, "recording_start_declaration_v3", "", 8, 20);
     ORANGE_FIXTURE_SET(yolo, OrangeYoloEventV6, "yolo_event_v6", "", 10, 20);
     ORANGE_FIXTURE_SET(manifest, OrangeStreamManifestV1, "stream_manifest_v1", "", 4, 20);
+    ORANGE_FIXTURE_SET(pose, OrangePoseEventV4, "pose_event_v4", "", 5, 20);
+    ORANGE_FIXTURE_SET(ledger, OrangeCropLedgerV2, "crop_ledger_v2", "", 8, 19);
+    ORANGE_FIXTURE_SET(delivery, OrangeCameraDeliveryV1, "camera_delivery_v1", "", 4, 20);
+    ORANGE_FIXTURE_SET(confirmation, OrangeRecordingSubjectConfirmationV3, "recording_subject_confirmation_v3", "", 8, 20);
+    ORANGE_FIXTURE_SET(reference, OrangeRecordingSubjectReferenceV4, "recording_subject_reference_v4", "", 7, 19, true);
+    ORANGE_FIXTURE_SET(gate, OrangeCalibrationDishRimGateEvaluationV2, "dish_rim_gate_evaluation_v2", "", 7, 20);
     std::cout << (failures == 0 ? "all arena-group fixtures pass\n" : std::to_string(failures) + " failure(s)\n");
     return failures == 0 ? 0 : 1;
 }

@@ -1,0 +1,68 @@
+{
+  "schema_id": "orange.pose_event",
+  "schema_version": 4,
+  "event_kind": "session_header",
+  "recording_id": "2026_12_20_15_10_00",
+  "camera_serial": "2010093",
+  "camera_id": 0,
+  "worker": "PoseWorker",
+  "frame_identity_key": "frame.recording_frame_id",
+  "source_frame": {
+    "height_px": 4512,
+    "width_px": 4512
+  },
+  "line_format": {
+    "confidence_decimals": 4,
+    "coordinate_decimals": 3,
+    "latency_decimals": 3
+  },
+  "pose": {
+    "backend": "tensorrt",
+    "coordinate_space": "crop_pixels",
+    "engine_bytes": 8337836,
+    "engine_manifest_run_id": "pose_head_192_recovered_reviewed_v001_yolo11n_100e_20260915",
+    "engine_path": "/home/jeremy/orange_data/pose/pose_head_192_recovered_reviewed_v001_yolo11n_100e_20260915/engines/pose_head_192_recovered_reviewed_v001_yolo11n_100e_20260915_a16_gpu5_trt100_fp16_bo5_avg32.engine",
+    "engine_sha256": "ee404b245620ccdcc4297a65513e4bf64e87d288af1a6fa9ca479a8a8ad0e944",
+    "gpu_id": 3,
+    "ipc_model_id_hash": 17167804398972226780,
+    "ipc_skeleton_id_hash": 7092773256536156437,
+    "keypoint_labels": [
+      "bladder",
+      "eye_left",
+      "eye_right"
+    ],
+    "mode": "real",
+    "model_id": "pose_head_192_recovered_reviewed_v001_yolo11n_100e_20260915_a16_gpu5_trt100_fp16_bo5_avg32",
+    "onnx_sha256": "db5c8c3305b71c52f147152507dd8cd890d42396162adf74b1b8afbafe84f12f",
+    "skeleton_id": "fish_v1",
+    "skeleton_path": "",
+    "skeleton_sha256": "",
+    "weights_sha256": "2edf67ad1fd97b5ac3835c2423a8d54775402c7d97a17c2a99a45e9e11d7b191",
+    "worker": "PoseWorker",
+    "worker_engine_sha256": "ee404b245620ccdcc4297a65513e4bf64e87d288af1a6fa9ca479a8a8ad0e944"
+  },
+  "crop": {
+    "coordinate_space": "source_frame_pixels",
+    "subject_crop_width_px": 384,
+    "subject_crop_height_px": 384,
+    "pose_crop_height_px": 192,
+    "clamp_bounds": "region_stream_rect",
+    "note": "per region: subject_crop is the subject_crop stream window (crop ledger v2 crop_x/crop_y); keypoints are pose_crop pixels relative to pose_crop's origin"
+  },
+  "detection": {
+    "coordinate_space": "source_frame_pixels",
+    "note": "per region: source_detection_index and confidence of the selected box; the box is detections[index] on the same recording_frame_id's yolo_event v6 line and in the region's crop ledger v2 row"
+  },
+  "arena_group": {
+    "arena_group_id": "group_1",
+    "group_fit_relative_path": "Cam2010093/arena_group.json",
+    "group_fit_sha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+    "registration_id": "daily_2026_12_20T150000Z_2010093",
+    "region_count": 4,
+    "assignment_rule": {
+      "rule_id": "orange.arena_assignment",
+      "rule_version": 1
+    },
+    "selection_rule": "highest_confidence_lowest_index_v1"
+  }
+}

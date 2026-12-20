@@ -1,0 +1,1184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orange.calibration.dish_rim_gate_evaluation.v2",
+  "title": "Orange dish-rim gate evaluation, gate orange_dish_rim_auto_accept_v2 (version 2 DRAFT)",
+  "description": "DRAFT 2026-12-20 (arena groups, design doc Phase 1); not written by Orange yet and not agreed with Jeremy, Palette, Citrus or pancake-batter. Design: docs/dish_rim_gate_v2_draft.md. One camera's evaluation of a physical rim fit by gate orange_dish_rim_auto_accept_v2: a single dish (one wells[] entry, well_id null) or the wells of one arena-group part (one entry per well). Version 1 (orange_dish_rim_auto_accept_v1, agent-contracts #133) fixed the 80 mm palm dish in the gate; version 2 takes every part-dependent value from the rig's own part files (pancakebatter /etc/pancakebatter/parts/<rig_id>/, pinned by parts.source) for the part (and, when identified, the physical copy) named for this camera, and records which files and values it used. The four checks and their constants are version 1's, except that the radius band has a floor in mm and the anchor limits are millimetres (limits). Rule: a changed constant is a new gate version; a changed part or sample file is the same gate version with new recorded inputs. Supersedes the unpublished local draft of the same name (Orange branch agent/gui/dish-rim-gate-eval-v2-20261115, 2026-11-15, calipered 80.15 mm as a gate constant). Rules jsonschema cannot state, checked by the writer and readers: failures lists exactly the observation-level codes that apply plus well_refused when any well is refused; each well's failures lists exactly its failing codes; a well is accepted exactly when its failures is empty, the observation exactly when failures is empty; wells_refused counts the refused wells; layout single_dish has exactly one wells[] entry with well_id null, layout arena_group one entry per well of the part with unique well_ids (part_layout_mismatch otherwise); with px_per_mm from inputs.fish_plane_scale by 1/s(z) = 1/s_floor - (z - p_floor - e)/k: z_low_mm = p_floor + wall_height (1 - 1/limits.water_refractive_index), z_high_mm = p_floor + wall_height, expected_low/high_px = inner_diameter/2 x px_per_mm_low/high, band_half_width_mm = max(radius_tolerance_fraction x inner_diameter/2, radius_tolerance_floor_mm), accept_low_px = (inner_diameter/2 - band_half_width_mm) x px_per_mm_low, accept_high_px = (inner_diameter/2 + band_half_width_mm) x px_per_mm_high, and the radius check passed exactly when radius_px lies in [accept_low_px, accept_high_px]; change px_per_mm is the mean of px_per_mm_low and px_per_mm_high, every _mm value is its _px value divided by it, max_center_shift_px = max_center_shift_mm x px_per_mm and max_radius_change_px = max_radius_change_mm x px_per_mm; center_shift_px is the distance between fit.center_px and anchor_circle.center_px, radius_change_px is fit.radius_px - anchor_circle.radius_px; each dimension follows limits.dimension_rule and its value, status and source equal the named file's; part.sha256 and sample.sha256 equal the parts sidecar's entries; inputs.part.part_id equals inputs.part_selection.part_id; drift.chain_depth counts the camera's gate acceptances since the anchor, this one included (null without an anchor).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_id",
+    "schema_version",
+    "gate_id",
+    "gate_version",
+    "outcome",
+    "failures",
+    "wells_refused",
+    "camera_serial",
+    "evaluated_at_utc",
+    "orange_build",
+    "requester",
+    "declared_by",
+    "layout",
+    "limits",
+    "inputs",
+    "image",
+    "wells",
+    "anchor",
+    "drift"
+  ],
+  "properties": {
+    "schema_id": {
+      "const": "orange.calibration.dish_rim_gate_evaluation"
+    },
+    "schema_version": {
+      "const": 2
+    },
+    "gate_id": {
+      "const": "orange_dish_rim_auto_accept_v2"
+    },
+    "gate_version": {
+      "const": 2
+    },
+    "outcome": {
+      "enum": [
+        "accepted",
+        "refused"
+      ]
+    },
+    "failures": {
+      "description": "Observation-level codes, plus well_refused when any well is refused.",
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "enum": [
+          "rig_config_not_pinned",
+          "rig_parts_not_pinned",
+          "part_not_selected",
+          "part_not_pinned",
+          "sample_not_pinned",
+          "part_layout_mismatch",
+          "scale_model_missing",
+          "anchor_fit_missing",
+          "anchor_not_operator_reviewed",
+          "well_refused"
+        ]
+      }
+    },
+    "wells_refused": {
+      "description": "Number of wells[] entries with outcome refused.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 16
+    },
+    "camera_serial": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20,
+      "pattern": "^[0-9]{1,20}(?![\\s\\S])"
+    },
+    "evaluated_at_utc": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 40,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z(?![\\s\\S])"
+    },
+    "orange_build": {
+      "description": "The evaluating Orange binary's build stamp (recording start snapshot source_version.build).",
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "commit",
+        "dirty_tracked"
+      ],
+      "properties": {
+        "commit": {
+          "type": "string",
+          "minLength": 40,
+          "maxLength": 40,
+          "pattern": "^[0-9a-f]{40}(?![\\s\\S])"
+        },
+        "dirty_tracked": {
+          "type": "boolean"
+        }
+      }
+    },
+    "requester": {
+      "$ref": "orange.requester.v1"
+    },
+    "declared_by": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "layout": {
+      "description": "single_dish: one dish under the camera; arena_group: the wells of one group part (orange.arena_group v1).",
+      "enum": [
+        "single_dish",
+        "arena_group"
+      ]
+    },
+    "limits": {
+      "description": "The gate's constants. Any different value is a different gate version (and this schema's version).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "radius_tolerance_fraction",
+        "radius_tolerance_floor_mm",
+        "max_center_shift_mm",
+        "max_radius_change_mm",
+        "edge_min_fraction",
+        "edge_point_count",
+        "edge_min_step_dn",
+        "edge_search_px",
+        "required_hough_pass_index",
+        "water_refractive_index",
+        "dimension_rule",
+        "radius_band_rule",
+        "observation_rule"
+      ],
+      "properties": {
+        "radius_tolerance_fraction": {
+          "const": 0.02
+        },
+        "radius_tolerance_floor_mm": {
+          "const": 0.8
+        },
+        "max_center_shift_mm": {
+          "const": 2.53
+        },
+        "max_radius_change_mm": {
+          "const": 0.66
+        },
+        "edge_min_fraction": {
+          "const": 0.4
+        },
+        "edge_point_count": {
+          "const": 720
+        },
+        "edge_min_step_dn": {
+          "const": 12.0
+        },
+        "edge_search_px": {
+          "const": 6.0
+        },
+        "required_hough_pass_index": {
+          "const": 1
+        },
+        "water_refractive_index": {
+          "const": 1.333
+        },
+        "dimension_rule": {
+          "description": "Each dimension from the identified copy's hardware_sample when it gives the value (status measured, datasheet or declared), else from the hardware_part; estimate and unknown count as missing.",
+          "const": "sample_then_part_v1"
+        },
+        "radius_band_rule": {
+          "description": "band half-width = max(fraction x nominal radius, floor_mm), applied outside [r x s(z_low), r x s(z_high)].",
+          "const": "max_fraction_or_floor_mm_v1"
+        },
+        "observation_rule": {
+          "description": "The observation is accepted only when every well is accepted.",
+          "const": "every_well_must_pass"
+        }
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rig_config",
+        "rig_parts",
+        "part_selection",
+        "part",
+        "sample",
+        "fish_plane_scale"
+      ],
+      "properties": {
+        "rig_config": {
+          "description": "The pancakebatter rig file (/etc/pancakebatter/rigs/<rig_id>.yml). Not pinned fails the gate (rig_config_not_pinned).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "rig_id",
+            "rig_geometry_revision",
+            "path",
+            "sha256"
+          ],
+          "properties": {
+            "status": {
+              "description": "orange.recording.rig_config status as Orange's rig pin found it at evaluation time.",
+              "enum": [
+                "pinned",
+                "rig_id_unknown",
+                "not_installed",
+                "unreadable",
+                "invalid",
+                "rig_id_mismatch",
+                "events_missing",
+                "sidecar_mismatch"
+              ]
+            },
+            "rig_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "rig_geometry_revision": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "path": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 2,
+              "maxLength": 4096,
+              "pattern": "^/[^\\u0000\\r\\n]+(?![\\s\\S])"
+            },
+            "sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 71,
+              "maxLength": 71,
+              "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+            }
+          }
+        },
+        "rig_parts": {
+          "description": "The rig's installed hardware_library parts (pancakebatter rig_parts.py: /etc/pancakebatter/parts/<rig_id>/parts.source and the files it lists). Not pinned fails the gate (rig_parts_not_pinned).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "sidecar_path",
+            "sidecar_sha256",
+            "hardware_library_commit"
+          ],
+          "properties": {
+            "status": {
+              "description": "pinned: parts.source read, its sha256 equals the rig file's .source parts_sidecar_sha256, and every part or sample file used below matches its per-file sha256 there. not_installed: no parts directory for the rig. unreadable / invalid: the sidecar cannot be read or parsed. rig_source_mismatch: the sidecar's sha256 differs from the one the rig .source records.",
+              "enum": [
+                "pinned",
+                "not_installed",
+                "unreadable",
+                "invalid",
+                "rig_source_mismatch"
+              ]
+            },
+            "sidecar_path": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 2,
+              "maxLength": 4096,
+              "pattern": "^/[^\\u0000\\r\\n]+(?![\\s\\S])"
+            },
+            "sidecar_sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 71,
+              "maxLength": 71,
+              "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+            },
+            "hardware_library_commit": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 40,
+              "maxLength": 40,
+              "pattern": "^[0-9a-f]{40}(?![\\s\\S])"
+            }
+          }
+        },
+        "part_selection": {
+          "description": "The selection the gate resolved against the pinned parts.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "part_id",
+            "sample_id"
+          ],
+          "properties": {
+            "source": {
+              "description": "Who named the part (and copy) under this camera: the register_dish_rims request, the signed run plan's declaration (orchard.run_plan per-arena dish_part), or the operator in the GUI. none: nobody did (part_not_selected). The rig file does not say which part is where: that is session data (rig.yml media_stack evidence, 2026-11-13).",
+              "enum": [
+                "local_control_request",
+                "run_plan_declaration",
+                "gui_operator",
+                "none"
+              ]
+            },
+            "part_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+(?![\\s\\S])"
+            },
+            "sample_id": {
+              "description": "The identified physical copy (hardware_sample sample_id); null when not identified.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9_-]*(?![\\s\\S])"
+            }
+          }
+        },
+        "part": {
+          "description": "The hardware_part file the dimensions came from. Not pinned fails the gate (part_not_pinned; part_not_selected when nobody named it; part_layout_mismatch for layout_mismatch).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "part_id",
+            "path",
+            "sha256",
+            "part_status"
+          ],
+          "properties": {
+            "status": {
+              "description": "pinned: the part file is in the pinned parts set and its bytes match the sidecar. not_selected: no part was named. not_in_rig_parts: the part_id is not installed for this rig. digest_mismatch: the file's sha256 differs from the sidecar. invalid: not a readable hardware_part v1 document. layout_mismatch: a single-dish part for a group fit or the reverse.",
+              "enum": [
+                "pinned",
+                "not_selected",
+                "not_in_rig_parts",
+                "digest_mismatch",
+                "invalid",
+                "layout_mismatch"
+              ]
+            },
+            "part_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+(?![\\s\\S])"
+            },
+            "path": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 2,
+              "maxLength": 4096,
+              "pattern": "^/[^\\u0000\\r\\n]+(?![\\s\\S])"
+            },
+            "sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 71,
+              "maxLength": 71,
+              "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+            },
+            "part_status": {
+              "description": "The hardware_part's own status field (e.g. draft), copied.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "maxLength": 32
+            }
+          }
+        },
+        "sample": {
+          "description": "The identified copy's hardware_sample file; null when no copy was identified (then every dimension comes from the part). Not pinned fails the gate (sample_not_pinned).",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "sample_id",
+            "path",
+            "sha256"
+          ],
+          "properties": {
+            "status": {
+              "description": "pinned: listed in the parts sidecar with matching bytes and its part_id equals part.part_id. part_mismatch: the copy belongs to another part.",
+              "enum": [
+                "pinned",
+                "not_in_rig_parts",
+                "digest_mismatch",
+                "invalid",
+                "part_mismatch"
+              ]
+            },
+            "sample_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9_-]*(?![\\s\\S])"
+            },
+            "path": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 2,
+              "maxLength": 4096,
+              "pattern": "^/[^\\u0000\\r\\n]+(?![\\s\\S])"
+            },
+            "sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 71,
+              "maxLength": 71,
+              "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+            }
+          }
+        },
+        "fish_plane_scale": {
+          "description": "The accepted orange.calibration.fish_plane_scale v1 file (an Orange calibration input, not a rig value) by path and sha256, with this camera's model read from it. null: none accepted for the camera (scale_model_missing).",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "sha256",
+            "s_floor_px_per_mm",
+            "k_px",
+            "p_floor_mm",
+            "e_mm"
+          ],
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 4096,
+              "pattern": "^/[^\\u0000\\r\\n]+(?![\\s\\S])"
+            },
+            "sha256": {
+              "type": "string",
+              "minLength": 71,
+              "maxLength": 71,
+              "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+            },
+            "s_floor_px_per_mm": {
+              "type": "number",
+              "minimum": 0.001
+            },
+            "k_px": {
+              "type": "number",
+              "minimum": 0.001
+            },
+            "p_floor_mm": {
+              "type": "number"
+            },
+            "e_mm": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "image": {
+      "description": "The source frame's size (camera native pixels).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width_px",
+        "height_px"
+      ],
+      "properties": {
+        "width_px": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "height_px": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      }
+    },
+    "wells": {
+      "description": "One entry per well of the part (arena_group) or one entry (single_dish).",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/well"
+      }
+    },
+    "anchor": {
+      "description": "The anchor: the camera's newest OPERATOR-REVIEWED observation with the same layout and, for arena_group, the same part_id (version 1's drift rule, Jeremy 2026-11-15). null: none, so a person reviews (anchor_fit_missing). A basis other than operator_review fails (anchor_not_operator_reviewed).",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "artifact_id",
+        "observation_sha256",
+        "observation_schema_version",
+        "created_utc",
+        "acceptance_basis",
+        "part_id"
+      ],
+      "properties": {
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "observation_sha256": {
+          "type": "string",
+          "minLength": 71,
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+        },
+        "observation_schema_version": {
+          "description": "3/4: a single-dish observation; 5: a group observation.",
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 5
+        },
+        "created_utc": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 40,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z(?![\\s\\S])"
+        },
+        "acceptance_basis": {
+          "enum": [
+            "operator_review",
+            "quality_gate"
+          ]
+        },
+        "part_id": {
+          "description": "The anchor's part (v5 part.part_id); null for a v3/v4 single-dish observation, which names no part.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+(?![\\s\\S])"
+        }
+      }
+    },
+    "drift": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rule",
+        "chain_depth"
+      ],
+      "properties": {
+        "rule": {
+          "const": "compare_to_last_operator_reviewed_fit"
+        },
+        "chain_depth": {
+          "description": "Gate acceptances of this camera since the anchor, counting this one. null without an anchor.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "accepted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "wells_refused": {
+            "const": 0
+          },
+          "inputs": {
+            "properties": {
+              "rig_config": {
+                "properties": {
+                  "status": {
+                    "const": "pinned"
+                  }
+                }
+              },
+              "rig_parts": {
+                "properties": {
+                  "status": {
+                    "const": "pinned"
+                  }
+                }
+              },
+              "part_selection": {
+                "properties": {
+                  "source": {
+                    "enum": [
+                      "local_control_request",
+                      "run_plan_declaration",
+                      "gui_operator"
+                    ]
+                  }
+                }
+              },
+              "part": {
+                "properties": {
+                  "status": {
+                    "const": "pinned"
+                  }
+                }
+              },
+              "sample": {
+                "properties": {
+                  "status": {
+                    "const": "pinned"
+                  }
+                }
+              },
+              "fish_plane_scale": {
+                "type": "object"
+              }
+            }
+          },
+          "anchor": {
+            "type": "object",
+            "properties": {
+              "acceptance_basis": {
+                "const": "operator_review"
+              }
+            }
+          },
+          "drift": {
+            "properties": {
+              "chain_depth": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "well": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "well_id",
+        "outcome",
+        "failures",
+        "dimensions",
+        "fit",
+        "checks"
+      ],
+      "properties": {
+        "well_id": {
+          "description": "The part's well id (orange.arena_group v1 part.wells[].well_id); null for a single dish.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z0-9_]+(?![\\s\\S])"
+        },
+        "outcome": {
+          "enum": [
+            "accepted",
+            "refused"
+          ]
+        },
+        "failures": {
+          "description": "Exactly the codes of this well's checks and inputs that did not pass.",
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "enum": [
+              "fit_not_finite",
+              "inner_diameter_missing",
+              "wall_height_missing",
+              "radius_outside_physical_range",
+              "anchor_well_missing",
+              "center_shift_exceeds_limit",
+              "radius_change_exceeds_limit",
+              "edge_support_not_measured",
+              "edge_support_below_limit",
+              "fallback_hough_pass"
+            ]
+          }
+        },
+        "dimensions": {
+          "description": "The part values the radius check used, each with its status and where it came from. A changed part or sample file changes these inputs, not the gate version.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "inner_diameter",
+            "wall_height"
+          ],
+          "properties": {
+            "inner_diameter": {
+              "$ref": "#/$defs/dimension"
+            },
+            "wall_height": {
+              "$ref": "#/$defs/dimension"
+            }
+          }
+        },
+        "fit": {
+          "description": "The detected circle (camera native pixels).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "center_px",
+            "radius_px"
+          ],
+          "properties": {
+            "center_px": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              }
+            },
+            "radius_px": {
+              "type": "number"
+            }
+          }
+        },
+        "checks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "radius_in_physical_range",
+            "change_from_anchor",
+            "edge_support",
+            "first_hough_pass"
+          ],
+          "properties": {
+            "radius_in_physical_range": {
+              "description": "Check 1: the fitted radius lies within the physical band of this well's (or dish's) inner diameter from the rig's part files.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "passed",
+                "radius_px",
+                "radius_mm",
+                "z_low_mm",
+                "z_high_mm",
+                "px_per_mm_low",
+                "px_per_mm_high",
+                "expected_low_px",
+                "expected_high_px",
+                "band_half_width_mm",
+                "band_basis",
+                "accept_low_px",
+                "accept_high_px",
+                "accept_low_mm",
+                "accept_high_mm"
+              ],
+              "properties": {
+                "passed": {
+                  "type": "boolean"
+                },
+                "radius_px": {
+                  "type": "number"
+                },
+                "radius_mm": {
+                  "description": "radius_px / the mean of px_per_mm_low and px_per_mm_high; null without a scale.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "z_low_mm": {
+                  "description": "p_floor + wall_height (1 - 1/n): the floor/wall corner seen through the water.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "z_high_mm": {
+                  "description": "p_floor + wall_height: the rim top in air.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "px_per_mm_low": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "px_per_mm_high": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "expected_low_px": {
+                  "description": "inner_diameter/2 x px_per_mm_low.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "expected_high_px": {
+                  "description": "inner_diameter/2 x px_per_mm_high.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "band_half_width_mm": {
+                  "description": "max(limits.radius_tolerance_fraction x inner_diameter/2, limits.radius_tolerance_floor_mm).",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "band_basis": {
+                  "description": "Which term of the max gave band_half_width_mm (fraction when they are equal); not_computed when an input is missing.",
+                  "enum": [
+                    "fraction",
+                    "floor",
+                    "not_computed"
+                  ]
+                },
+                "accept_low_px": {
+                  "description": "(inner_diameter/2 - band_half_width_mm) x px_per_mm_low.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "accept_high_px": {
+                  "description": "(inner_diameter/2 + band_half_width_mm) x px_per_mm_high.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "accept_low_mm": {
+                  "description": "inner_diameter/2 - band_half_width_mm.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "accept_high_mm": {
+                  "description": "inner_diameter/2 + band_half_width_mm.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "change_from_anchor": {
+              "description": "Check 2: change against the anchor (the camera's last operator-reviewed fit of the same layout and, for a group, the same part_id), well by well. The limits are millimetres (gate constants); the px values are derived with px_per_mm.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "passed",
+                "px_per_mm",
+                "max_center_shift_px",
+                "max_radius_change_px",
+                "anchor_circle",
+                "center_shift_px",
+                "center_shift_mm",
+                "radius_change_px",
+                "radius_change_mm"
+              ],
+              "properties": {
+                "passed": {
+                  "type": "boolean"
+                },
+                "px_per_mm": {
+                  "description": "The mean of px_per_mm_low and px_per_mm_high (null without a scale).",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "max_center_shift_px": {
+                  "description": "limits.max_center_shift_mm x px_per_mm.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "max_radius_change_px": {
+                  "description": "limits.max_radius_change_mm x px_per_mm.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "anchor_circle": {
+                  "description": "This well's accepted circle in the anchor observation (same well_id; for a single dish the anchor's accepted inner rim). null: no anchor, or the anchor has no such well (anchor_well_missing).",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": false,
+                  "required": [
+                    "center_px",
+                    "radius_px"
+                  ],
+                  "properties": {
+                    "center_px": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "x",
+                        "y"
+                      ],
+                      "properties": {
+                        "x": {
+                          "type": "number"
+                        },
+                        "y": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "radius_px": {
+                      "type": "number",
+                      "minimum": 1
+                    }
+                  }
+                },
+                "center_shift_px": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "center_shift_mm": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "radius_change_px": {
+                  "description": "fit radius - anchor radius (signed; the limit is on its magnitude).",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "radius_change_mm": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "edge_support": {
+              "description": "Check 3: edge support (version 1's rule, unchanged).",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "passed",
+                "fraction"
+              ],
+              "properties": {
+                "passed": {
+                  "type": "boolean"
+                },
+                "fraction": {
+                  "description": "Fraction of limits.edge_point_count points on the fitted circle whose strongest one-pixel radial step within +/-limits.edge_search_px is at least limits.edge_min_step_dn (full-resolution 8-bit image). null: not measured (fails).",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            },
+            "first_hough_pass": {
+              "description": "Check 4: first Hough pass only (version 1's rule, unchanged).",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "passed",
+                "hough_pass_index"
+              ],
+              "properties": {
+                "passed": {
+                  "type": "boolean"
+                },
+                "hough_pass_index": {
+                  "description": "1: the detector's first pass found this circle; 2: only its relaxed retry did; 0: unknown.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2
+                }
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "accepted"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "dimensions": {
+                "properties": {
+                  "inner_diameter": {
+                    "properties": {
+                      "status": {
+                        "enum": [
+                          "measured",
+                          "datasheet",
+                          "declared"
+                        ]
+                      }
+                    }
+                  },
+                  "wall_height": {
+                    "properties": {
+                      "status": {
+                        "enum": [
+                          "measured",
+                          "datasheet",
+                          "declared"
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "checks": {
+                "properties": {
+                  "radius_in_physical_range": {
+                    "properties": {
+                      "passed": {
+                        "const": true
+                      }
+                    }
+                  },
+                  "change_from_anchor": {
+                    "properties": {
+                      "passed": {
+                        "const": true
+                      }
+                    }
+                  },
+                  "edge_support": {
+                    "properties": {
+                      "passed": {
+                        "const": true
+                      }
+                    }
+                  },
+                  "first_hough_pass": {
+                    "properties": {
+                      "passed": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "dimension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value_mm",
+        "status",
+        "from",
+        "source"
+      ],
+      "properties": {
+        "value_mm": {
+          "description": "The value the gate used (mm); null when missing.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.001
+        },
+        "status": {
+          "description": "hardware_library quantity status of that value. estimate and unknown values are not used: they count as missing.",
+          "enum": [
+            "measured",
+            "datasheet",
+            "declared",
+            "missing"
+          ]
+        },
+        "from": {
+          "description": "sample: the identified copy's hardware_sample size entry; part: the hardware_part dimension (also when a copy is identified but leaves the value out, pancakebatter's fallback rule); none: neither has it. Never an Orange calibration value such as the fish-plane scale file's rim_fit_edge_diameter.",
+          "enum": [
+            "sample",
+            "part",
+            "none"
+          ]
+        },
+        "source": {
+          "description": "The quantity's source text as the file gives it (its source, else its notes, else the sample's provenance); null when missing.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512
+        }
+      }
+    }
+  }
+}

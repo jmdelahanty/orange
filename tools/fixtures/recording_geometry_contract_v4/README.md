@@ -16,8 +16,9 @@ groups.
   of `valid/mixed_group_and_single_dish.json`.
 - **`cameras.<serial>.arena_group`**: required for `arena_group`, forbidden otherwise. It carries:
   - `arena_group_id`;
-  - `path`, the absolute path Orange read `arena_group.json` from, which is also the path handed
-    to Citrus;
+  - `relative_path`, the sealed copy of `arena_group.json` relative to the recording root (Citrus,
+    2026-12-20: sessions move, so no absolute host path in a sealed record; the absolute path is
+    only in the START handoff to Citrus);
   - `sha256` of the file's raw bytes. This is the group-fit digest;
   - `registration_id`;
   - `part`: `part_id` and `layout_sha256`;
@@ -43,8 +44,57 @@ groups.
 - **Palette identity.** One Palette recording per arena stream, keyed by (acquisition session,
   `camera_serial`, `arena_group_id`, `region_id`). Palette mints the id; Orange does not. Every key
   part is in this file.
-- **`daily_registration_geometry` is unchanged.** It admits v3/v4 single-dish entries only. A group
-  fit reaches the recording through Orange's physical-registration pointer.
+- **`cameras.<serial>.daily_registration_geometry` has per-region entries for a group camera**
+  (revised 2026-12-20 after Citrus's answer, below). The entry is now a `oneOf` of two versions of
+  `orange.recording.daily_registration_camera_geometry`, told apart by `schema_version`:
+  - **v2** (`dailyRegistrationDishEntry`): the single-dish entry, unchanged. Its `registration`
+    keeps `source_path` (absolute) and `sha256`, and its `recording_snapshot_entry` is a v3/v4
+    `registeredDishMask`.
+  - **v3** (`dailyRegistrationGroupEntry`, closed object): for an `arena_group` camera.
+    - `schema_id`, `schema_version` 3, `status` `resolved`, `mode`
+      `selected_daily_registration`, and `registration_id` (the Citrus daily registration set's
+      id, as in v2).
+    - `registration`: Citrus's `registration.json` as a `relative_path` plus `sha256`. There is
+      no absolute path.
+    - `recording_snapshot_entry`: the `registeredWellGroup` snapshot of the one v5 rim
+      observation.
+    - `regions`, keyed by the decimal `region_id`. Each is a `dailyRegistrationRegion` (closed):
+      - `region_id` (1..16), `well_id` and `arena_id`;
+      - `rim_center_camera_px` `{x, y}`: the observation centre. This is the group similarity
+        transform evaluated at the well's nominal centre, not the well's own fitted centre;
+      - `rim_center_rule`: the const
+        `orange_arena_group_transform_at_nominal_well_center_v1`;
+      - `observed_rim_radius_camera_px`: the fitted radius;
+      - `rim_observation`: `artifact_id`, `artifact_schema_id`, `artifact_schema_version` 5,
+        `relative_path` and `sha256`.
+
+    The field names follow Citrus's daily registration observation (`rim_center_camera_px`,
+    `observed_rim_radius_camera_px`, `rim_observation`).
+
+  A camera `allOf` rule ties the version to the layout: `single_dish` (or no `arena_layout`) needs
+  v2, and `arena_group` needs v3. The entry stays optional, as before.
+
+  Relative paths use the same pattern as `arena_group.relative_path`: '/' separated, no leading
+  '/', and no '..'. They are relative to the recording session folder. In the fixtures they name
+  the copies under `recording_geometry_assets/` that Orange already materializes:
+  - `cameras/Cam<serial>/daily_registration/rim_observation/observation.json`;
+  - `daily_registration/registration.json`.
+- **The top-level `daily_registration_geometry` block is not redrafted.** Its
+  `cameras.<serial>` resolver record still requires `arena_id` and a `registeredDishMask` when it
+  is resolved, so for now it fits single-dish cameras only (see Open questions).
+
+### Citrus's answer (citrus-agent, 2026-12-20, from Citrus main 2425df7)
+
+> Group parts go through Citrus's daily registration set, because that's where Citrus gets each
+> arena's translation. No new shape is needed on Citrus's side: targets and observations are
+> already keyed by (arena_id, camera_id), so four arenas on one camera are four targets. Per arena,
+> give the observation centre as the group transform evaluated at that well's nominal centre, the
+> fitted radius, and the rim_observation evidence (v5 path + sha256) plus a well_id. So
+> daily_registration_geometry needs per-region entries, i.e. v5 entries.
+
+Also from Citrus: any record that gets sealed uses paths relative to the recording session folder,
+never absolute ones. The v3 entries follow that rule. The v2 entries keep their absolute paths
+unchanged.
 
 ### Restated in the generator's subset
 
@@ -112,6 +162,25 @@ transform and the limits. It is in the file and in the rim observation v5.
   - `arena_group.registration_id` equals the v5 entry's `registration_id`;
   - the v5 entry's `wells[].well_id` are exactly the regions' `well_id`s;
   - each well's accepted circle equals its region's circle.
+- **A group camera's daily registration (v3 entry):**
+  - each `regions` key is the decimal `region_id`;
+  - the `region_id`s, `well_id`s and `arena_id`s are exactly those of
+    `cameras.<serial>.arena_group.regions`, region by region. That makes one Citrus target per
+    region, keyed by (`arena_id`, camera serial);
+  - `observed_rim_radius_camera_px` equals the region's `radius_px` (the fitted radius, which is
+    also the v5 well's accepted radius);
+  - `rim_center_camera_px` is `arena_group.json`'s `transform` (rotate `rotation_deg`, scale
+    `scale_px_per_mm`, translate `translation_x_px`/`translation_y_px`) applied to
+    `part.wells[well_id]` (`center_x_mm`, `center_y_mm`). The file is the one at
+    `arena_group.relative_path`, with sha256 equal to `arena_group.sha256`. So this centre's
+    distance from the region's fitted centre is that region's `residual_px`;
+  - every region's `rim_observation` names the same file (one v5 observation per camera). Its
+    `artifact_id` equals `recording_snapshot_entry.artifact_id`, and its `wells[]` hold the
+    region's `well_id`;
+  - `recording_snapshot_entry.registration_id` equals `arena_group.registration_id`, and its
+    `wells[].well_id` are the regions' `well_id`s;
+  - `registration_id` is the Citrus set's id. It is not compared with the rim observation's
+    `registration_id`.
 - **Rules kept from v2/v3:**
   - an off/audit entry carries `active_in_orange_neural_input_mask`;
   - a v4/v5 entry carries the observation's acceptance verbatim, and a v3 entry carries none;
@@ -131,23 +200,48 @@ one rule, which its name states.
   - `four_dish_group_camera` (operator_review);
   - `four_dish_group_quality_gate`;
   - `mixed_group_and_single_dish`: 2010093 as a four-well group, plus 2010094 as a plain v3-shape
-    camera with a v4 quality-gate entry;
+    camera with a v4 quality-gate entry. 2010093 carries a v3 (per-region) daily entry, and 2010094
+    a v2 daily entry;
   - `single_dish_v3_observation`: the v3 operator fixture with `schema_version` 4.
-- `invalid/` (28).
+
+  The three group fixtures each carry a v3 daily entry for 2010093.
+- `invalid/` (39): the 28 earlier files, plus 11 that each break one daily-registration rule. All 11
+  are copies of `valid/mixed_group_and_single_dish.json` with one change:
+  - `daily_group_camera_single_dish_entry`: a group camera with a v2 entry;
+  - `daily_single_dish_camera_region_entry`: a single-dish camera with a v3 entry;
+  - `daily_group_entry_regions_missing`;
+  - `daily_group_registration_source_path`: a v3 entry whose `registration` has an absolute
+    `source_path`;
+  - `daily_region_well_id_missing`;
+  - `daily_region_id_0`;
+  - `daily_region_radius_0`;
+  - `daily_region_rim_center_rule_fitted_center`;
+  - `daily_region_rim_observation_absolute_path`;
+  - `daily_region_rim_observation_dotdot_path`;
+  - `daily_region_rim_observation_v4`.
 
 Where the values come from:
 
 - **The group camera:** from `tools/fixtures/arena_group_v1/valid/four_dishes.json`.
-  - `arena_group.sha256` is that file's real sha256 (`sha256:71c624af…`). If the file changes,
+  - `arena_group.sha256` is that file's real sha256 (`sha256:04c0db7b…`). If the file changes,
     the fixtures must be regenerated.
   - The path is illustrative.
 - **The single-dish camera and the shared top-level blocks:** from the agent-contracts v3 fixtures
   (recording `2026_11_15_10_51_40`, reduced). In the mixed file, the camera is renamed 2010094 and
   `arena_5`.
 - **Synthetic:** the observation sha256 (`dddd…`) and the source paths.
+- **Daily entries:**
+  - `rim_center_camera_px` is computed from `four_dishes.json`'s transform and well centres,
+    rounded to 0.01 px. The v3 entry's `recording_snapshot_entry` copies the camera's physical
+    v5 entry, with the daily `intended_recording_relative_path`.
+  - Synthetic: `registration_id`, `registration.sha256` (`eeee…`) and the v2 `source_path`.
+  - `arena_group_v1/valid/four_dishes.json` was refitted on 2026-12-20 so its transform agrees
+    with its fitted centres (residuals 0.08-0.24 px); the daily entries' centres follow from it.
 
 `codegen.py` accepts the schema with `--ref orange_requester_v1=requester_v1`. CMake does not
-generate it, and no C++ reader test runs these fixtures yet.
+generate it, and no C++ reader test runs these fixtures yet. On 2026-12-20 a one-off compile of the
+generated header, outside the tree, parsed all 43 fixtures with the expected verdicts and
+round-tripped the valid ones.
 
 ## Open questions
 
@@ -167,13 +261,20 @@ generate it, and no C++ reader test runs these fixtures yet.
 
 **Citrus:**
 
-- Does daily registration for group parts go through Citrus's daily registration set, so that
-  `daily_registration_geometry` would also need v5 entries, or only through Orange's
-  physical-registration pointer, as drafted?
+- Answered on 2026-12-20: group parts go through Citrus's daily registration set, which gives one
+  target per (arena_id, camera). The v3 per-region entry above is the answer. Still open:
+  - does Citrus want anything else per region, such as an `alignment_basis` (rim only, because
+    the IR cameras cannot see a projected marker)?
+  - does Citrus accept `rim_center_camera_px` as the transform at the nominal centre, given that
+    it differs from the well's fitted centre by `residual_px`?
 - `arena_id` uniqueness across cameras: confirm that the canvas never repeats an arena name between
   cameras.
 
 **Orange-side follow-ups:**
+
+- Redraft the top-level `daily_registration_geometry.cameras.<serial>` resolver record for group
+  cameras. Today it requires `arena_id` and a `registeredDishMask` when it is resolved, so a
+  resolved group camera cannot appear there yet. The fixtures carry no top-level block.
 
 - Add evaluation v1 to `docs/schemas`, then `$ref` it from the v4 entry.
 - Add a CMake codegen entry and a C++ fixture test once the drafts are agreed.

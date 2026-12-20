@@ -8,7 +8,7 @@
   },
   "target_filter": {
     "mode": "audit",
-    "rule_version": 1,
+    "rule_version": 2,
     "policy_generation": 1,
     "config_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
     "config_hash_hex": "0123456789abcdef",

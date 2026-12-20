@@ -236,6 +236,12 @@ set(ORANGE_GENERATED_SCHEMAS
     "orange_recording_start_declaration_v3:recording_start_declaration_v3"
     "orange_yolo_event_v6:yolo_event_v6"
     "orange_stream_manifest_v1:stream_manifest_v1"
+    "orange_pose_event_v4:pose_event_v4"
+    "orange_crop_ledger_v2:crop_ledger_v2"
+    "orange_camera_delivery_v1:camera_delivery_v1"
+    "orange_recording_subject_confirmation_v3:recording_subject_confirmation_v3"
+    "orange_recording_subject_reference_v4:recording_subject_reference_v4"
+    "orange_calibration_dish_rim_gate_evaluation_v2:dish_rim_gate_evaluation_v2"
 )
 set(ORANGE_CODEGEN "${CMAKE_SOURCE_DIR}/tools/schema_codegen/codegen.py")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ORANGE_CODEGEN}")

@@ -1,0 +1,29 @@
+{
+  "schema_id": "orange.pose_event",
+  "schema_version": 4,
+  "event_sequence": 1200,
+  "event_kind": "pose_result",
+  "camera_serial": "2010093",
+  "frame": {
+    "stream_frame_id": 1300,
+    "camera_frame_id": 1207,
+    "recording_frame_id": 1200,
+    "record_active": true
+  },
+  "timestamps": {
+    "camera_timestamp": 1797779412000000000,
+    "timestamp_sys_ns": 1797779375009100000,
+    "event_epoch_us": 1797779375011000,
+    "event_monotonic_us": 17000000
+  },
+  "regions": [],
+  "latency_ms": {
+    "capture_to_detect_done": 1.842,
+    "detect_to_crop_worker_start": 0.0,
+    "crop_worker_start_to_crop_ready": 0.0,
+    "detect_to_crop_ready": 0.0,
+    "crop_ready_to_pose_start": 0.0,
+    "pose_start_to_pose_done": 0.611,
+    "capture_to_pose_done": 2.453
+  }
+}

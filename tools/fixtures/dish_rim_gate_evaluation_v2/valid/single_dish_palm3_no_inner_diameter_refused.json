@@ -1,0 +1,175 @@
+{
+  "schema_id": "orange.calibration.dish_rim_gate_evaluation",
+  "schema_version": 2,
+  "gate_id": "orange_dish_rim_auto_accept_v2",
+  "gate_version": 2,
+  "outcome": "refused",
+  "failures": [
+    "well_refused"
+  ],
+  "wells_refused": 1,
+  "camera_serial": "2010093",
+  "evaluated_at_utc": "2026-12-19T21:37:40Z",
+  "orange_build": {
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "commit_short": "aaaaaaaa",
+    "dirty_tracked": false
+  },
+  "requester": {
+    "transport": "local_control_socket",
+    "peer": {
+      "uid": 1000,
+      "gid": 1000,
+      "pid": 4242,
+      "user": "jeremy"
+    },
+    "request_id": "r1",
+    "operation_id": "op1",
+    "command_source": "orange_local_control_client",
+    "received_at_utc": "2026-12-19T21:37:40Z"
+  },
+  "declared_by": "delahantyj",
+  "layout": "single_dish",
+  "limits": {
+    "radius_tolerance_fraction": 0.02,
+    "radius_tolerance_floor_mm": 0.8,
+    "max_center_shift_mm": 2.53,
+    "max_radius_change_mm": 0.66,
+    "edge_min_fraction": 0.4,
+    "edge_point_count": 720,
+    "edge_min_step_dn": 12.0,
+    "edge_search_px": 6.0,
+    "required_hough_pass_index": 1,
+    "water_refractive_index": 1.333,
+    "dimension_rule": "sample_then_part_v1",
+    "radius_band_rule": "max_fraction_or_floor_mm_v1",
+    "observation_rule": "every_well_must_pass"
+  },
+  "inputs": {
+    "rig_config": {
+      "status": "pinned",
+      "rig_id": "omnifin0",
+      "rig_geometry_revision": 19,
+      "path": "/etc/pancakebatter/rigs/omnifin0.yml",
+      "sha256": "sha256:deeb98c9088d1a4c69821b79f9d1b49b01f7ff6ac76d207e0b1985e886e4ef7b"
+    },
+    "rig_parts": {
+      "status": "pinned",
+      "sidecar_path": "/etc/pancakebatter/parts/omnifin0/parts.source",
+      "sidecar_sha256": "sha256:2133d78b8cf628a9138058f2fc5cc5601c0d3a6d0c39474c5839b7fcd43b6300",
+      "hardware_library_commit": "ee4287dc3de14fd1ecfdf5db9f3159d16190d0cd"
+    },
+    "part_selection": {
+      "source": "local_control_request",
+      "part_id": "tank.fish_imaging.palm3",
+      "sample_id": null
+    },
+    "part": {
+      "status": "pinned",
+      "part_id": "tank.fish_imaging.palm3",
+      "path": "/etc/pancakebatter/parts/omnifin0/tank.fish_imaging.palm3.yml",
+      "sha256": "sha256:961ecb3920f32f9bc5447b14719c33ad6352262079c234541539ea6c633b67b5",
+      "part_status": "draft"
+    },
+    "sample": null,
+    "fish_plane_scale": {
+      "path": "/home/jeremy/orange_data/calibrations/registration_inputs/shadow_20261216/fish_plane_scale_shadow_1119_rim_a2a3img_20261216.json",
+      "sha256": "sha256:29d44206b42bc4ae08d112c19f5b0a2a3191c62becd8a8b9271ecc8b9e631f71",
+      "s_floor_px_per_mm": 53.35943011236183,
+      "k_px": 40071.78705425561,
+      "p_floor_mm": 8.13,
+      "e_mm": 1.5
+    }
+  },
+  "image": {
+    "width_px": 4512,
+    "height_px": 4512
+  },
+  "wells": [
+    {
+      "well_id": null,
+      "outcome": "refused",
+      "failures": [
+        "inner_diameter_missing",
+        "wall_height_missing"
+      ],
+      "dimensions": {
+        "inner_diameter": {
+          "value_mm": null,
+          "status": "missing",
+          "from": "none",
+          "source": null
+        },
+        "wall_height": {
+          "value_mm": null,
+          "status": "missing",
+          "from": "none",
+          "source": null
+        }
+      },
+      "fit": {
+        "center_px": {
+          "x": 2182.470703125,
+          "y": 2234.794921875
+        },
+        "radius_px": 2158.787109375
+      },
+      "checks": {
+        "radius_in_physical_range": {
+          "passed": false,
+          "radius_px": 2158.7871,
+          "radius_mm": null,
+          "z_low_mm": null,
+          "z_high_mm": null,
+          "px_per_mm_low": null,
+          "px_per_mm_high": null,
+          "expected_low_px": null,
+          "expected_high_px": null,
+          "band_half_width_mm": null,
+          "band_basis": "not_computed",
+          "accept_low_px": null,
+          "accept_high_px": null,
+          "accept_low_mm": null,
+          "accept_high_mm": null
+        },
+        "change_from_anchor": {
+          "passed": false,
+          "px_per_mm": null,
+          "max_center_shift_px": null,
+          "max_radius_change_px": null,
+          "anchor_circle": {
+            "center_px": {
+              "x": 2199.3141934023633,
+              "y": 2261.349149890761
+            },
+            "radius_px": 2142.087274967691
+          },
+          "center_shift_px": 31.4457,
+          "center_shift_mm": null,
+          "radius_change_px": 16.6998,
+          "radius_change_mm": null
+        },
+        "edge_support": {
+          "passed": true,
+          "fraction": 0.91
+        },
+        "first_hough_pass": {
+          "passed": true,
+          "hough_pass_index": 1
+        }
+      }
+    }
+  ],
+  "anchor": {
+    "artifact_id": "dishrim_2026-12-16T22_22_54Z_2010093",
+    "observation_sha256": "sha256:04c85e4a361c9259f6748d21c948cd6d228371ffa18fab58c25a203fd60328f2",
+    "observation_schema_version": 3,
+    "created_utc": "2026-12-16T22:22:54Z",
+    "acceptance_basis": "operator_review",
+    "part_id": null
+  },
+  "drift": {
+    "rule": "compare_to_last_operator_reviewed_fit",
+    "chain_depth": 2
+  }
+}

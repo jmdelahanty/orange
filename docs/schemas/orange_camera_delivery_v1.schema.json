@@ -1,0 +1,727 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orange.camera_delivery.v1",
+  "title": "Orange per-camera delivery of a recording (version 1 DRAFT)",
+  "description": "DRAFT 2026-12-20 (arena groups, design doc Phase 1); not written by Orange yet and not agreed with Palette, Citrus or the transfer sealer (pancake-plate). Cam<serial>_camera_delivery.json at the recording root: one per camera per recording, the camera's parent declaration. It names the acquisition session, the camera, the sealed start snapshot, the arena group the camera recorded under (arena_group_id, group-fit sha256, region_count, region_ids), every camera-level file with its sha256 and size, every declared child stream keyed (arena_group_id, region_id, stream_kind) with its orange.stream_manifest v1 path, sha256 and declared outcome, and each region's declared outcome. Every camera gets one: arena_layout single_dish cameras (no group) carry arena_group, regions and children null and list their full-frame and crop media (declared as today by recording_session.json recording_outputs) under other_files, so the undeclared-file rule is the same for every camera. Written by the finalizer after every recorder of the camera has exited (finalized or failed) and every stream manifest is written, after LogWriter::SealFolder (it hashes the per-frame logs) and before recording_session.json, which names each camera's delivery by path and sha256; never rewritten (a repair writes a new delivery whose supersedes_sha256 names the old one, and Palette re-imports the whole camera delivery). Intake (Palette, intake-workflow, Jeremy 2026-12-20): a region whose declared_outcome is failed, or whose finalized streams are refused at admission, gets no recording row; the refusal is recorded on the parent with region_id and a refusal code; the parent row is always written once the delivery-level checks pass. Delivery-level faults refuse the whole camera delivery: an undeclared file in the camera's scope, a declared file or stream manifest that is missing or whose digest differs, a region_count or region_id set that differs between this document, the group fit, the YOLO log header, regions and children, or a bad camera-level file. Rules jsonschema cannot state, checked by the writer and readers: (1) scope: scope.file_name_prefix is 'Cam' + camera_serial + '_'; a file belongs to this camera when its base name starts with that prefix or it lies under one of scope.directories; directories of two cameras never nest or overlap; every path this document or its children's manifests list lies in scope; the sealed files in scope are exactly the camera_files and other_files entries with exists true, the children's manifests, the files their manifests list with exists true, and this document; a file listed with exists false is absent. (2) paths: every relative_path is unique across camera_files, other_files, the children's manifests and their files. (3) group: arena_group.fit_sha256 equals camera_files.arena_group_fit.sha256, the raw bytes of an orange.arena_group v1 document whose arena_group_id and camera_serial equal this document's; region_ids are ascending, unique, exactly 1..region_count and equal the fit's regions[].region_id; the YOLO log's session_header arena_group (orange.yolo_event v6) names the same arena_group_id, group_fit_sha256 and region_count, and its group_fit_relative_path equals camera_files.arena_group_fit.relative_path (the orange.pose_event v4 header likewise when pose is on). (4) regions: regions[] lists each region_id of region_ids once, ascending, with the fit's arena_id; a region's declared_outcome is finalized exactly when both its children are finalized. (5) children: exactly one child per (region_id, stream_kind) for every region_id and both stream kinds (2 x region_count children, ordered by region_id then arena_region before subject_crop); every child's arena_group_id equals arena_group.arena_group_id; manifest_sha256 is the sha256 of the raw bytes at manifest_relative_path, an orange.stream_manifest v1 whose recording_key equals (session_id, camera_serial, arena_group_id, region_id), whose stream_kind, stream_id and outcome equal the child's, whose start_snapshot_sha256 and arena_group.fit_sha256 equal this document's, and whose failure.reason_code and container_state equal the child's failure; stream_id is unique; the set of children equals the arena outputs the start snapshot declared for this camera. (6) frame window: frame_window.master_frames_in_window equals every child manifest's counters.master_frames_in_window where counters is not null, and the master frame journal's row count for the window; first and last recording_frame_id are null exactly when it is 0. (7) camera files: content_schema names what the file holds (yolo_event_log: orange.yolo_event v6 for arena_group, v5 or v3 otherwise; pose_event_log: orange.pose_event v4 for arena_group, v3 otherwise; arena_group_fit: orange.arena_group v1; master_frame_journal: orange.recording.master_frame_journal v2), null for images; empty_background_image is null exactly when empty_background is null; crop_ledger is a single_dish camera's v1 ledger only (an arena_group camera's ledgers are per subject_crop stream); context_image and empty_background_image have the source frame size of the fit. (8) other_files: clip_index is set only for full_frame_output and crop_output files and runs 0..K-1 with the recording's clips.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_id",
+    "schema_version",
+    "written_at_utc",
+    "session_id",
+    "camera_serial",
+    "start_snapshot_sha256",
+    "supersedes_sha256",
+    "arena_layout",
+    "arena_group",
+    "scope",
+    "frame_window",
+    "empty_background",
+    "camera_files",
+    "other_files",
+    "regions",
+    "children"
+  ],
+  "properties": {
+    "schema_id": {
+      "const": "orange.camera_delivery"
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "written_at_utc": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 40,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z(?![\\s\\S])"
+    },
+    "session_id": {
+      "description": "The acquisition session: recording_session.json session_id (= master frame journal recording_id); the session input of Palette's identity key, the same value as every child's recording_key.session_id.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_.-]+(?![\\s\\S])"
+    },
+    "camera_serial": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[0-9]+(?![\\s\\S])"
+    },
+    "start_snapshot_sha256": {
+      "description": "sha256 of the sealed recording_snapshot_start.json that declared this camera's outputs.",
+      "$ref": "#/$defs/sha256"
+    },
+    "supersedes_sha256": {
+      "description": "null for the first delivery of this camera in this recording; a repaired delivery names the sha256 of the delivery it replaces (Palette re-imports the whole camera delivery).",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 71,
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "arena_layout": {
+      "description": "As the start snapshot's geometry contract (orange.recording.geometry_contract v4 cameras.<serial>.arena_layout; absent there means single_dish). arena_group: several dishes of one part under the camera, no full-frame video, two streams per region. single_dish: today's camera (full-frame and crop outputs from recording_session.json).",
+      "enum": [
+        "single_dish",
+        "arena_group"
+      ]
+    },
+    "arena_group": {
+      "description": "The group the camera recorded under, constant for the recording; null for single_dish.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "arena_group_id",
+        "fit_sha256",
+        "region_count",
+        "region_ids"
+      ],
+      "properties": {
+        "arena_group_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_]+(?![\\s\\S])"
+        },
+        "fit_sha256": {
+          "description": "The group-fit digest: sha256 of the raw bytes of camera_files.arena_group_fit.",
+          "$ref": "#/$defs/sha256"
+        },
+        "region_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "region_ids": {
+          "description": "Every region of the fit, ascending: exactly 1..region_count.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/region_id"
+          }
+        }
+      }
+    },
+    "scope": {
+      "description": "Which files of the recording belong to this camera, so that an undeclared file is decidable and is charged to this camera's delivery (a file in no camera's scope that the sealer's recording-level profile does not name refuses the whole recording).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file_name_prefix",
+        "directories"
+      ],
+      "properties": {
+        "file_name_prefix": {
+          "description": "'Cam' + camera_serial + '_': any file whose base name starts with it, in any directory, is this camera's.",
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 40,
+          "pattern": "^Cam[0-9]+_(?![\\s\\S])"
+        },
+        "directories": {
+          "description": "Directories wholly owned by this camera: every file below them is this camera's. Empty when the prefix alone covers the camera's files.",
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/relative_path"
+          }
+        }
+      }
+    },
+    "frame_window": {
+      "description": "The camera frames of the recording window, from the camera's master frame journal; every child stream counts against it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "master_frames_in_window",
+        "first_recording_frame_id",
+        "last_recording_frame_id"
+      ],
+      "properties": {
+        "master_frames_in_window": {
+          "$ref": "#/$defs/uint64"
+        },
+        "first_recording_frame_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 18446744073709551615
+        },
+        "last_recording_frame_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 18446744073709551615
+        }
+      }
+    },
+    "empty_background": {
+      "description": "The empty-background capture the recording attached (orange.recording.empty_background capture_attached); null when it attached none. The descriptor is recording-level; this camera's image is camera_files.empty_background_image.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "capture_id",
+        "descriptor_sha256"
+      ],
+      "properties": {
+        "capture_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_-]+(?![\\s\\S])"
+        },
+        "descriptor_sha256": {
+          "description": "sha256 of the recording's empty_background/background.json.",
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "camera_files": {
+      "description": "The camera-level files the intake checks one by one (a bad one refuses the whole camera delivery). Each is declared even when it is missing (exists false), so a missing file is a declared-missing fault, not an absence; null means the camera has no such file by design.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "yolo_event_log",
+        "pose_event_log",
+        "arena_group_fit",
+        "context_image",
+        "empty_background_image",
+        "master_frame_journal",
+        "crop_ledger"
+      ],
+      "properties": {
+        "yolo_event_log": {
+          "description": "Cam<serial>_yolo_events.jsonl: orange.yolo_event v6 for an arena_group camera (every raw box with its region assignment; boxes no single region holds belong to this parent), v5 or v3 otherwise; null when detection was off.",
+          "$ref": "#/$defs/declared_file"
+        },
+        "pose_event_log": {
+          "description": "Cam<serial>_pose_events.jsonl: orange.pose_event v4 for an arena_group camera (one entry per region per frame), v3 otherwise; null when pose was off.",
+          "$ref": "#/$defs/declared_file"
+        },
+        "arena_group_fit": {
+          "description": "The sealed copy of the orange.arena_group v1 file the camera recorded under; null for single_dish.",
+          "$ref": "#/$defs/declared_file"
+        },
+        "context_image": {
+          "description": "A full-frame still of the camera at record start (an arena_group camera has no full-frame video); null for single_dish.",
+          "$ref": "#/$defs/declared_file"
+        },
+        "empty_background_image": {
+          "description": "This camera's empty-dish median image from the attached capture (every region's background is read inside its stream_rect); null when no capture was attached.",
+          "$ref": "#/$defs/declared_file"
+        },
+        "master_frame_journal": {
+          "description": "Cam<serial>_master_frames_v2.csv (orange.recording.master_frame_journal v2), the frame-count authority every child counts against.",
+          "$ref": "#/$defs/declared_file"
+        },
+        "crop_ledger": {
+          "description": "single_dish only: Cam<serial>_crop_meta.csv (crop ledger v1, one file per camera); null when none was written, and always null for an arena_group camera, whose crop ledgers (orange.crop_ledger v2) are one per subject_crop stream, listed by that stream's manifest (role crop_metadata).",
+          "$ref": "#/$defs/declared_file"
+        }
+      }
+    },
+    "other_files": {
+      "description": "Every other file in the camera's scope that is not a child stream's: perf and diagnostic CSVs, recorder logs, and for single_dish the full-frame and crop media of recording_session.json recording_outputs (checked there by the sealer, as today).",
+      "type": "array",
+      "maxItems": 65536,
+      "items": {
+        "$ref": "#/$defs/other_file"
+      }
+    },
+    "regions": {
+      "description": "One entry per region_id, ascending; null for single_dish. A failed region gets no Palette recording row; its refusal is recorded on the parent.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/region"
+      }
+    },
+    "children": {
+      "description": "The declared child streams: two per region (arena_region, subject_crop); null for single_dish.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "minItems": 2,
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/child"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "arena_layout": {
+            "const": "arena_group"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "arena_group": {
+            "type": "object"
+          },
+          "regions": {
+            "type": "array"
+          },
+          "children": {
+            "type": "array"
+          },
+          "camera_files": {
+            "properties": {
+              "yolo_event_log": {
+                "type": "object",
+                "properties": {
+                  "content_schema": {
+                    "type": "object",
+                    "properties": {
+                      "schema_id": {
+                        "const": "orange.yolo_event"
+                      },
+                      "schema_version": {
+                        "const": 6
+                      }
+                    }
+                  }
+                }
+              },
+              "arena_group_fit": {
+                "type": "object"
+              },
+              "pose_event_log": {
+                "properties": {
+                  "content_schema": {
+                    "type": "object",
+                    "properties": {
+                      "schema_id": {
+                        "const": "orange.pose_event"
+                      },
+                      "schema_version": {
+                        "const": 4
+                      }
+                    }
+                  }
+                }
+              },
+              "context_image": {
+                "type": "object"
+              },
+              "master_frame_journal": {
+                "type": "object"
+              },
+              "crop_ledger": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "arena_layout": {
+            "const": "single_dish"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "arena_group": {
+            "type": "null"
+          },
+          "regions": {
+            "type": "null"
+          },
+          "children": {
+            "type": "null"
+          },
+          "camera_files": {
+            "properties": {
+              "arena_group_fit": {
+                "type": "null"
+              },
+              "context_image": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "minLength": 71,
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "uint64": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18446744073709551615
+    },
+    "region_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16
+    },
+    "relative_path": {
+      "description": "Relative to the recording root, '/' separated; no leading '/', no '..'.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?![\\s\\S]*\\.\\.)[A-Za-z0-9_-][A-Za-z0-9_./-]*(?![\\s\\S])"
+    },
+    "content_schema": {
+      "description": "The schema the file's content follows; null for images and CSVs without one.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "schema_id",
+        "schema_version"
+      ],
+      "properties": {
+        "schema_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^orange\\.[a-z0-9_.]+(?![\\s\\S])"
+        },
+        "schema_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      }
+    },
+    "declared_file": {
+      "description": "A declared camera-level file; null when the camera has no such file by design.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "relative_path",
+        "exists",
+        "size_bytes",
+        "sha256",
+        "content_schema"
+      ],
+      "properties": {
+        "relative_path": {
+          "$ref": "#/$defs/relative_path"
+        },
+        "exists": {
+          "description": "false: the file was declared and is not there (a delivery-level fault for a camera-level file).",
+          "type": "boolean"
+        },
+        "size_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "sha256": {
+          "description": "Raw bytes of the file as sealed; null exactly when exists is false.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 71,
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+        },
+        "content_schema": {
+          "$ref": "#/$defs/content_schema"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "exists": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "size_bytes": {
+                "type": "integer"
+              },
+              "sha256": {
+                "type": "string"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "size_bytes": {
+                "type": "null"
+              },
+              "sha256": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "other_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "clip_index",
+        "relative_path",
+        "exists",
+        "size_bytes",
+        "sha256"
+      ],
+      "properties": {
+        "role": {
+          "description": "perf (Cam<serial>_*_perf.csv), diagnostic (acquisition cadence, ring release, owner push and the like), recorder_log (external recorder supervisor and stderr logs of this camera's streams), master_acquisition_evidence (orange.master_acquisition_evidence v2 of this camera), full_frame_output and crop_output (single_dish only: a video, metadata, keyframes, container finalization or summary file of recording_session.json recording_outputs.<serial>.full / .crop).",
+          "enum": [
+            "perf",
+            "diagnostic",
+            "recorder_log",
+            "master_acquisition_evidence",
+            "full_frame_output",
+            "crop_output"
+          ]
+        },
+        "clip_index": {
+          "description": "The rolling clip of a full_frame_output or crop_output file (0 for a single clip); null otherwise.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "relative_path": {
+          "$ref": "#/$defs/relative_path"
+        },
+        "exists": {
+          "type": "boolean"
+        },
+        "size_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 71,
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "exists": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "size_bytes": {
+                "type": "integer"
+              },
+              "sha256": {
+                "type": "string"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "size_bytes": {
+                "type": "null"
+              },
+              "sha256": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "region": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "region_id",
+        "arena_id",
+        "declared_outcome"
+      ],
+      "properties": {
+        "region_id": {
+          "$ref": "#/$defs/region_id"
+        },
+        "arena_id": {
+          "description": "The fit's arena_id for the region (Citrus canvas arena).",
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 16,
+          "pattern": "^arena_[1-9][0-9]*(?![\\s\\S])"
+        },
+        "declared_outcome": {
+          "description": "finalized: both streams of the region finalized; the region goes to per-region admission. failed: at least one stream failed; no recording row, a refusal on the parent.",
+          "enum": [
+            "finalized",
+            "failed"
+          ]
+        }
+      }
+    },
+    "child": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "arena_group_id",
+        "region_id",
+        "stream_kind",
+        "stream_id",
+        "manifest_relative_path",
+        "manifest_sha256",
+        "declared_outcome",
+        "failure"
+      ],
+      "properties": {
+        "arena_group_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_]+(?![\\s\\S])"
+        },
+        "region_id": {
+          "$ref": "#/$defs/region_id"
+        },
+        "stream_kind": {
+          "enum": [
+            "arena_region",
+            "subject_crop"
+          ]
+        },
+        "stream_id": {
+          "description": "The stream manifest's stream_id (a log label, never an identity input).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^Cam[0-9]+_[a-z0-9_]+(?![\\s\\S])"
+        },
+        "manifest_relative_path": {
+          "$ref": "#/$defs/relative_path"
+        },
+        "manifest_sha256": {
+          "description": "sha256 of the stream manifest's raw bytes. Orange writes a manifest for a failed stream too; a child whose manifest is missing is a declared output missing (delivery-level fault).",
+          "$ref": "#/$defs/sha256"
+        },
+        "declared_outcome": {
+          "description": "The manifest's outcome.",
+          "enum": [
+            "finalized",
+            "failed"
+          ]
+        },
+        "failure": {
+          "description": "Copied from the manifest's failure when declared_outcome is failed; null when finalized.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "reason_code",
+            "container_state"
+          ],
+          "properties": {
+            "reason_code": {
+              "enum": [
+                "recorder_crashed",
+                "recorder_exit_nonzero",
+                "container_not_finalized",
+                "frames_dropped",
+                "frame_identity_proof_failed",
+                "output_missing",
+                "stream_not_started"
+              ]
+            },
+            "container_state": {
+              "enum": [
+                "finalized",
+                "no_moov_atom",
+                "empty",
+                "missing"
+              ]
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "declared_outcome": {
+                "const": "finalized"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "failure": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "failure": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

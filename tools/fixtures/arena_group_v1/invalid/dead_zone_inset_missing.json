@@ -50,12 +50,12 @@
   },
   "transform": {
     "kind": "similarity_v1",
-    "scale_px_per_mm": 53.71,
-    "rotation_deg": 0.12,
+    "scale_px_per_mm": 53.7119,
+    "rotation_deg": 0.014,
     "translation_x_px": 2256.0,
-    "translation_y_px": 2256.2,
-    "rms_residual_px": 0.42,
-    "max_residual_px": 0.61
+    "translation_y_px": 2256.15,
+    "rms_residual_px": 0.18,
+    "max_residual_px": 0.24
   },
   "limits": {
     "max_abs_rotation_deg": 2.0,
@@ -81,7 +81,7 @@
       "radius_px": 1069.8,
       "rim_coverage": 0.94,
       "free_minus_known_radius_px": -0.6,
-      "residual_px": 0.42,
+      "residual_px": 0.08,
       "stream_rect": {
         "x_px": 0,
         "y_px": 0,
@@ -98,7 +98,7 @@
       "radius_px": 1069.8,
       "rim_coverage": 0.94,
       "free_minus_known_radius_px": -0.6,
-      "residual_px": 0.42,
+      "residual_px": 0.18,
       "dead_zone_inset_px": 40.0,
       "stream_rect": {
         "x_px": 2256,
@@ -116,7 +116,7 @@
       "radius_px": 1069.8,
       "rim_coverage": 0.94,
       "free_minus_known_radius_px": -0.6,
-      "residual_px": 0.42,
+      "residual_px": 0.18,
       "dead_zone_inset_px": 40.0,
       "stream_rect": {
         "x_px": 0,
@@ -134,7 +134,7 @@
       "radius_px": 1069.8,
       "rim_coverage": 0.94,
       "free_minus_known_radius_px": -0.6,
-      "residual_px": 0.42,
+      "residual_px": 0.24,
       "dead_zone_inset_px": 40.0,
       "stream_rect": {
         "x_px": 2256,

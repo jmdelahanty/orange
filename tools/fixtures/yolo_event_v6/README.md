@@ -12,8 +12,8 @@ drift.
 
 ## What changed from v5
 
-- **Session header `arena_group`** (required): `arena_group_id`, `group_fit_path` (absolute, as
-  handed to Citrus at START), `group_fit_sha256` (`sha256:` + hex of the fit file's raw bytes: the
+- **Session header `arena_group`** (required): `arena_group_id`, `group_fit_relative_path` (the sealed copy, relative to the
+  recording root; the absolute path is only in the START handoff to Citrus), `group_fit_sha256` (`sha256:` + hex of the fit file's raw bytes: the
   group-fit digest), `registration_id`, `region_count` (1..16), `assignment_rule`
   (`orange.arena_assignment` v1) and `selection_rule` (`highest_confidence_lowest_index_v1`). The
   rule id and the digest are recorded once here, not per detection. The group is constant for the
@@ -61,7 +61,7 @@ drift.
 
 ## Rules jsonschema cannot state (checked by the writer and readers)
 
-1. `group_fit_sha256` is the sha256 of the bytes at `group_fit_path`, and that file's
+1. `group_fit_sha256` is the sha256 of the bytes at `group_fit_relative_path`, and that file's
    `arena_group_id`, `registration_id`, `camera_serial` and region count equal the header's.
 2. When the filter is on, `target_filter.region_count` == `arena_group.region_count`.
 3. `detections[i].index == i == detections[i].arena_assignment.source_detection_index`.
@@ -115,12 +115,11 @@ Palette:
   (recording_frame_id, region_id)?
 
 Citrus:
-- Does Citrus read region selections from SHAMAN v2 (one box per region per frame), or every box
-  with its outcome code? The log records both.
-- Target filter per region: is it still target filter `rule_version` 1 (same rule, one instance
-  per region), or does the contract (agent-contracts `citrus-orange/target_filter_v1_2026-12-01.md`)
-  want a version 2 for per-region filtering? `enforce` with region_count > 1 is refused by v1 today.
-- `group_fit_path`: absolute path on pancake0 (as handed at START) or relative to the data root?
+- Answered by Citrus (2026-12-20): Citrus never reads this log; live it reads SHAMAN revision 5
+  (every box with region_id, outcome code and the selected-for-region flag) and uses
+  highest_confidence_lowest_index_v1 in the shadow phase. The per-region target filter is
+  rule_version 2 (v1 keeps its one-region meaning), which needs a target_filter contract v2. The
+  fit path in any sealed record is relative to the recording root.
 
 Orange (not partners):
 - Is the camera-level spatial mask still armed for an arena-group camera, and in which mode? The

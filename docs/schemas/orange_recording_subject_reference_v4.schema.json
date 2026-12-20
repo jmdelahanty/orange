@@ -1,0 +1,624 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orange.recording_subject_reference.v4",
+  "title": "Orange recording subject reference (MetaZebrobot identifiers per camera, per region for arena groups; version 4 DRAFT)",
+  "description": "DRAFT 2026-12-20 (arena groups, design doc Phase 1); not written by Orange yet, not agreed with Palette or Citrus; Palette admits versions 1 and 2 only. Orange keeps writing version 2 until this is agreed. One entry per recording camera, keyed by exact camera serial, in recording_snapshot_start.json session.subject_references (copied verbatim into recording_session.json subject_references): this schema describes ONE entry (each entry carries its own schema_id and schema_version, as in versions 1 and 2), because the block is a map keyed by serial and Orange's code generator needs an object root. Version 4 = version 2 plus arena groups. An entry has arena_layout single_dish (version 2's entry plus that one key) or arena_group: the camera's group fit (arena_group_id and sha256) and one region reference per region of the fit, keyed by the decimal region_id, each with region_id, arena_id and version 2's per-camera fields (status, reason, zebrobot, dish, dish_fish, dish_fish_lookup, subject_count) for that region's own declaration and its own MetaZebrobot lookup. It builds on version 2, not on the version 3 drafts (Orange's 2026-10-10 selected-fish draft and agent-contracts citrus-orange subject_declaration_v1 section 5's Citrus overlay), neither of which Orange writes or Palette admits; their fields are not carried, and the number 3 stays with them. Restated in the subset Orange's schema generator accepts (version 2 does not pass it): nullable objects are type [object, null] instead of oneOf with null; patterns end in (?![\\s\\S]); base_url and queried_at_utc patterns are anchored at both ends (UTC YYYY-MM-DDTHH:MM:SSZ, what Orange writes); the status rules are if/then on nested properties, and the dish_fish emptiness rule (a maxItems in v2's then) moves to S1. Rules jsonschema cannot state, checked by the writer and readers: (V1) one schema_version per block: Orange writes version 4 for every recording camera exactly when at least one recording camera has an arena group fit for the recording, and version 2 (unchanged) otherwise; every recording camera has an entry, keyed by exact serial (as in v2); (V2) arena_layout is arena_group if and only if the recording geometry contract v4 gives the camera arena_layout arena_group, and then arena_group (arena_group_id, sha256) equals that contract's cameras.<serial>.arena_group and subject_confirmation.json v3's pin for the camera; (V3) each regions key is the decimal region_id of its value; the region_id set equals the fit's (every region, none extra); each arena_id is the fit's for that region_id and arena_id values are unique across the block; (V4) a region (or a single_dish entry) is built from subject_confirmation.json v3's resolved values for it: a stated blank gives not_collected / declared_blank with subject_count null; no dish gives not_collected / no_dish_declared with the resolved subject_count; a dish gives the MetaZebrobot lookup of that dish_id with the resolved subject_count; (S1, v2) dish_fish is empty unless dish_fish_lookup.status is complete (so always for not_collected and lookup_failed); (S2, v2 validator) endpoint and fish_endpoint name the same dish id, and a collected dish.dish_id equals it; (S3) MetaZebrobot GET /version is read once per record start, so service_commit, service_commit_dirty and consumer_schema_sha256 are equal in every entry and region that has a zebrobot block; (S4) dish and dish_fish describe the source dish as MetaZebrobot served it at record start: when several regions name one dish they carry the same dish and the same dish_fish (every fish registered to that dish, not the fish in this arena); (T1) every integer is a JSON integer token (5.0 and true are refused).",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/single_dish_entry"
+    },
+    {
+      "$ref": "#/$defs/arena_group_entry"
+    }
+  ],
+  "$defs": {
+    "region_id": {
+      "description": "orange.arena_group v1 region_id of the camera's arena group fit.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16
+    },
+    "arena_id": {
+      "description": "The Citrus canvas arena name the fit gives this region (arena_1 .. arena_16); the key Citrus's per-arena acceptance and receipt use.",
+      "type": "string",
+      "minLength": 7,
+      "maxLength": 16,
+      "pattern": "^arena_[1-9][0-9]*(?![\\s\\S])"
+    },
+    "arena_group_pin": {
+      "description": "The camera's arena-group fit (V2): arena_group_id and the sha256 of arena_group.json's raw bytes. Palette's identity per arena stream is (acquisition session, camera_serial, arena_group_id, region_id).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "arena_group_id",
+        "sha256"
+      ],
+      "properties": {
+        "arena_group_id": {
+          "description": "orange.arena_group v1 arena_group_id of the fit.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_]+(?![\\s\\S])"
+        },
+        "sha256": {
+          "description": "sha256 of arena_group.json's raw bytes (the group-fit digest).",
+          "type": "string",
+          "minLength": 71,
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+        }
+      }
+    },
+    "error": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "detail_error",
+        "message"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "transport",
+            "http"
+          ]
+        },
+        "detail_error": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "MetaZebrobot detail.error (e.g. dish_not_found) when the body carried one."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "zebrobot": {
+      "description": "Version 2's block: the dish lookup's request and outcome. null for not_collected.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "base_url",
+        "endpoint",
+        "fish_endpoint",
+        "api_schema_version",
+        "queried_at_utc",
+        "http_status",
+        "error",
+        "service_commit",
+        "service_commit_dirty",
+        "consumer_schema_sha256"
+      ],
+      "properties": {
+        "base_url": {
+          "type": "string",
+          "pattern": "^http://[^\\u0000-\\u0020\\u007f]+(?![\\s\\S])"
+        },
+        "endpoint": {
+          "type": "string",
+          "pattern": "^/dishes/[^/]+/citrus-snapshot(?![\\s\\S])"
+        },
+        "fish_endpoint": {
+          "type": "string",
+          "pattern": "^/dishes/[^/]+/fish(?![\\s\\S])"
+        },
+        "api_schema_version": {
+          "type": "integer",
+          "const": 2
+        },
+        "queried_at_utc": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z(?![\\s\\S])"
+        },
+        "http_status": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "error": {
+          "$ref": "#/$defs/error"
+        },
+        "service_commit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{7,40}(?![\\s\\S])",
+          "description": "GET /version service_commit as served at record start (S3); null when not served or not read."
+        },
+        "service_commit_dirty": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "consumer_schema_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        }
+      }
+    },
+    "dish": {
+      "description": "Version 2's: the dish's MetaZebrobot identifiers as served; null unless collected.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "dish_id",
+        "dish_uuid",
+        "revision",
+        "updated_at"
+      ],
+      "properties": {
+        "dish_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dish_uuid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "updated_at": {
+          "type": "string",
+          "description": "As served by MetaZebrobot (YYYY-MM-DD HH:MM:SS)."
+        }
+      }
+    },
+    "fish": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fish_id",
+        "revision",
+        "updated_at"
+      ],
+      "properties": {
+        "fish_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "updated_at": {
+          "type": "string"
+        }
+      }
+    },
+    "dish_fish_lookup": {
+      "description": "Version 2's: the fish lookup's outcome; null for not_collected.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "http_status",
+        "error"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "failed",
+            "not_attempted"
+          ]
+        },
+        "http_status": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "error": {
+          "$ref": "#/$defs/error"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "error": {
+                "type": "object"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "error": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "region_reference": {
+      "description": "One region (arena) of an arena-group camera: its region_id and arena_id and version 2's per-camera fields for that region's own declaration and lookup (V3, V4).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "region_id",
+        "arena_id",
+        "status",
+        "reason",
+        "zebrobot",
+        "dish",
+        "dish_fish",
+        "dish_fish_lookup",
+        "subject_count"
+      ],
+      "properties": {
+        "region_id": {
+          "$ref": "#/$defs/region_id"
+        },
+        "arena_id": {
+          "$ref": "#/$defs/arena_id"
+        },
+        "status": {
+          "enum": [
+            "collected",
+            "not_collected",
+            "lookup_failed"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "description": "Empty when collected; otherwise non-empty (declared_blank, no_dish_declared, dish_lookup_http_404, dish_lookup_transport_failure, ...)."
+        },
+        "zebrobot": {
+          "$ref": "#/$defs/zebrobot"
+        },
+        "dish": {
+          "$ref": "#/$defs/dish"
+        },
+        "dish_fish": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fish"
+          },
+          "description": "Fish registered to the dish at record start, as served by /dishes/{dish_id}/fish; not the fish imaged, and for a region not the fish in that arena (S4)."
+        },
+        "dish_fish_lookup": {
+          "$ref": "#/$defs/dish_fish_lookup"
+        },
+        "subject_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 100000,
+          "description": "Declared number of animals this camera (single_dish) or this region records; null when not declared; never derived from the registry or dish_fish. Above 1 in a region is a dish_group of several larvae in one arena."
+        }
+      },
+      "allOf": [
+        {
+          "description": "collected: version 2's rule.",
+          "if": {
+            "properties": {
+              "status": {
+                "const": "collected"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "const": ""
+              },
+              "dish": {
+                "type": "object"
+              },
+              "zebrobot": {
+                "type": "object",
+                "properties": {
+                  "error": {
+                    "type": "null"
+                  },
+                  "http_status": {
+                    "const": 200
+                  }
+                }
+              },
+              "dish_fish_lookup": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "description": "not_collected: version 2's rule (dish_fish empty is S1).",
+          "if": {
+            "properties": {
+              "status": {
+                "const": "not_collected"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "minLength": 1
+              },
+              "zebrobot": {
+                "type": "null"
+              },
+              "dish": {
+                "type": "null"
+              },
+              "dish_fish_lookup": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "description": "lookup_failed: version 2's rule (dish_fish empty is S1).",
+          "if": {
+            "properties": {
+              "status": {
+                "const": "lookup_failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "minLength": 1
+              },
+              "dish": {
+                "type": "null"
+              },
+              "zebrobot": {
+                "type": "object",
+                "properties": {
+                  "error": {
+                    "type": "object"
+                  }
+                }
+              },
+              "dish_fish_lookup": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "not_attempted"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "single_dish_entry": {
+      "description": "A camera without an arena group: version 2's entry with schema_version 4 and arena_layout single_dish.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_id",
+        "schema_version",
+        "arena_layout",
+        "status",
+        "reason",
+        "zebrobot",
+        "dish",
+        "dish_fish",
+        "dish_fish_lookup",
+        "subject_count"
+      ],
+      "properties": {
+        "schema_id": {
+          "const": "orange.recording_subject_reference"
+        },
+        "schema_version": {
+          "type": "integer",
+          "const": 4
+        },
+        "arena_layout": {
+          "const": "single_dish"
+        },
+        "status": {
+          "enum": [
+            "collected",
+            "not_collected",
+            "lookup_failed"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "description": "Empty when collected; otherwise non-empty (declared_blank, no_dish_declared, dish_lookup_http_404, dish_lookup_transport_failure, ...)."
+        },
+        "zebrobot": {
+          "$ref": "#/$defs/zebrobot"
+        },
+        "dish": {
+          "$ref": "#/$defs/dish"
+        },
+        "dish_fish": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fish"
+          },
+          "description": "Fish registered to the dish at record start, as served by /dishes/{dish_id}/fish; not the fish imaged, and for a region not the fish in that arena (S4)."
+        },
+        "dish_fish_lookup": {
+          "$ref": "#/$defs/dish_fish_lookup"
+        },
+        "subject_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 100000,
+          "description": "Declared number of animals this camera (single_dish) or this region records; null when not declared; never derived from the registry or dish_fish. Above 1 in a region is a dish_group of several larvae in one arena."
+        }
+      },
+      "allOf": [
+        {
+          "description": "collected: version 2's rule.",
+          "if": {
+            "properties": {
+              "status": {
+                "const": "collected"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "const": ""
+              },
+              "dish": {
+                "type": "object"
+              },
+              "zebrobot": {
+                "type": "object",
+                "properties": {
+                  "error": {
+                    "type": "null"
+                  },
+                  "http_status": {
+                    "const": 200
+                  }
+                }
+              },
+              "dish_fish_lookup": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "description": "not_collected: version 2's rule (dish_fish empty is S1).",
+          "if": {
+            "properties": {
+              "status": {
+                "const": "not_collected"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "minLength": 1
+              },
+              "zebrobot": {
+                "type": "null"
+              },
+              "dish": {
+                "type": "null"
+              },
+              "dish_fish_lookup": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "description": "lookup_failed: version 2's rule (dish_fish empty is S1).",
+          "if": {
+            "properties": {
+              "status": {
+                "const": "lookup_failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "minLength": 1
+              },
+              "dish": {
+                "type": "null"
+              },
+              "zebrobot": {
+                "type": "object",
+                "properties": {
+                  "error": {
+                    "type": "object"
+                  }
+                }
+              },
+              "dish_fish_lookup": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "not_attempted"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "arena_group_entry": {
+      "description": "A camera with an arena group: the fit and one region reference per region, keyed by the decimal region_id (V2, V3). The camera itself has no status: each region has its own.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_id",
+        "schema_version",
+        "arena_layout",
+        "arena_group",
+        "regions"
+      ],
+      "properties": {
+        "schema_id": {
+          "const": "orange.recording_subject_reference"
+        },
+        "schema_version": {
+          "type": "integer",
+          "const": 4
+        },
+        "arena_layout": {
+          "const": "arena_group"
+        },
+        "arena_group": {
+          "$ref": "#/$defs/arena_group_pin"
+        },
+        "regions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(?:[1-9]|1[0-6])(?![\\s\\S])"
+          },
+          "minProperties": 1,
+          "maxProperties": 16,
+          "additionalProperties": {
+            "$ref": "#/$defs/region_reference"
+          }
+        }
+      }
+    }
+  }
+}

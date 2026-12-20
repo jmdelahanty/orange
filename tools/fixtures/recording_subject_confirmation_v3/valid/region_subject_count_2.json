@@ -1,0 +1,430 @@
+{
+  "schema_id": "orange.recording_subject_confirmation",
+  "schema_version": 3,
+  "confirmed_by": "run_spec",
+  "confirmed_at_utc": "2026-12-20T14:00:01Z",
+  "cameras": {
+    "2010093": {
+      "arena_group": {
+        "arena_group_id": "group_1",
+        "sha256": "sha256:04c0db7be78486c08454b31c7216b68969aa40d6c476cc7675662f600dc659ae"
+      },
+      "regions": {
+        "1": {
+          "region_id": 1,
+          "arena_id": "arena_1",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "2": {
+          "region_id": 2,
+          "arena_id": "arena_2",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "3": {
+          "region_id": 3,
+          "arena_id": "arena_3",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "4": {
+          "region_id": 4,
+          "arena_id": "arena_4",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        }
+      }
+    },
+    "2010094": {
+      "arena_group": {
+        "arena_group_id": "group_1",
+        "sha256": "sha256:c625d78bdcf8599275a9db7a283644616816ef546b8283f119620f3f74e0502c"
+      },
+      "regions": {
+        "1": {
+          "region_id": 1,
+          "arena_id": "arena_5",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "2": {
+          "region_id": 2,
+          "arena_id": "arena_6",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "3": {
+          "region_id": 3,
+          "arena_id": "arena_7",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "4": {
+          "region_id": 4,
+          "arena_id": "arena_8",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        }
+      }
+    },
+    "2010095": {
+      "arena_group": {
+        "arena_group_id": "group_1",
+        "sha256": "sha256:372049f14c73e6a31139b7bb894a1ef27bcca6092290c5de4bdadf3e2032f55c"
+      },
+      "regions": {
+        "1": {
+          "region_id": 1,
+          "arena_id": "arena_9",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 2,
+          "blank": false
+        },
+        "2": {
+          "region_id": 2,
+          "arena_id": "arena_10",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "3": {
+          "region_id": 3,
+          "arena_id": "arena_11",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "4": {
+          "region_id": 4,
+          "arena_id": "arena_12",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        }
+      }
+    },
+    "2010096": {
+      "arena_group": {
+        "arena_group_id": "group_1",
+        "sha256": "sha256:9bf5f5e17f1d0db9c4e190a994d4ab3f36fc71bdff15c750472a7105e1a585b8"
+      },
+      "regions": {
+        "1": {
+          "region_id": 1,
+          "arena_id": "arena_13",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "2": {
+          "region_id": 2,
+          "arena_id": "arena_14",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "3": {
+          "region_id": 3,
+          "arena_id": "arena_15",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        },
+        "4": {
+          "region_id": 4,
+          "arena_id": "arena_16",
+          "dish_id": "20261219_clutch_A",
+          "subject_count": 1,
+          "blank": false
+        }
+      }
+    }
+  },
+  "config": {
+    "schema_version": 3,
+    "cameras": {
+      "2010093": {
+        "regions": [
+          {
+            "region_id": 1,
+            "arena_id": "arena_1",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 2,
+            "arena_id": "arena_2",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 3,
+            "arena_id": "arena_3",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 4,
+            "arena_id": "arena_4",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          }
+        ]
+      },
+      "2010094": {
+        "regions": [
+          {
+            "region_id": 1,
+            "arena_id": "arena_5",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 2,
+            "arena_id": "arena_6",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 3,
+            "arena_id": "arena_7",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 4,
+            "arena_id": "arena_8",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          }
+        ]
+      },
+      "2010095": {
+        "regions": [
+          {
+            "region_id": 1,
+            "arena_id": "arena_9",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 2
+          },
+          {
+            "region_id": 2,
+            "arena_id": "arena_10",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 3,
+            "arena_id": "arena_11",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 4,
+            "arena_id": "arena_12",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          }
+        ]
+      },
+      "2010096": {
+        "regions": [
+          {
+            "region_id": 1,
+            "arena_id": "arena_13",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 2,
+            "arena_id": "arena_14",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 3,
+            "arena_id": "arena_15",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 4,
+            "arena_id": "arena_16",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          }
+        ]
+      }
+    }
+  },
+  "declaration": {
+    "schema_id": "orange.recording_start_declaration",
+    "schema_version": 3,
+    "declared_by": "delahantyj",
+    "recording_intent": "stimulus_experiment",
+    "subject_references": {
+      "schema_version": 3,
+      "cameras": {
+        "2010093": {
+          "regions": [
+            {
+              "region_id": 1,
+              "arena_id": "arena_1",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 2,
+              "arena_id": "arena_2",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 3,
+              "arena_id": "arena_3",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 4,
+              "arena_id": "arena_4",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            }
+          ]
+        },
+        "2010094": {
+          "regions": [
+            {
+              "region_id": 1,
+              "arena_id": "arena_5",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 2,
+              "arena_id": "arena_6",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 3,
+              "arena_id": "arena_7",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 4,
+              "arena_id": "arena_8",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            }
+          ]
+        },
+        "2010095": {
+          "regions": [
+            {
+              "region_id": 1,
+              "arena_id": "arena_9",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 2
+            },
+            {
+              "region_id": 2,
+              "arena_id": "arena_10",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 3,
+              "arena_id": "arena_11",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 4,
+              "arena_id": "arena_12",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            }
+          ]
+        },
+        "2010096": {
+          "regions": [
+            {
+              "region_id": 1,
+              "arena_id": "arena_13",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 2,
+              "arena_id": "arena_14",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 3,
+              "arena_id": "arena_15",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            },
+            {
+              "region_id": 4,
+              "arena_id": "arena_16",
+              "dish_id": "20261219_clutch_A",
+              "subject_count": 1
+            }
+          ]
+        }
+      }
+    },
+    "source": {
+      "kind": "orchard_run_plan",
+      "repo": "jmdelahanty/orchard",
+      "commit": "ccbdd67da37f27732dd68bb0fd335d91fd86e4f6",
+      "path": "specs/omnifin0-dot-contrast-corners/run_plans/example_one_session.plan.yaml",
+      "file_sha256": "221e0914a0c0e545e87180f7a2bf6d9043195fe3ebc598490b90885355f871a9",
+      "tree_dirty": false,
+      "plan_id": "omnifin0-dot-contrast-corners-example",
+      "plan_revision": 5,
+      "plan_session_id": "S1",
+      "plan_sha256": "328901b36094e73885eba780dd53c8261e9f23656e3e44ebd891876227bdf2ef",
+      "plan_hash_rule": "orchard_run_plan_v1_plan_sha256",
+      "sign_off": {
+        "entry_id": "signoff-1",
+        "entry_sha256": "89e62a0cab49f676438bf8a29a69c5d7c3300168a467261d05d9d38990592573",
+        "by": "delahantyj",
+        "at_utc": "2026-11-18T14:55:00Z",
+        "record_path": "specs/omnifin0-dot-contrast-corners/run_plans/example_one_session.record.yaml",
+        "record_commit": "ccbdd67da37f27732dd68bb0fd335d91fd86e4f6"
+      },
+      "generator": {
+        "repo": "jmdelahanty/orchard",
+        "commit": "ccbdd67da37f27732dd68bb0fd335d91fd86e4f6",
+        "tool": "tools/declare.py"
+      },
+      "plan_copy_relative_path": "run_plan/221e0914a0c0e545e87180f7a2bf6d9043195fe3ebc598490b90885355f871a9.yaml",
+      "plan_json_copy_relative_path": "run_plan/328901b36094e73885eba780dd53c8261e9f23656e3e44ebd891876227bdf2ef.json",
+      "sign_off_copy_relative_path": "run_plan/sign_off/89e62a0cab49f676438bf8a29a69c5d7c3300168a467261d05d9d38990592573.json"
+    }
+  },
+  "requester": {
+    "transport": "run_spec",
+    "spec_path": "/home/jeremy/orange/experiment_specs/example_arena_groups_run_spec.json",
+    "spec_sha256": "bb64125093ed4192bcb41462bfc71f1f1ae176ef0538ce36c6fe54a4bf445c40",
+    "spec_copy_relative_path": "run_spec/bb64125093ed4192bcb41462bfc71f1f1ae176ef0538ce36c6fe54a4bf445c40.json",
+    "run_stamp": null,
+    "experiment_id": "example_arena_groups",
+    "user": "jeremy"
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "schema_id": "orange.pose_event",
+  "schema_version": 4,
+  "event_sequence": 1202,
+  "event_kind": "pose_result",
+  "camera_serial": "2010093",
+  "frame": {
+    "stream_frame_id": 1302,
+    "camera_frame_id": 1209,
+    "recording_frame_id": 1202,
+    "record_active": true
+  },
+  "timestamps": {
+    "camera_timestamp": 1797779412020000000,
+    "timestamp_sys_ns": 1797779375029100000,
+    "event_epoch_us": 1797779375031000,
+    "event_monotonic_us": 17020000
+  },
+  "regions": [
+    {
+      "region_id": 1,
+      "source_detection_index": 0,
+      "detection_confidence": 0.4105,
+      "subject_crop": {
+        "x_px": 1060,
+        "y_px": 638,
+        "width_px": 384,
+        "height_px": 384
+      },
+      "pose_crop": {
+        "x_px": 1156,
+        "y_px": 734,
+        "width_px": 192,
+        "height_px": 192
+      },
+      "pose": {
+        "status": "no_result",
+        "instance_count": 0
+      },
+      "poses": []
+    },
+    {
+      "region_id": 2,
+      "source_detection_index": 1,
+      "detection_confidence": 0.879,
+      "subject_crop": {
+        "x_px": 2785,
+        "y_px": 994,
+        "width_px": 384,
+        "height_px": 384
+      },
+      "pose_crop": {
+        "x_px": 2881,
+        "y_px": 1090,
+        "width_px": 192,
+        "height_px": 192
+      },
+      "pose": {
+        "status": "failed",
+        "instance_count": 0,
+        "error": "tensorrt enqueueV3 returned false"
+      },
+      "poses": []
+    },
+    {
+      "region_id": 3,
+      "source_detection_index": 2,
+      "detection_confidence": 0.9466,
+      "subject_crop": {
+        "x_px": 949,
+        "y_px": 3892,
+        "width_px": 384,
+        "height_px": 384
+      },
+      "pose_crop": {
+        "x_px": 1045,
+        "y_px": 3988,
+        "width_px": 192,
+        "height_px": 192
+      },
+      "pose": {
+        "status": "poses",
+        "instance_count": 1
+      },
+      "poses": [
+        {
+          "index": 0,
+          "confidence": 0.93,
+          "keypoints": [
+            {
+              "x_px": 103.064,
+              "y_px": 95.552,
+              "confidence": 0.9711,
+              "visible": true
+            },
+            {
+              "x_px": 90.467,
+              "y_px": 93.955,
+              "confidence": 0.9402,
+              "visible": true
+            },
+            {
+              "x_px": 87.48,
+              "y_px": 103.696,
+              "confidence": 0.9356,
+              "visible": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "region_id": 4,
+      "source_detection_index": 3,
+      "detection_confidence": 0.8123,
+      "subject_crop": {
+        "x_px": 4128,
+        "y_px": 3189,
+        "width_px": 384,
+        "height_px": 384
+      },
+      "pose_crop": {
+        "x_px": 4304,
+        "y_px": 3285,
+        "width_px": 192,
+        "height_px": 192
+      },
+      "pose": {
+        "status": "poses",
+        "instance_count": 1
+      },
+      "poses": [
+        {
+          "index": 0,
+          "confidence": 0.94,
+          "keypoints": [
+            {
+              "x_px": 103.434,
+              "y_px": 95.182,
+              "confidence": 0.9711,
+              "visible": true
+            },
+            {
+              "x_px": 90.837,
+              "y_px": 94.325,
+              "confidence": 0.9402,
+              "visible": true
+            },
+            {
+              "x_px": 87.11,
+              "y_px": 104.066,
+              "confidence": 0.9356,
+              "visible": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "latency_ms": {
+    "capture_to_detect_done": 1.842,
+    "detect_to_crop_worker_start": 0.0,
+    "crop_worker_start_to_crop_ready": 0.0,
+    "detect_to_crop_ready": 0.0,
+    "crop_ready_to_pose_start": 0.0,
+    "pose_start_to_pose_done": 0.611,
+    "capture_to_pose_done": 2.453
+  }
+}

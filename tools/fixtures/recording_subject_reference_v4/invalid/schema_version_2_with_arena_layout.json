@@ -1,0 +1,990 @@
+{
+  "2010093": {
+    "schema_id": "orange.recording_subject_reference",
+    "schema_version": 4,
+    "arena_layout": "arena_group",
+    "arena_group": {
+      "arena_group_id": "group_1",
+      "sha256": "sha256:04c0db7be78486c08454b31c7216b68969aa40d6c476cc7675662f600dc659ae"
+    },
+    "regions": {
+      "1": {
+        "region_id": 1,
+        "arena_id": "arena_1",
+        "status": "collected",
+        "reason": "",
+        "zebrobot": {
+          "base_url": "http://zebrobot.example",
+          "endpoint": "/dishes/20261219_clutch_A/citrus-snapshot",
+          "fish_endpoint": "/dishes/20261219_clutch_A/fish",
+          "api_schema_version": 2,
+          "queried_at_utc": "2026-12-20T14:00:01Z",
+          "http_status": 200,
+          "error": null,
+          "service_commit": "f5cdb967c6b462fbff28065f38039d3530692136",
+          "service_commit_dirty": false,
+          "consumer_schema_sha256": "72e82eab86ad5138f771777b581741040b8e2dbca8f17d129bf57dba82ab394e"
+        },
+        "dish": {
+          "dish_id": "20261219_clutch_A",
+          "dish_uuid": "3f1d2c4b-8a7e-4f60-9b21-5c0e7d9a1b42",
+          "revision": 3,
+          "updated_at": "2026-12-20 13:40:12"
+        },
+        "dish_fish": [
+          {
+            "fish_id": "7c0e0000-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0001-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0002-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0003-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0004-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0005-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0006-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0007-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0008-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0009-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000a-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000b-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000c-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000d-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000e-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000f-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          }
+        ],
+        "dish_fish_lookup": {
+          "status": "complete",
+          "http_status": 200,
+          "error": null
+        },
+        "subject_count": 1
+      },
+      "2": {
+        "region_id": 2,
+        "arena_id": "arena_2",
+        "status": "collected",
+        "reason": "",
+        "zebrobot": {
+          "base_url": "http://zebrobot.example",
+          "endpoint": "/dishes/20261219_clutch_A/citrus-snapshot",
+          "fish_endpoint": "/dishes/20261219_clutch_A/fish",
+          "api_schema_version": 2,
+          "queried_at_utc": "2026-12-20T14:00:01Z",
+          "http_status": 200,
+          "error": null,
+          "service_commit": "f5cdb967c6b462fbff28065f38039d3530692136",
+          "service_commit_dirty": false,
+          "consumer_schema_sha256": "72e82eab86ad5138f771777b581741040b8e2dbca8f17d129bf57dba82ab394e"
+        },
+        "dish": {
+          "dish_id": "20261219_clutch_A",
+          "dish_uuid": "3f1d2c4b-8a7e-4f60-9b21-5c0e7d9a1b42",
+          "revision": 3,
+          "updated_at": "2026-12-20 13:40:12"
+        },
+        "dish_fish": [
+          {
+            "fish_id": "7c0e0000-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0001-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0002-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0003-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0004-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0005-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0006-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0007-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0008-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0009-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000a-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000b-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000c-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000d-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000e-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000f-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          }
+        ],
+        "dish_fish_lookup": {
+          "status": "complete",
+          "http_status": 200,
+          "error": null
+        },
+        "subject_count": 1
+      },
+      "3": {
+        "region_id": 3,
+        "arena_id": "arena_3",
+        "status": "collected",
+        "reason": "",
+        "zebrobot": {
+          "base_url": "http://zebrobot.example",
+          "endpoint": "/dishes/20261219_clutch_A/citrus-snapshot",
+          "fish_endpoint": "/dishes/20261219_clutch_A/fish",
+          "api_schema_version": 2,
+          "queried_at_utc": "2026-12-20T14:00:01Z",
+          "http_status": 200,
+          "error": null,
+          "service_commit": "f5cdb967c6b462fbff28065f38039d3530692136",
+          "service_commit_dirty": false,
+          "consumer_schema_sha256": "72e82eab86ad5138f771777b581741040b8e2dbca8f17d129bf57dba82ab394e"
+        },
+        "dish": {
+          "dish_id": "20261219_clutch_A",
+          "dish_uuid": "3f1d2c4b-8a7e-4f60-9b21-5c0e7d9a1b42",
+          "revision": 3,
+          "updated_at": "2026-12-20 13:40:12"
+        },
+        "dish_fish": [
+          {
+            "fish_id": "7c0e0000-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0001-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0002-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0003-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0004-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0005-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0006-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0007-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0008-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0009-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000a-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000b-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000c-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000d-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000e-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000f-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          }
+        ],
+        "dish_fish_lookup": {
+          "status": "complete",
+          "http_status": 200,
+          "error": null
+        },
+        "subject_count": 1
+      },
+      "4": {
+        "region_id": 4,
+        "arena_id": "arena_4",
+        "status": "collected",
+        "reason": "",
+        "zebrobot": {
+          "base_url": "http://zebrobot.example",
+          "endpoint": "/dishes/20261219_clutch_A/citrus-snapshot",
+          "fish_endpoint": "/dishes/20261219_clutch_A/fish",
+          "api_schema_version": 2,
+          "queried_at_utc": "2026-12-20T14:00:01Z",
+          "http_status": 200,
+          "error": null,
+          "service_commit": "f5cdb967c6b462fbff28065f38039d3530692136",
+          "service_commit_dirty": false,
+          "consumer_schema_sha256": "72e82eab86ad5138f771777b581741040b8e2dbca8f17d129bf57dba82ab394e"
+        },
+        "dish": {
+          "dish_id": "20261219_clutch_A",
+          "dish_uuid": "3f1d2c4b-8a7e-4f60-9b21-5c0e7d9a1b42",
+          "revision": 3,
+          "updated_at": "2026-12-20 13:40:12"
+        },
+        "dish_fish": [
+          {
+            "fish_id": "7c0e0000-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0001-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0002-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0003-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0004-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0005-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0006-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0007-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0008-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0009-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000a-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000b-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000c-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000d-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000e-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000f-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          }
+        ],
+        "dish_fish_lookup": {
+          "status": "complete",
+          "http_status": 200,
+          "error": null
+        },
+        "subject_count": 1
+      }
+    }
+  },
+  "2010094": {
+    "schema_id": "orange.recording_subject_reference",
+    "schema_version": 4,
+    "arena_layout": "arena_group",
+    "arena_group": {
+      "arena_group_id": "group_1",
+      "sha256": "sha256:c625d78bdcf8599275a9db7a283644616816ef546b8283f119620f3f74e0502c"
+    },
+    "regions": {
+      "1": {
+        "region_id": 1,
+        "arena_id": "arena_5",
+        "status": "collected",
+        "reason": "",
+        "zebrobot": {
+          "base_url": "http://zebrobot.example",
+          "endpoint": "/dishes/20261219_clutch_A/citrus-snapshot",
+          "fish_endpoint": "/dishes/20261219_clutch_A/fish",
+          "api_schema_version": 2,
+          "queried_at_utc": "2026-12-20T14:00:01Z",
+          "http_status": 200,
+          "error": null,
+          "service_commit": "f5cdb967c6b462fbff28065f38039d3530692136",
+          "service_commit_dirty": false,
+          "consumer_schema_sha256": "72e82eab86ad5138f771777b581741040b8e2dbca8f17d129bf57dba82ab394e"
+        },
+        "dish": {
+          "dish_id": "20261219_clutch_A",
+          "dish_uuid": "3f1d2c4b-8a7e-4f60-9b21-5c0e7d9a1b42",
+          "revision": 3,
+          "updated_at": "2026-12-20 13:40:12"
+        },
+        "dish_fish": [
+          {
+            "fish_id": "7c0e0000-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0001-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0002-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0003-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0004-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0005-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0006-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0007-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0008-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0009-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000a-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000b-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000c-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000d-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000e-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000f-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          }
+        ],
+        "dish_fish_lookup": {
+          "status": "complete",
+          "http_status": 200,
+          "error": null
+        },
+        "subject_count": 1
+      },
+      "2": {
+        "region_id": 2,
+        "arena_id": "arena_6",
+        "status": "collected",
+        "reason": "",
+        "zebrobot": {
+          "base_url": "http://zebrobot.example",
+          "endpoint": "/dishes/20261219_clutch_A/citrus-snapshot",
+          "fish_endpoint": "/dishes/20261219_clutch_A/fish",
+          "api_schema_version": 2,
+          "queried_at_utc": "2026-12-20T14:00:01Z",
+          "http_status": 200,
+          "error": null,
+          "service_commit": "f5cdb967c6b462fbff28065f38039d3530692136",
+          "service_commit_dirty": false,
+          "consumer_schema_sha256": "72e82eab86ad5138f771777b581741040b8e2dbca8f17d129bf57dba82ab394e"
+        },
+        "dish": {
+          "dish_id": "20261219_clutch_A",
+          "dish_uuid": "3f1d2c4b-8a7e-4f60-9b21-5c0e7d9a1b42",
+          "revision": 3,
+          "updated_at": "2026-12-20 13:40:12"
+        },
+        "dish_fish": [
+          {
+            "fish_id": "7c0e0000-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0001-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0002-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0003-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0004-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0005-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0006-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0007-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0008-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0009-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000a-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000b-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000c-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000d-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000e-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000f-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          }
+        ],
+        "dish_fish_lookup": {
+          "status": "complete",
+          "http_status": 200,
+          "error": null
+        },
+        "subject_count": 1
+      },
+      "3": {
+        "region_id": 3,
+        "arena_id": "arena_7",
+        "status": "collected",
+        "reason": "",
+        "zebrobot": {
+          "base_url": "http://zebrobot.example",
+          "endpoint": "/dishes/20261219_clutch_A/citrus-snapshot",
+          "fish_endpoint": "/dishes/20261219_clutch_A/fish",
+          "api_schema_version": 2,
+          "queried_at_utc": "2026-12-20T14:00:01Z",
+          "http_status": 200,
+          "error": null,
+          "service_commit": "f5cdb967c6b462fbff28065f38039d3530692136",
+          "service_commit_dirty": false,
+          "consumer_schema_sha256": "72e82eab86ad5138f771777b581741040b8e2dbca8f17d129bf57dba82ab394e"
+        },
+        "dish": {
+          "dish_id": "20261219_clutch_A",
+          "dish_uuid": "3f1d2c4b-8a7e-4f60-9b21-5c0e7d9a1b42",
+          "revision": 3,
+          "updated_at": "2026-12-20 13:40:12"
+        },
+        "dish_fish": [
+          {
+            "fish_id": "7c0e0000-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0001-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0002-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0003-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0004-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0005-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0006-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0007-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0008-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0009-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000a-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000b-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000c-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000d-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000e-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000f-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          }
+        ],
+        "dish_fish_lookup": {
+          "status": "complete",
+          "http_status": 200,
+          "error": null
+        },
+        "subject_count": 1
+      },
+      "4": {
+        "region_id": 4,
+        "arena_id": "arena_8",
+        "status": "collected",
+        "reason": "",
+        "zebrobot": {
+          "base_url": "http://zebrobot.example",
+          "endpoint": "/dishes/20261219_clutch_A/citrus-snapshot",
+          "fish_endpoint": "/dishes/20261219_clutch_A/fish",
+          "api_schema_version": 2,
+          "queried_at_utc": "2026-12-20T14:00:01Z",
+          "http_status": 200,
+          "error": null,
+          "service_commit": "f5cdb967c6b462fbff28065f38039d3530692136",
+          "service_commit_dirty": false,
+          "consumer_schema_sha256": "72e82eab86ad5138f771777b581741040b8e2dbca8f17d129bf57dba82ab394e"
+        },
+        "dish": {
+          "dish_id": "20261219_clutch_A",
+          "dish_uuid": "3f1d2c4b-8a7e-4f60-9b21-5c0e7d9a1b42",
+          "revision": 3,
+          "updated_at": "2026-12-20 13:40:12"
+        },
+        "dish_fish": [
+          {
+            "fish_id": "7c0e0000-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0001-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0002-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0003-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0004-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0005-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0006-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0007-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0008-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e0009-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000a-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000b-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000c-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000d-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000e-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          },
+          {
+            "fish_id": "7c0e000f-2b6d-4c1a-8f3e-9d5a1b2c3d4e",
+            "revision": 1,
+            "updated_at": "2026-12-20 13:45:00"
+          }
+        ],
+        "dish_fish_lookup": {
+          "status": "complete",
+          "http_status": 200,
+          "error": null
+        },
+        "subject_count": 1
+      }
+    }
+  },
+  "2010095": {
+    "schema_id": "orange.recording_subject_reference",
+    "schema_version": 2,
+    "arena_layout": "single_dish",
+    "status": "collected",
+    "reason": "",
+    "zebrobot": {
+      "base_url": "http://zebrobot.example",
+      "endpoint": "/dishes/20261219_clutch_B/citrus-snapshot",
+      "fish_endpoint": "/dishes/20261219_clutch_B/fish",
+      "api_schema_version": 2,
+      "queried_at_utc": "2026-12-20T14:00:01Z",
+      "http_status": 200,
+      "error": null,
+      "service_commit": "f5cdb967c6b462fbff28065f38039d3530692136",
+      "service_commit_dirty": false,
+      "consumer_schema_sha256": "72e82eab86ad5138f771777b581741040b8e2dbca8f17d129bf57dba82ab394e"
+    },
+    "dish": {
+      "dish_id": "20261219_clutch_B",
+      "dish_uuid": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+      "revision": 1,
+      "updated_at": "2026-12-20 13:41:02"
+    },
+    "dish_fish": [
+      {
+        "fish_id": "5d1f0000-3c7e-4d2b-9a4f-0e6b2c3d4e5f",
+        "revision": 1,
+        "updated_at": "2026-12-20 13:45:00"
+      },
+      {
+        "fish_id": "5d1f0001-3c7e-4d2b-9a4f-0e6b2c3d4e5f",
+        "revision": 1,
+        "updated_at": "2026-12-20 13:45:00"
+      },
+      {
+        "fish_id": "5d1f0002-3c7e-4d2b-9a4f-0e6b2c3d4e5f",
+        "revision": 1,
+        "updated_at": "2026-12-20 13:45:00"
+      },
+      {
+        "fish_id": "5d1f0003-3c7e-4d2b-9a4f-0e6b2c3d4e5f",
+        "revision": 1,
+        "updated_at": "2026-12-20 13:45:00"
+      },
+      {
+        "fish_id": "5d1f0004-3c7e-4d2b-9a4f-0e6b2c3d4e5f",
+        "revision": 1,
+        "updated_at": "2026-12-20 13:45:00"
+      }
+    ],
+    "dish_fish_lookup": {
+      "status": "complete",
+      "http_status": 200,
+      "error": null
+    },
+    "subject_count": 5
+  },
+  "2010096": {
+    "schema_id": "orange.recording_subject_reference",
+    "schema_version": 4,
+    "arena_layout": "single_dish",
+    "status": "not_collected",
+    "reason": "declared_blank",
+    "zebrobot": null,
+    "dish": null,
+    "dish_fish": [],
+    "dish_fish_lookup": null,
+    "subject_count": null
+  }
+}
