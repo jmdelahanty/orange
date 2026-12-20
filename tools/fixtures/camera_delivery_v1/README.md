@@ -200,7 +200,15 @@ move under `Cam<serial>/`, the directories reduce to `["Cam<serial>"]`.
 - **Palette**
   - The draft fails a region when either of its streams fails, so one recording holds both
     streams. Should a region with a finalized `arena_region` and a failed `subject_crop` admit
-    the arena stream alone instead?
+    the arena stream alone instead? Palette (2026-12-20) recommends yes: the region's recording
+    needs only `arena_region` finalized, and a failed `subject_crop` is recorded as a failed
+    product on it, since the crop can be rebuilt from the arena stream. OPEN until Jeremy
+    answers (rule 4 in the schema description).
+  - Answered by Palette (2026-12-20): `session_id` equals the sealer snapshot's
+    `parent_key.recording_id` and the H5 binding's `recording_id` (Palette refuses otherwise);
+    rig_id is read from the start snapshot's `session.rig_config.rig_id`; the file is required
+    from a stated version on, never inferred from absence; per-region refusal records are
+    Palette's own.
   - Refusal codes on the parent: which codes does Palette want? Should `declared_failed` carry
     the child's `reason_code`?
   - Is `supersedes_sha256` enough for supersede, or does Palette want a revision index?
