@@ -124,7 +124,7 @@ int main(int argc, char** argv)
     }
     const fs::path root = argv[1];
     run_set<group::OrangeArenaGroupV1>(
-        root / "arena_group_v1", "", 2, 24,
+        root / "arena_group_v1", "", 1, 25,
         [](const nlohmann::json& j, auto* v, std::string* e) { return group::parse(j, v, e); },
         [](const auto& v) { return group::to_json(v); });
     run_set<assignment::OrangeArenaAssignmentV1>(
@@ -132,13 +132,13 @@ int main(int argc, char** argv)
         [](const nlohmann::json& j, auto* v, std::string* e) { return assignment::parse(j, v, e); },
         [](const auto& v) { return assignment::to_json(v); });
     ORANGE_FIXTURE_SET(rim, OrangeCalibrationDishTopRimObservationV5, "dish_top_rim_observation_v5", "", 3, 25);
-    ORANGE_FIXTURE_SET(geometry, OrangeRecordingGeometryContractV4, "recording_geometry_contract_v4", "", 4, 28);
+    ORANGE_FIXTURE_SET(geometry, OrangeRecordingGeometryContractV4, "recording_geometry_contract_v4", "", 4, 33);
     ORANGE_FIXTURE_SET(declaration, OrangeRecordingStartDeclarationV3, "recording_start_declaration_v3", "", 8, 20);
     ORANGE_FIXTURE_SET(yolo, OrangeYoloEventV6, "yolo_event_v6", "", 10, 20);
-    ORANGE_FIXTURE_SET(manifest, OrangeStreamManifestV1, "stream_manifest_v1", "", 4, 20);
+    ORANGE_FIXTURE_SET(manifest, OrangeStreamManifestV1, "stream_manifest_v1", "", 5, 20);
     ORANGE_FIXTURE_SET(pose, OrangePoseEventV4, "pose_event_v4", "", 5, 20);
-    ORANGE_FIXTURE_SET(ledger, OrangeCropLedgerV2, "crop_ledger_v2", "", 8, 19);
-    ORANGE_FIXTURE_SET(delivery, OrangeCameraDeliveryV1, "camera_delivery_v1", "", 4, 20);
+    ORANGE_FIXTURE_SET(ledger, OrangeCropLedgerV2, "crop_ledger_v2", "", 9, 20);
+    ORANGE_FIXTURE_SET(delivery, OrangeCameraDeliveryV1, "camera_delivery_v1", "", 5, 21);
     ORANGE_FIXTURE_SET(confirmation, OrangeRecordingSubjectConfirmationV3, "recording_subject_confirmation_v3", "", 8, 20);
     ORANGE_FIXTURE_SET(reference, OrangeRecordingSubjectReferenceV4, "recording_subject_reference_v4", "", 7, 19, true);
     ORANGE_FIXTURE_SET(gate, OrangeCalibrationDishRimGateEvaluationV2, "dish_rim_gate_evaluation_v2", "", 7, 20);

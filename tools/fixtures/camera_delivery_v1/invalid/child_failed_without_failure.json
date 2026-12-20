@@ -59,7 +59,7 @@
       }
     },
     "arena_group_fit": {
-      "relative_path": "Cam2010093/arena_group.json",
+      "relative_path": "recording_geometry_assets/arena_groups/Cam2010093_group_1.json",
       "exists": true,
       "size_bytes": 3646,
       "sha256": "sha256:04c0db7be78486c08454b31c7216b68969aa40d6c476cc7675662f600dc659ae",
@@ -281,7 +281,7 @@
       "stream_kind": "arena_region",
       "stream_id": "Cam2010093_arena_r4",
       "manifest_relative_path": "arena_streams/Cam2010093_group_1_r4/Cam2010093_arena_r4_stream_manifest.json",
-      "manifest_sha256": "sha256:fa2cc201473350c46756ad4ffab264ef3d6a601e9ba1373a962cad4d2015c6d6",
+      "manifest_sha256": "sha256:093f325260b3d9cedfca63ad8c3a4c7bce1ab2f452a7859d4c8fec7026d7d84f",
       "declared_outcome": "failed",
       "failure": null
     },
@@ -291,7 +291,7 @@
       "stream_kind": "subject_crop",
       "stream_id": "Cam2010093_subject_r4",
       "manifest_relative_path": "arena_streams/Cam2010093_group_1_r4/Cam2010093_subject_r4_stream_manifest.json",
-      "manifest_sha256": "sha256:37908d2e053c102ec6a8d6267b58bca8469b059093b8e7610d4d0dc89337d38e",
+      "manifest_sha256": "sha256:90998d6c335a1df457e4a514245951e6b03e3d110afc11e5a399f8bcbff8e924",
       "declared_outcome": "finalized",
       "failure": null
     }

@@ -71,7 +71,8 @@ Agreement across the four:
 - `source_detection_index` (pose) = `selected_source_detection_index` (yolo) =
   `source_detection_index` (ledger). All three are null together.
 - `subject_crop` (pose) = (`crop_x`, `crop_y`, `crop_w`, `crop_h`) of the ledger row.
-- Pose status `no_selection` happens exactly when the ledger row is `not_selected`.
+- Pose status `no_selection` happens exactly when the ledger row is `not_selected` or
+  `no_detector_result`.
 - A ledger `dropped` row has a pose result, because pose ran, but no encoded frame.
 
 A keypoint (kx, ky) is at source pixel (`pose_crop.x_px + kx`, `pose_crop.y_px + ky`). In the
@@ -91,12 +92,14 @@ subject crop video it is at (`pose_crop.x_px + kx - subject_crop.x_px`,
 5. Status is `no_selection` exactly when `source_detection_index` is null. The schema enforces
    the nulls that go with it, and the non-null crops when there is a selection.
 6. `subject_crop` equals the region's ledger row crop columns, and is null exactly when that row
-   is `not_selected`.
+   is `not_selected` or `no_detector_result`.
 7. Window sizes equal the header's sizes, and the subject crop size equals the stream manifest's
    `source_to_stream.width_px` / `height_px`.
-8. Both windows are centred on the selected box's centroid: integer origin `int(cx) - size/2`, as
-   the device ROI kernel computes it. They are clamped inside the region's `stream_rect`, so the
-   pose crop lies inside the subject crop.
+8. Each window's origin is Orange's device ROI rule (`src/detect_roi.cu`) applied per region:
+   from the float32 box the pipeline selected (not the 0.001 px logged value),
+   `cx = x + 0.5*w` in float32, origin `(int)cx - size/2` (equal to `floor(cx - size/2)` for
+   `cx >= 0` and an even size), then clamped inside the region's `stream_rect`; likewise in y.
+   So the pose crop lies inside the subject crop.
 9. `instance_count == len(poses)`, `poses` is non-empty only with status `poses` (the schema checks
    the count against the status), every instance has `len(keypoint_labels)` keypoints, and
    `error` appears only with `failed`.
@@ -157,3 +160,9 @@ Orange (not partners):
   with it.
 - The pose engine runs a batch of `region_count` crops every frame, even for regions with no
   selection (a fixed device graph). Is that the plan, or a dynamic batch?
+
+## Per region, not per subject
+
+Pose windows and results follow the region's one selected box per frame. With `subject_count` > 1
+in a region they may follow different larvae on different frames. Nothing in v4 is keyed by
+subject; a later version may add a subject index beside `region_id`.

@@ -13,6 +13,12 @@
             "arena_id": "arena_1",
             "dish_id": "20261219_clutch_A",
             "subject_count": 1
+          },
+          {
+            "region_id": 2,
+            "arena_id": "arena_2",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
           }
         ]
       },

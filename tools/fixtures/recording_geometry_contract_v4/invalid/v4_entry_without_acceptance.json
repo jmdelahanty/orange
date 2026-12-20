@@ -6,7 +6,7 @@
       "arena_layout": "arena_group",
       "arena_group": {
         "arena_group_id": "group_1",
-        "relative_path": "Cam2010093/arena_group.json",
+        "relative_path": "recording_geometry_assets/arena_groups/Cam2010093_group_1.json",
         "sha256": "sha256:04c0db7be78486c08454b31c7216b68969aa40d6c476cc7675662f600dc659ae",
         "registration_id": "daily_2026_12_20T150000Z_2010093",
         "part": {
@@ -521,6 +521,18 @@
   },
   "captured_at_utc": "2026-12-20T15:20:00Z",
   "errors": [],
+  "daily_registration_geometry": {
+    "schema_id": "orange.recording.daily_registration_geometry",
+    "schema_version": 3,
+    "status": "base_only",
+    "mode": "base_only",
+    "recording_blocked": false,
+    "participating_cameras_only": true,
+    "reason": "operator_selected_commissioned_base_geometry",
+    "cameras": {},
+    "warnings": [],
+    "errors": []
+  },
   "physical_registration_geometry": {
     "available_not_selected_camera_count": 0,
     "cameras": {
@@ -1089,7 +1101,7 @@
     "participating_cameras_only": true,
     "recording_blocked": false,
     "schema_id": "orange.recording.physical_registration_geometry",
-    "schema_version": 1,
+    "schema_version": 2,
     "selected_camera_count": 2,
     "selection_authority": "orange_active_physical_registration_pointer",
     "selection_policy": "exact_per_camera_pointer_revalidated_at_recording_prearm",
@@ -1108,11 +1120,11 @@
   "selection": {
     "configured": true,
     "experimental_area_owner": "selected_canvas",
-    "projection_geometry_authority_canvas_name": "shadow",
+    "projection_geometry_authority_canvas_name": "omnifin0_arena_groups_16",
     "projection_geometry_authority_mode": "local_canvas",
     "rig_id": "omnifin0",
-    "selected_canvas_config_path": "/home/jeremy/citrus/targets/rigs/omnifin0/shadow/shadow.json",
-    "selected_canvas_name": "shadow",
+    "selected_canvas_config_path": "/home/jeremy/citrus/targets/rigs/omnifin0/omnifin0_arena_groups_16/omnifin0_arena_groups_16.json",
+    "selected_canvas_name": "omnifin0_arena_groups_16",
     "source": "explicit_recording_environment"
   },
   "sources": {},

@@ -18,7 +18,7 @@
     "pixel_format": "mono8"
   },
   "arena_group": {
-    "fit_relative_path": "arena_groups/Cam2010093_group_1.json",
+    "fit_relative_path": "recording_geometry_assets/arena_groups/Cam2010093_group_1.json",
     "fit_sha256": "sha256:04c0db7be78486c08454b31c7216b68969aa40d6c476cc7675662f600dc659ae",
     "canvas_id": "omnifin0_arena_groups_16",
     "canvas_sha256": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",

@@ -40,7 +40,21 @@ drift.
 - Every pattern is anchored with `(?![\s\S])` (v5 used `$`, which accepts a trailing newline).
 - Unchanged: the line kinds and their order, frame identity, timestamps, `yolo` status, the
   `spatial_mask` block with `outside_detections`, `citrus_live_ipc`, rounding, `event_sequence`
-  (frame lines only, from 1; frame line i pairs with crop ledger row i).
+  (frame lines only, from 1).
+- **Joins are by key only.** `event_sequence` counts lines and is never a join key: every v6 join
+  is by (`recording_frame_id`, `region_id`) (crop ledger v2, pose_event v4). The log is not
+  promised a line per camera frame (its writer queue is bounded and counts what it drops), so the
+  crop ledger v2, one row per frame, is the per-frame record. A frame with yolo status `timeout`
+  or `failed` has every region's selection null, and its ledger rows say `no_detector_result`,
+  not `not_selected`.
+- **Which geometry governs a region**: the group fit first (`arena_assignment` against the fit's
+  regions), then the camera spatial mask. A box assigned to region r is eligible for r only when
+  `spatial_mask_kept` is true. In `frame_spatial_mask_rejected_box`, detection 0 is assigned to
+  region 3 but rejected by the mask, so region 3 has no selection (ledger `not_selected`, a policy
+  skip).
+- **Boundary cases**: the logged `arena_assignment` outcome is authoritative. Readers never
+  recompute it from the 0.001 px logged box or `boundary_distance_px`; the pipeline assigned from
+  the float32 box.
 
 ## Choices
 
@@ -110,9 +124,8 @@ Palette:
 - Is the camera parent's set "every box whose outcome is not assigned", or also assigned boxes
   the spatial mask rejected?
 - Pose: `orange.pose_event` v3 has one `pose_result` per frame. With up to four crops per frame it
-  needs a `region_id` (v4), and the crop ledger needs one row per region crop. That breaks the
-  "frame line i pairs with crop ledger row i" join. Which key should replace it
-  (recording_frame_id, region_id)?
+  needs a `region_id` (v4), and the crop ledger needs one row per region crop. Answered: the join
+  key is (`recording_frame_id`, `region_id`) everywhere; row position is never a key.
 
 Citrus:
 - Answered by Citrus (2026-12-20): Citrus never reads this log; live it reads SHAMAN revision 5
@@ -127,4 +140,21 @@ Orange (not partners):
 - The detector is top-k 1 today. Four larvae per frame need a group detector with top-k of at least
   4 (blocked on Palette).
 - The selection's tie rule (`highest_confidence_lowest_index_v1`) must match what the fused device
-  ROI kernel does per region. It is unverified until that kernel exists.
+  ROI kernel does per region. It is unverified until that kernel exists. The crop origin rule is
+  today's `src/detect_roi.cu` (`(int)cx - size/2` from the float32 box), applied per region and
+  clamped to the region's `stream_rect`.
+
+## Pending work this draft depends on
+
+- **Target filter contract v2** (`orange.analytics.target_filter_recording_arm` v2): NOT drafted.
+  The header's `target_filter.rule_version` 2 (one filter instance per region) has no contract
+  behind it; Palette pins arm v1 only (`rule_version` and `region_count` const 1). Until v2
+  exists, a v6 log with the filter on cannot be admitted. Fixtures `target_filter_policy` and
+  `session_header` use it as a draft value only.
+
+## Per region, not per subject
+
+`regions[]` holds one selection per region per frame, and the subject crop, pose, target filter
+and crop ledger follow it. With `subject_count` > 1 in a region they may follow different larvae
+on different frames. Nothing in v6 is keyed by subject; a later version may add a subject index
+beside `region_id`.

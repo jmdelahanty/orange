@@ -28,16 +28,16 @@ SCHEMAS = REPO / "docs" / "schemas"
 FIXTURES = REPO / "tools" / "fixtures"
 # (fixture dir, schema, minimum valid, minimum invalid)
 SETS = [
-    ("arena_group_v1", "orange_arena_group_v1.schema.json", 2, 24),
+    ("arena_group_v1", "orange_arena_group_v1.schema.json", 1, 25),
     ("arena_assignment_v1", "orange_arena_assignment_v1.schema.json", 5, 11),
     ("dish_top_rim_observation_v5", "orange_calibration_dish_top_rim_observation_v5.schema.json", 3, 25),
-    ("recording_geometry_contract_v4", "orange_recording_geometry_contract_v4.schema.json", 4, 28),
+    ("recording_geometry_contract_v4", "orange_recording_geometry_contract_v4.schema.json", 4, 33),
     ("recording_start_declaration_v3", "orange_recording_start_declaration_v3.schema.json", 8, 20),
     ("yolo_event_v6", "orange_yolo_event_v6.schema.json", 10, 20),
-    ("stream_manifest_v1", "orange_stream_manifest_v1.schema.json", 4, 20),
+    ("stream_manifest_v1", "orange_stream_manifest_v1.schema.json", 5, 20),
     ("pose_event_v4", "orange_pose_event_v4.schema.json", 5, 20),
-    ("crop_ledger_v2", "orange_crop_ledger_v2.schema.json", 8, 19),
-    ("camera_delivery_v1", "orange_camera_delivery_v1.schema.json", 4, 20),
+    ("crop_ledger_v2", "orange_crop_ledger_v2.schema.json", 9, 20),
+    ("camera_delivery_v1", "orange_camera_delivery_v1.schema.json", 5, 21),
     ("recording_subject_confirmation_v3", "orange_recording_subject_confirmation_v3.schema.json", 8, 20),
     ("recording_subject_reference_v4", "orange_recording_subject_reference_v4.schema.json", 7, 19),
     ("dish_rim_gate_evaluation_v2", "orange_calibration_dish_rim_gate_evaluation_v2.schema.json", 7, 20),

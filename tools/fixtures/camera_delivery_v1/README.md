@@ -180,12 +180,11 @@ Every other digest, size and count is illustrative.
 The stream manifest fixtures do not list the recorder logs. This draft puts them in the parent's
 `other_files` under the stream's directory, so they stay in the camera's scope.
 
-**Layout note.** The fit path `Cam2010093/arena_group.json` follows the yolo_event v6, geometry
-contract v4 and pose_event v4 drafts as they stand on 2026-12-20: a relative path in a per-camera
-folder. The stream manifest v1 fixtures, whose real digests are used for region 4, still say
-`arena_groups/Cam2010093_group_1.json` and `arena_streams/...`. So `scope.directories` lists
-`Cam2010093` and the four `arena_streams/Cam2010093_group_1_r<N>` directories. If the streams
-move under `Cam<serial>/`, the directories reduce to `["Cam<serial>"]`.
+**Layout note.** The fit has one path everywhere (h5 review, 2026-12-20):
+`recording_geometry_assets/arena_groups/Cam2010093_group_1.json`, relative to the recording root,
+listed in the geometry assets manifest (role `arena_group_fit`). Its base name starts with
+`Cam2010093_`, so it is in this camera's scope by prefix. The streams are under
+`arena_streams/Cam2010093_group_1_r<N>/`, which `scope.directories` lists with `Cam2010093`.
 
 ## Open questions
 
@@ -224,6 +223,6 @@ move under `Cam<serial>/`, the directories reduce to `["Cam<serial>"]`.
   - The start snapshot's per-camera declaration of arena outputs (the set that `children` must
     equal) is not drafted.
   - The context image: one at record start (draft), or also one at the end?
-  - The file layout (`Cam<serial>/arena_group.json`, `Cam<serial>/context_start.png`,
+  - The file layout (`Cam<serial>/context_start.png`,
     `arena_streams/Cam<serial>_<group>_r<N>/`, `empty_background/Cam<serial>_median.png`) is
     illustrative.

@@ -30,8 +30,8 @@ v2 is `agent-contracts` `orange-palette/recording_start_declaration_v2/` (Orange
   - `{subject_count}`;
   - `{"blank": true}`.
 
-  A document whose cameras all use these shapes is a v2 declaration with the version numbers
-  changed.
+  A document whose cameras all use these shapes must be written as a v2 declaration (G6), not
+  as v3 with the version numbers changed.
 - `subject_count` above 1 in a region (a dish_group of several larvae in one arena) is a valid
   declaration. If a live path refuses it for now, that is the path's rule, not this schema's.
 - `source` (operator, orange_run_spec, orchard_run_plan) and its rules are v2's, unchanged.
@@ -47,7 +47,10 @@ v2 is `agent-contracts` `orange-palette/recording_start_declaration_v2/` (Orange
   that camera's arena group fit for the recording: every region is listed, and no region is
   added.
 - **G2** Each region's `arena_id` equals the `arena_id` the fit gives that region_id (region to
-  arena is a canvas fact). `arena_id` values are unique across the whole declaration.
+  arena is a canvas fact). `arena_id` values are unique across the region entries of the whole
+  declaration. A v2-shape (single-dish) entry carries no `arena_id`, so its Citrus arena is not
+  checked here; the geometry contract v4 checks it against every region's (`arena_id` unique
+  across the recording's cameras and regions).
 - **G3** These are refused for a recording camera that has an arena group:
   - a v2-shape entry;
   - a camera-level `{"blank": true}`;
@@ -55,6 +58,13 @@ v2 is `agent-contracts` `orange-palette/recording_start_declaration_v2/` (Orange
   - relying on `default` alone.
 
   A camera without an arena group must not have an arena-group entry.
+- **G6** A v3 declaration has at least one arena-group entry. A declaration whose camera entries
+  are all v2-shape is written as v2, because the subject confirmation's version follows the
+  declaration's (confirmation W1) and Palette compares a run spec's `fixed.declaration` with the
+  confirmation's copy byte for byte.
+- **Two regions or more (pending Jeremy).** `regions` has at least two entries (`minItems: 2`).
+  A single dish is declared with a v2-shape entry; a one-region group is refused (Palette's Q4
+  choice, 2026-12-20).
 - **G4** `default` applies field by field to every region, as it does to a v2-shape camera; the
   region's own value wins. A region's `{"blank": true}` replaces `default` entirely.
 - **G5** With `source.kind` `orchard_run_plan`:
@@ -136,8 +146,10 @@ For orchard (experiment-spec):
   - a region with `subject_count` 2;
   - a `default` count with per-region dishes;
   - an undeclared region (operator source);
-  - a one-region group with `orange_run_spec`;
-  - v2 shapes only.
+  - a two-region group with `orange_run_spec` (`run_spec_two_region_group`; it was a one-region
+    group, now refused);
+  - v2 shapes only (`v2_shapes_only_schema_valid_refused_by_g6`): schema-valid, but refused by
+    G6. Orange writes such a declaration as v2. Kept to show that jsonschema alone cannot tell.
 - `invalid/` (20): each breaks the one schema rule its file name states.
 
 The orchard `source` is the object in `tools/fixtures/declaration_v2/orchard_v2`, which satisfies

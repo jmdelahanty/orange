@@ -12,11 +12,15 @@ group fit has two encoded streams:
 
 - `arena_region`: the fixed whole-dish rectangle (`stream_rect` of the `orange.arena_group` v1 fit),
   one encoded frame per camera frame.
-- `subject_crop`: a fixed-size window that follows the detection assigned to that region
-  (`orange.arena_assignment` v1). It is encoded only on frames that have such a detection.
+- `subject_crop`: a fixed-size window that follows the region's selected box. Which geometry
+  governs: the group fit first (`orange.arena_assignment` v1 assigns the box to the region), then
+  the camera spatial mask (the box must be kept). It is encoded only on frames with a selected
+  box.
 
-Each stream gets one `stream_manifest.json`, written when the stream ends and sealed with the
-recording. It holds:
+Each stream gets one `stream_manifest.json`, written by the recording finalizer (never by the
+recorder) after the stream's recorder has exited, and sealed with the recording. A recorder crash
+therefore still leaves a manifest with outcome `failed`; a declared stream with no manifest is a
+missing output and refuses the whole camera delivery (`orange.camera_delivery` v1 rule 4). It holds:
 
 - the identity key;
 - the source image size and the declared source-to-stream transform;
@@ -105,9 +109,13 @@ The parent recording declares every stream as an output keyed
     `complete`.
   - `frame_count` = `metadata_rows` = the sum of the clips' keyframe `total_frames`.
   - For `arena_region`: `frame_count` = `master_frames_in_window`. The schema enforces gaps,
-    skipped and dropped = 0.
+    skipped and dropped = 0, and `source_frames_without_detector_result` is 0 too.
   - For `subject_crop`: `frame_count` + `source_frames_skipped_by_policy` +
-    `source_frames_dropped` = `master_frames_in_window`.
+    `source_frames_without_detector_result` + `source_frames_dropped` =
+    `master_frames_in_window`. Skipped by policy means the detector gave a result but the region
+    had no selected box (crop ledger v2 `not_selected`; this includes a box assigned to the region
+    but rejected by the spatial mask). Without detector result means yolo status `timeout` or
+    `failed`, or no result reached the crop path (ledger `no_detector_result`).
 - **Counters**
   - `first_recording_frame_id` and `last_recording_frame_id` are null exactly when `frame_count`
     is 0.
@@ -120,7 +128,8 @@ The parent recording declares every stream as an output keyed
 - `valid/` (5 files):
   - `arena_region_finalized_two_clips`: region 4, rectangle at (2256, 2256), not at the origin;
     two 15-minute clips.
-  - `subject_crop_finalized_with_gaps`: 177,674 of 180,000 frames encoded.
+  - `subject_crop_finalized_with_gaps`: 177,674 of 180,000 frames encoded; 2,316 skipped by
+    policy and 10 without a detector result.
   - `subject_crop_finalized_no_frames`: the target was never assigned; first and last ids are
     null.
   - `arena_region_failed_recorder_crash`: SIGSEGV in clip 1; no moov atom; keyframes,
@@ -142,8 +151,9 @@ and count is illustrative.
 ## Open questions
 
 - **Palette**
-  - Does a Palette recording hold both streams of a region (`arena_region` and `subject_crop`)
-    under the one minted id? This draft assumes it does.
+  - Answered (Jeremy, 2026-12-20): a region's recording follows its `arena_region` stream; a
+    failed `subject_crop` is a failed product of that recording (`orange.camera_delivery` v1
+    rule 4).
   - Is `session_id` (`recording_session.json`) the acquisition session id Palette wants, or does
     it want the master journal's `producer_instance_id` / `stream_generation` too?
   - Must the subject crop's `crop_metadata` (origin and assigned detection per camera frame) cover
@@ -152,7 +162,9 @@ and count is illustrative.
   - The subject crop follows the region's selected box (`highest_confidence_lowest_index_v1`, the
     same rule as the yolo_event v6 draft). When the target filter is on, should it follow the
     filter's output instead? Ask Palette and Citrus.
-  - Is the crop window clamped to the region's `stream_rect` (draft) or to the source frame?
+  - Is the crop window clamped to the region's `stream_rect` (draft) or to the source frame? The
+    origin rule is written down in the schema: Orange's device ROI rule per region, from the
+    float32 box, `crop_x = (int)cx - width_px/2`, clamped to `bounds`.
   - Does a stream with zero encoded frames (`subject_crop_finalized_no_frames`) admit as a
     finalized recording, or should it be a third outcome?
 - **Transfer sealer (pancake-plate)**
@@ -167,3 +179,10 @@ and count is illustrative.
     illustrative.
   - Lossless subject crops (QP unset today means lossless) have no `cqp` QP value yet. Decide
     whether they are `cqp` with `qp` 0 and tuning `lossless`.
+
+## Per region, not per subject
+
+The subject crop, pose, target filter and crop ledger follow the region's one selected box per
+frame. With `subject_count` > 1 in a region they may follow different larvae on different frames.
+`recording_key` carries no subject index; a later version may add one beside `region_id` without
+changing today's keys.

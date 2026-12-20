@@ -1,0 +1,21 @@
+{
+  "recording_frame_id": 1204,
+  "stream_frame_id": 1304,
+  "camera_frame_id": 1211,
+  "timestamp": 1797779412040000000,
+  "timestamp_sys": 1797779375049100000,
+  "region_id": 2,
+  "crop_state": "no_detector_result",
+  "source_detection_index": null,
+  "detection_confidence": null,
+  "detection_x": null,
+  "detection_y": null,
+  "detection_w": null,
+  "detection_h": null,
+  "crop_x": null,
+  "crop_y": null,
+  "crop_w": null,
+  "crop_h": null,
+  "stream_video_frame_index": null,
+  "drop_reason": null
+}

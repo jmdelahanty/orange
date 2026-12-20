@@ -11,8 +11,12 @@ for the confirmation. The per-region subject reference is in
 
 ## When Orange would write v3
 
-**W1.** Orange writes v3 only when at least one recording camera has an arena group fit for the
-recording. Every other recording keeps confirmation v2 exactly as written today, so Palette's
+**W1.** The confirmation's version follows the declaration's: v3 exactly when `declaration` is a
+start declaration v3, or, for a panel confirmation with no declaration, when at least one recording
+camera has an arena group fit. A declaration v3 always has an arena-group entry (declaration G6),
+and a group camera needs one (G3), so the two readings coincide. Palette compares a run spec's
+`fixed.declaration` with the confirmation's copy byte for byte, so the declaration cannot be
+relabelled to fit another confirmation version. Every other recording keeps confirmation v2 exactly as written today, so Palette's
 current v1/v2 reader is not affected by recordings that have no arena groups. A recording with an
 arena-group camera needs a declaration v3 anyway (declaration G3 refuses v2 shapes for a group
 camera), so v3 never carries a v1 or v2 declaration.
@@ -86,7 +90,8 @@ camera's `cameras` entry carries `arena_group: {arena_group_id, sha256}`.
 
 ## Rules jsonschema cannot state (checked by the writer and readers)
 
-- **W1** v3 only when a recording camera has an arena group; otherwise v2, unchanged.
+- **W1** v3 exactly when the declaration is v3 (or, with no declaration, when a recording camera
+  has an arena group); otherwise v2, unchanged. The same recordings write geometry contract v4.
 - **C1** (v2) When `declaration` is not null, `config` equals `declaration.subject_references`.
 - **C2** (v2, extended) `cameras` is `config` resolved per recording camera:
   - a plain camera as in v2;
@@ -100,7 +105,10 @@ camera's `cameras` entry carries `arena_group: {arena_group_id, sha256}`.
   geometry contract v4 `cameras.<serial>.arena_group` (`arena_group_id`, `sha256`).
 - **C5** Each `regions` key is the decimal `region_id` of its value. The region set equals the
   pinned fit's, with every region present and none added. Each `arena_id` is the fit's for that
-  region (declaration G1, G2). `arena_id` is unique across the whole confirmation.
+  region (declaration G1, G2). `arena_id` is unique across the region entries of the whole
+  confirmation. A v2 camera entry has no `arena_id`; a single-dish camera's arena is checked
+  against the regions' in the geometry contract v4 (its `arena_id` is unique across the
+  recording's cameras and regions).
 - **C6** The per-region values equal the subject reference v4 region of the same camera and
   `region_id`: the `dish_id` that was looked up, `subject_count`, and `blank` if and only if
   `reason` is `declared_blank`.
@@ -156,3 +164,9 @@ passes `tools/schema_codegen/codegen.py` with
 `--ref orange_recording_start_declaration_v3=recording_start_declaration_v3`, and the generated
 header compiles (`g++ -fsyntax-only`). No repo test or CMake entry runs these files yet: they
 come with the go to build v3.
+
+## At least two regions (pending Jeremy)
+
+A group camera's `regions` has at least two entries. A single dish uses the v2 shape
+(`arena_layout` `single_dish`); a one-region group is refused, so the same dish never gets a
+different Palette id depending on how it was declared (Palette's Q4 choice, 2026-12-20).

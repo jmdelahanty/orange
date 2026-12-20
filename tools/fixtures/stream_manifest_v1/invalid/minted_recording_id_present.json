@@ -19,7 +19,7 @@
     "pixel_format": "mono8"
   },
   "arena_group": {
-    "fit_relative_path": "arena_groups/Cam2010093_group_1.json",
+    "fit_relative_path": "recording_geometry_assets/arena_groups/Cam2010093_group_1.json",
     "fit_sha256": "sha256:04c0db7be78486c08454b31c7216b68969aa40d6c476cc7675662f600dc659ae",
     "canvas_id": "omnifin0_arena_groups_16",
     "canvas_sha256": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
@@ -90,6 +90,7 @@
       "last_recording_frame_id": 180000,
       "recording_frame_id_gaps": 0,
       "source_frames_skipped_by_policy": 0,
+      "source_frames_without_detector_result": 0,
       "source_frames_dropped": 0,
       "master_frames_in_window": 180000
     }

@@ -4,6 +4,17 @@ Documents for the `orange.recording.geometry_contract` v4 draft
 (`docs/schemas/orange_recording_geometry_contract_v4.schema.json`, 2026-12-20, arena groups design
 doc Phase 1). Orange does not write v4 yet. Palette and Citrus have not agreed to it.
 
+## When Orange writes v4 (version gating)
+
+Orange writes v4 only when at least one participating camera has `arena_layout` `arena_group`. A
+recording with no group camera keeps writing v3 byte for byte, so Palette's v3 reader keeps
+admitting single-dish sessions until it ships a v4 reader. The same recording writes subject
+confirmation v3 and `physical_registration_geometry` v2; without a group camera it writes
+confirmation v2 and v1.
+
+`valid/single_dish_v3_observation.json` is a v4 document with no group camera. Orange never writes
+it (it would write v3); it stays to show that a single-dish camera's entry is unchanged inside v4.
+
 ## What changed from v3
 
 v3 is itself a draft (agent-contracts `orange-palette/dish_rim_registration_v4`). It is v2 plus rim
@@ -16,13 +27,18 @@ groups.
   of `valid/mixed_group_and_single_dish.json`.
 - **`cameras.<serial>.arena_group`**: required for `arena_group`, forbidden otherwise. It carries:
   - `arena_group_id`;
-  - `relative_path`, the sealed copy of `arena_group.json` relative to the recording root (Citrus,
-    2026-12-20: sessions move, so no absolute host path in a sealed record; the absolute path is
-    only in the START handoff to Citrus);
+  - `relative_path`, the sealed copy of the fit relative to the recording root (the bundle root).
+    It is always `recording_geometry_assets/arena_groups/Cam<serial>_<arena_group_id>.json` (the
+    schema's pattern), and the file is listed in `recording_geometry_assets/manifest.json` with
+    role `arena_group_fit` and `required: true`, so Palette's asset-manifest check covers it.
+    Citrus, 2026-12-20: sessions move, so no absolute host path in a sealed record; the absolute
+    path is only in the START handoff to Citrus;
   - `sha256` of the file's raw bytes. This is the group-fit digest;
   - `registration_id`;
   - `part`: `part_id` and `layout_sha256`;
-  - `canvas`: `canvas_id` and `canvas_sha256`;
+  - `canvas`: `canvas_id` and `canvas_sha256`. `canvas_id` must equal
+    `selection.selected_canvas_name` (a fit is valid only on the selected canvas). The group
+    fixtures now select `omnifin0_arena_groups_16`, the canvas the fit names;
   - `assignment_rule`: `orange.arena_assignment` v1;
   - `region_background`, a const;
   - `regions`, keyed by the decimal `region_id`.
@@ -75,13 +91,30 @@ groups.
   v2, and `arena_group` needs v3. The entry stays optional, as before.
 
   Relative paths use the same pattern as `arena_group.relative_path`: '/' separated, no leading
-  '/', and no '..'. They are relative to the recording session folder. In the fixtures they name
+  '/', and no '..'. They are relative to the recording root (the bundle root). The Citrus
+  cross-check matches the registration and each region's `rim_observation` by sha256 (and
+  `artifact_id`), never by path. In the fixtures they name
   the copies under `recording_geometry_assets/` that Orange already materializes:
   - `cameras/Cam<serial>/daily_registration/rim_observation/observation.json`;
   - `daily_registration/registration.json`.
-- **The top-level `daily_registration_geometry` block is not redrafted.** Its
-  `cameras.<serial>` resolver record still requires `arena_id` and a `registeredDishMask` when it
-  is resolved, so for now it fits single-dish cameras only (see Open questions).
+- **The top-level `daily_registration_geometry` (resolver) block is v3 and required.** The real
+  writer always emits it (`src/citrus_recording_geometry.cpp`, `resolve_daily_registration_geometry`)
+  and Palette's loader requires it. v3 is v2 plus:
+  - `arena_layout` on every `cameras.<serial>` record (required);
+  - a `single_dish` record keeps v2's fields: camera-level `arena_id` and, when resolved, a
+    `registeredDishMask` `recording_snapshot_entry`;
+  - an `arena_group` record has no `arena_id` and no `recording_snapshot_entry`. It carries
+    `arena_group_id`, `arena_group_sha256`, `regions` (one Citrus target per region, keyed by the
+    decimal `region_id`, each with `region_id`, `well_id`, `arena_id`, `status`,
+    `registration_target`, `errors`) and, when resolved, `recording_snapshot_group_entry` (the
+    `registeredWellGroup`).
+  Every valid fixture now carries this block. `single_dish_v3_observation` has `base_only` (no
+  daily selection), as the writer emits it.
+- **`physical_registration_geometry` is v2**: v1 plus well-group entries (no `arena_id`) for
+  group cameras. A v1 reader assumed every entry has an `arena_id`.
+- **A region's dish mask is its fitted circle** (`center_x_px`, `center_y_px`, `radius_px` in
+  `arena_group.regions`, equal to the v5 well's accepted circle). `rim_center_camera_px` is the
+  centre Citrus registered (transform at the nominal well centre), for the cross-check only.
 
 ### Citrus's answer (citrus-agent, 2026-12-20, from Citrus main 2425df7)
 
@@ -92,7 +125,7 @@ groups.
 > fitted radius, and the rim_observation evidence (v5 path + sha256) plus a well_id. So
 > daily_registration_geometry needs per-region entries, i.e. v5 entries.
 
-Also from Citrus: any record that gets sealed uses paths relative to the recording session folder,
+Also from Citrus: any record that gets sealed uses paths relative to the recording root,
 never absolute ones. The v3 entries follow that rule. The v2 entries keep their absolute paths
 unchanged.
 
@@ -134,8 +167,8 @@ names and values, and the file's `sha256` is pinned beside them.
 
 Why copy:
 
-- Palette reads this contract and is not handed `arena_group.json`. Only Citrus gets the file, at
-  START.
+- The fit file is sealed in the bundle (listed in the assets manifest), but a reader should not
+  need to open it to build each arena's identity and mask.
 - With a copy, the sealed recording-start snapshot (which binds this file by sha256) is enough to
   build each arena stream's identity and mask. Nothing has to be fetched from an Orange calibration
   path that may be gone by intake.
@@ -147,6 +180,17 @@ transform and the limits. It is in the file and in the rim observation v5.
 
 ## Rules jsonschema cannot state (checked by the writer and readers)
 
+- **Bindings across files:**
+  - `arena_group.canvas.canvas_id` equals `selection.selected_canvas_name`;
+  - every stream manifest and the camera delivery of a group camera name the same
+    `arena_group_id` and fit sha256 as `cameras.<serial>.arena_group`;
+  - the resolver record's `arena_group_id`, `arena_group_sha256` and regions equal
+    `cameras.<serial>.arena_group`'s, and its `recording_snapshot_group_entry` equals the
+    per-camera daily entry's `recording_snapshot_entry`;
+  - the file at `relative_path` is the one the assets manifest lists, with the same sha256.
+- **At least two regions (pending Jeremy).** A single dish uses `arena_layout` `single_dish`; a
+  one-region group is refused (`minProperties: 2`), so a group of one never mints a different
+  Palette id from the same dish recorded as single-dish (Palette's Q4 choice, 2026-12-20).
 - **Region values and keys:**
   - each region equals `arena_group.json`'s region of the same `region_id`, and the file's raw
     sha256 equals `arena_group.sha256`;
@@ -202,10 +246,20 @@ one rule, which its name states.
   - `mixed_group_and_single_dish`: 2010093 as a four-well group, plus 2010094 as a plain v3-shape
     camera with a v4 quality-gate entry. 2010093 carries a v3 (per-region) daily entry, and 2010094
     a v2 daily entry;
-  - `single_dish_v3_observation`: the v3 operator fixture with `schema_version` 4.
+  - `single_dish_v3_observation`: the v3 operator fixture with `schema_version` 4 (never written
+    by Orange, see version gating).
 
   The three group fixtures each carry a v3 daily entry for 2010093.
-- `invalid/` (39): the 28 earlier files, plus 11 that each break one daily-registration rule. All 11
+- `invalid/` (44): the 28 earlier files, 11 that each break one daily-registration rule, and 5
+  added with the h5 review (2026-12-20):
+  - `daily_resolver_missing`: no top-level `daily_registration_geometry`;
+  - `daily_resolver_schema_version_2`;
+  - `daily_resolver_group_camera_with_arena_id`: a group resolver record with a camera-level
+    `arena_id`;
+  - `physical_registration_geometry_version_1`;
+  - `arena_group_relative_path_outside_assets`: the old `Cam2010093/arena_group.json` path.
+
+  The 11 daily-registration files
   are copies of `valid/mixed_group_and_single_dish.json` with one change:
   - `daily_group_camera_single_dish_entry`: a group camera with a v2 entry;
   - `daily_single_dish_camera_region_entry`: a single-dish camera with a v3 entry;
@@ -225,7 +279,7 @@ Where the values come from:
 - **The group camera:** from `tools/fixtures/arena_group_v1/valid/four_dishes.json`.
   - `arena_group.sha256` is that file's real sha256 (`sha256:04c0db7b…`). If the file changes,
     the fixtures must be regenerated.
-  - The path is illustrative.
+  - The path is the canonical `recording_geometry_assets/arena_groups/Cam2010093_group_1.json`.
 - **The single-dish camera and the shared top-level blocks:** from the agent-contracts v3 fixtures
   (recording `2026_11_15_10_51_40`, reduced). In the mixed file, the camera is renamed 2010094 and
   `arena_5`.
@@ -238,18 +292,17 @@ Where the values come from:
   - `arena_group_v1/valid/four_dishes.json` was refitted on 2026-12-20 so its transform agrees
     with its fitted centres (residuals 0.08-0.24 px); the daily entries' centres follow from it.
 
-`codegen.py` accepts the schema with `--ref orange_requester_v1=requester_v1`. CMake does not
-generate it, and no C++ reader test runs these fixtures yet. On 2026-12-20 a one-off compile of the
-generated header, outside the tree, parsed all 43 fixtures with the expected verdicts and
-round-tripped the valid ones.
+CMake generates the reader, and `arena_groups_schema_fixture_tests` (C++) and
+`tools/arena_groups_schema_fixture_tests.py` (jsonschema) run every fixture here.
 
 ## Open questions
 
 **Palette:**
 
-- Is copy-plus-digest right, or do you want `arena_group.json` materialized into
-  `recording_geometry_assets/` as well? That would mean a new asset kind in the geometry-assets
-  manifest.
+- Answered (h5, 2026-12-20): the fit is materialized under `recording_geometry_assets/` and
+  listed in the assets manifest; the copy in this contract stays. The assets manifest's
+  `scope.arena_by_camera` maps one arena per camera and has no group form yet (an assets manifest
+  v3 question).
 - Should the four live-pipeline fields on a `registeredWellGroup` mean the union of the wells'
   masks (as drafted), or should a group entry drop them? Group detections are assigned by
   `orange.arena_assignment` v1, not gated by a circle.
