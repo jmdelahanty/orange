@@ -1,12 +1,18 @@
-// Arena-group v1 DRAFT fixtures against the generated strict readers: tools/fixtures/arena_group_v1
-// (orange_arena_group_v1) and tools/fixtures/arena_assignment_v1/{valid,invalid}/record_*
-// (orange_arena_assignment_v1). Everything under valid/ must parse and round-trip (parse -> to_json
-// gives back the same JSON value); everything under invalid/ must be refused.
+// Arena-group DRAFT fixtures against the generated strict readers: arena_group_v1,
+// arena_assignment_v1 (record_* files), dish_top_rim_observation_v5, recording_geometry_contract_v4,
+// recording_start_declaration_v3, yolo_event_v6 and stream_manifest_v1 under tools/fixtures.
+// Everything under valid/ must parse and round-trip (parse -> to_json gives back the same JSON
+// value); everything under invalid/ must be refused.
 // tools/arena_groups_schema_fixture_tests.py runs the same files through jsonschema.
 //
 //   arena_groups_schema_fixture_tests <tools/fixtures dir>
 #include "orange_outputs/orange_arena_assignment_v1.h"
 #include "orange_outputs/orange_arena_group_v1.h"
+#include "orange_outputs/orange_calibration_dish_top_rim_observation_v5.h"
+#include "orange_outputs/orange_recording_geometry_contract_v4.h"
+#include "orange_outputs/orange_recording_start_declaration_v3.h"
+#include "orange_outputs/orange_stream_manifest_v1.h"
+#include "orange_outputs/orange_yolo_event_v6.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -17,7 +23,18 @@
 
 namespace group = orange::outputs::gen::arena_group_v1;
 namespace assignment = orange::outputs::gen::arena_assignment_v1;
+namespace rim = orange::outputs::gen::dish_top_rim_observation_v5;
+namespace geometry = orange::outputs::gen::recording_geometry_contract_v4;
+namespace declaration = orange::outputs::gen::recording_start_declaration_v3;
+namespace yolo = orange::outputs::gen::yolo_event_v6;
+namespace manifest = orange::outputs::gen::stream_manifest_v1;
 namespace fs = std::filesystem;
+
+#define ORANGE_FIXTURE_SET(ns, type, folder, prefix, min_valid, min_invalid)                               \
+    run_set<ns::type>(                                                                                    \
+        root / folder, prefix, min_valid, min_invalid,                                                    \
+        [](const nlohmann::json& j, ns::type* v, std::string* e) { return ns::parse(j, v, e); },         \
+        [](const ns::type& v) { return ns::to_json(v); })
 
 namespace {
 int failures = 0;
@@ -84,6 +101,11 @@ int main(int argc, char** argv)
         root / "arena_assignment_v1", "record_", 5, 11,
         [](const nlohmann::json& j, auto* v, std::string* e) { return assignment::parse(j, v, e); },
         [](const auto& v) { return assignment::to_json(v); });
+    ORANGE_FIXTURE_SET(rim, OrangeCalibrationDishTopRimObservationV5, "dish_top_rim_observation_v5", "", 3, 25);
+    ORANGE_FIXTURE_SET(geometry, OrangeRecordingGeometryContractV4, "recording_geometry_contract_v4", "", 4, 28);
+    ORANGE_FIXTURE_SET(declaration, OrangeRecordingStartDeclarationV3, "recording_start_declaration_v3", "", 8, 20);
+    ORANGE_FIXTURE_SET(yolo, OrangeYoloEventV6, "yolo_event_v6", "", 10, 20);
+    ORANGE_FIXTURE_SET(manifest, OrangeStreamManifestV1, "stream_manifest_v1", "", 4, 20);
     std::cout << (failures == 0 ? "all arena-group fixtures pass\n" : std::to_string(failures) + " failure(s)\n");
     return failures == 0 ? 0 : 1;
 }

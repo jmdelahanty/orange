@@ -1,0 +1,38 @@
+{
+  "schema_id": "orange.yolo_event",
+  "schema_version": 6,
+  "event_kind": "target_filter_policy",
+  "camera_serial": "2010093",
+  "frame": {
+    "recording_frame_id": 1
+  },
+  "target_filter": {
+    "mode": "audit",
+    "rule_version": 1,
+    "policy_generation": 1,
+    "config_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "config_hash_hex": "0123456789abcdef",
+    "parameters": {
+      "target_filter_version": 1,
+      "gate_min_mm": 3,
+      "max_speed_mm_per_s": 300,
+      "relocate_persist_ms": 500,
+      "relocate_cluster_mm": 2,
+      "candidate_gap_ms": 100,
+      "acquire_persist_ms": 100,
+      "hold_ms": 1000
+    },
+    "registration_id": "daily_2026_12_20T150000Z_2010093",
+    "pixels_per_mm": 53.71,
+    "region_count": 4,
+    "applied": {
+      "gate_min_px": 161.13,
+      "max_speed_px_per_ms": 16.113,
+      "cluster_px": 107.42,
+      "candidate_gap_ns": 100000000,
+      "relocate_persist_ns": 500000000,
+      "acquire_persist_ns": 100000000,
+      "hold_ns": 1000000000
+    }
+  }
+}

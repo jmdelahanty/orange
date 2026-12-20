@@ -1,0 +1,157 @@
+{
+  "schema_id": "orange.stream_manifest",
+  "schema_version": 1,
+  "written_at_utc": "2026-12-20T16:31:07.412Z",
+  "stream_kind": "subject_crop",
+  "outcome": "finalized",
+  "recording_key": {
+    "session_id": "2026_12_20_16_00_58",
+    "camera_serial": "2010093",
+    "arena_group_id": "group_1",
+    "region_id": 4
+  },
+  "stream_id": "Cam2010093_subject_r4",
+  "start_snapshot_sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "source": {
+    "width_px": 4512,
+    "height_px": 4512,
+    "pixel_format": "mono8"
+  },
+  "arena_group": {
+    "fit_relative_path": "arena_groups/Cam2010093_group_1.json",
+    "fit_sha256": "sha256:71c624af5bffe6473f5d157a6ffddffa26ea65a1aa931e46ae7ae62cd427bfaf",
+    "canvas_id": "omnifin0_arena_groups_16",
+    "canvas_sha256": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "assignment_rule": {
+      "rule_id": "orange.arena_assignment",
+      "rule_version": 1
+    },
+    "region": {
+      "region_id": 4,
+      "well_id": "W4",
+      "arena_id": "arena_4",
+      "center_x_px": 3383.9,
+      "center_y_px": 3384.3,
+      "radius_px": 1069.8,
+      "rim_coverage": 0.94,
+      "free_minus_known_radius_px": -0.6,
+      "residual_px": 0.42,
+      "dead_zone_inset_px": 40.0,
+      "stream_rect": {
+        "x_px": 2256,
+        "y_px": 2256,
+        "width_px": 2256,
+        "height_px": 2256
+      }
+    }
+  },
+  "frame_rate": 100,
+  "empty_background": {
+    "capture_id": "bg_2026_12_20_15_42_10",
+    "descriptor_sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  },
+  "source_to_stream": {
+    "kind": "per_frame_translation_v1",
+    "width_px": 384,
+    "height_px": 384,
+    "bounds": {
+      "x_px": 2256,
+      "y_px": 2256,
+      "width_px": 2256,
+      "height_px": 2256
+    },
+    "selection_rule": "highest_confidence_lowest_index_v1",
+    "origin_columns": {
+      "file_role": "crop_metadata",
+      "x_column": "crop_x",
+      "y_column": "crop_y"
+    },
+    "unselected_frame_policy": "not_encoded"
+  },
+  "encoder": {
+    "profile_name": "external_crop_hevc_cqp_gop1",
+    "codec": "hevc",
+    "preset": "p7",
+    "tuning": "hq",
+    "rate_control_mode": "cqp",
+    "gop_length": 1,
+    "qp": 29,
+    "target_bps": null,
+    "max_bps": null
+  },
+  "frame_identity": {
+    "canonical_field": "recording_frame_id",
+    "scope": "recording_session_and_camera",
+    "assignment_event": "orange_acquisition_recording_frame_sequence",
+    "row_granularity": "one_encoded_video_frame",
+    "continuity_policy": "encoded_subset",
+    "recording_frame_id_gaps_allowed": true,
+    "frame_count_authority": "camera_master_frame_journal",
+    "master_frame_journal": {
+      "relative_path": "Cam2010093_master_frames_v2.csv",
+      "sha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+    },
+    "identity_proof_status": "passed",
+    "counters": {
+      "frame_count": 0,
+      "metadata_rows": 0,
+      "packet_count": 0,
+      "first_recording_frame_id": null,
+      "last_recording_frame_id": null,
+      "recording_frame_id_gaps": 0,
+      "source_frames_skipped_by_policy": 6000,
+      "source_frames_dropped": 0,
+      "master_frames_in_window": 6000
+    }
+  },
+  "files": [
+    {
+      "role": "video",
+      "clip_index": 0,
+      "relative_path": "arena_streams/Cam2010093_group_1_r4/Cam2010093_subject_r4.mp4",
+      "exists": true,
+      "size_bytes": 9811302,
+      "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "role": "metadata",
+      "clip_index": 0,
+      "relative_path": "arena_streams/Cam2010093_group_1_r4/Cam2010093_subject_r4_meta.csv",
+      "exists": true,
+      "size_bytes": 6011876,
+      "sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "role": "keyframes",
+      "clip_index": 0,
+      "relative_path": "arena_streams/Cam2010093_group_1_r4/Cam2010093_subject_r4_keyframe.json",
+      "exists": true,
+      "size_bytes": 1990411,
+      "sha256": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "role": "container_finalization",
+      "clip_index": 0,
+      "relative_path": "arena_streams/Cam2010093_group_1_r4/Cam2010093_subject_r4.mp4.finalization.json",
+      "exists": true,
+      "size_bytes": 2205,
+      "sha256": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    {
+      "role": "summary",
+      "clip_index": null,
+      "relative_path": "arena_streams/Cam2010093_group_1_r4/Cam2010093_subject_r4_external_summary.json",
+      "exists": true,
+      "size_bytes": 47710,
+      "sha256": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+    },
+    {
+      "role": "crop_metadata",
+      "clip_index": null,
+      "relative_path": "arena_streams/Cam2010093_group_1_r4/Cam2010093_subject_r4_crop_meta.csv",
+      "exists": true,
+      "size_bytes": 21733409,
+      "sha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    }
+  ]
+}

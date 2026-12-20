@@ -1,0 +1,84 @@
+{
+  "schema_id": "orange.yolo_event",
+  "schema_version": 6,
+  "event_kind": "session_header",
+  "recording_id": "2026_12_20_15_10_00",
+  "camera_serial": "2010093",
+  "camera_id": 0,
+  "worker": "YoloWorker",
+  "frame_identity_key": "frame.recording_frame_id",
+  "source_frame": {
+    "width_px": 4512,
+    "height_px": 4512
+  },
+  "yolo": {
+    "worker": "YoloWorker",
+    "model_id": "group_detector_draft",
+    "engine_path": "/home/jeremy/orange_data/models/group_detector_draft/engine.plan",
+    "engine_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "engine_bytes": 12345678,
+    "weights_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "onnx_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "engine_manifest_run_id": "draft_run",
+    "gpu_id": 1,
+    "coordinate_space": "source_frame_pixels",
+    "detection_source": "model",
+    "synthetic_runtime_detection": false
+  },
+  "spatial_mask": {
+    "schema_id": "orange.analytics.spatial_mask_runtime",
+    "schema_version": 2,
+    "mode": "gate_only",
+    "policy_generation": 1
+  },
+  "citrus_live_ipc": {
+    "queue_name": "/shm_cam_2010093_v2",
+    "enabled": true
+  },
+  "line_format": {
+    "coordinate_decimals": 3,
+    "confidence_decimals": 4,
+    "latency_decimals": 3
+  },
+  "target_filter": {
+    "mode": "audit",
+    "rule_version": 1,
+    "policy_generation": 1,
+    "config_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "config_hash_hex": "0123456789abcdef",
+    "parameters": {
+      "target_filter_version": 1,
+      "gate_min_mm": 3,
+      "max_speed_mm_per_s": 300,
+      "relocate_persist_ms": 500,
+      "relocate_cluster_mm": 2,
+      "candidate_gap_ms": 100,
+      "acquire_persist_ms": 100,
+      "hold_ms": 1000
+    },
+    "registration_id": "daily_2026_12_20T150000Z_2010093",
+    "pixels_per_mm": 53.71,
+    "region_count": 0,
+    "applied": {
+      "gate_min_px": 161.13,
+      "max_speed_px_per_ms": 16.113,
+      "cluster_px": 107.42,
+      "candidate_gap_ns": 100000000,
+      "relocate_persist_ns": 500000000,
+      "acquire_persist_ns": 100000000,
+      "hold_ns": 1000000000
+    }
+  },
+  "arena_group": {
+    "arena_group_id": "group_1",
+    "group_fit_path": "/home/jeremy/orange_data/calibrations/active/arena_group/Cam2010093.json",
+    "group_fit_sha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+    "registration_id": "daily_2026_12_20T150000Z_2010093",
+    "region_count": 4,
+    "assignment_rule": {
+      "rule_id": "orange.arena_assignment",
+      "rule_version": 1
+    },
+    "selection_rule": "highest_confidence_lowest_index_v1"
+  }
+}

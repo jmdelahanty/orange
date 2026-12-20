@@ -1,0 +1,1024 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orange.stream_manifest.v1",
+  "title": "Orange per-stream manifest of an arena-group recording (version 1 DRAFT)",
+  "description": "DRAFT 2026-12-20 (arena groups, design doc Phase 1); not written by Orange yet and not agreed with Palette, Citrus or the transfer sealer (pancake-plate). stream_manifest.json, one per encoded stream of an arena-group recording, written when the stream ends and sealed with the recording. A camera under an arena group has no full-frame video: each region has one arena_region stream (the fixed whole-arena rectangle stream_rect of the group fit) and one subject_crop stream (a fixed-size window that follows the target assigned to that region). Identity (Jeremy and Palette, 2026-12-19): one Palette recording per arena; Palette mints its id from recording_key (session_id, camera_serial, arena_group_id, region_id) and from nothing else: this manifest carries no minted id, and readers never take identity from folder or file names. The parent recording declares every stream as an output keyed (arena_group_id, region_id, stream_kind) with the digest of its manifest; a stream whose outcome is failed seals as failed (no Palette recording row; its sibling streams still admit), and an undeclared or missing output refuses the whole delivery. A detection that no single region holds (orange.arena_assignment v1 outcome other than assigned) belongs to the camera parent, never to an arena stream. Rules jsonschema cannot state, checked by the writer and readers: arena_group.fit_sha256 is the sha256 of the raw bytes of the file at arena_group.fit_relative_path, an orange.arena_group v1 document whose arena_group_id and camera_serial equal recording_key's and whose canvas equals arena_group.canvas_id / canvas_sha256; arena_group.region equals, field for field, that fit's regions[] entry whose region_id is recording_key.region_id; source.width_px / height_px equal the fit's source_frame size; for arena_region, source_to_stream offset and size equal region.stream_rect; for subject_crop, source_to_stream.bounds equals region.stream_rect and the window is no larger than bounds; every rectangle lies inside the source frame and every width and height is even; stream_id is unique within the recording and the parent's declared output for (arena_group_id, region_id, stream_kind) names this manifest's sha256; files[].relative_path values are unique, relative to the recording root, and never contain a '..' segment; clip_index values run 0..K-1, each clip has exactly one video, metadata, keyframes and container_finalization file, and the stream-level summary and crop_metadata files have clip_index null; a subject_crop stream has exactly one crop_metadata file and an arena_region stream none; when outcome is finalized every file exists, the summary's frame_identity_proof status is passed, every video's finalization record says complete, frame_count = metadata_rows = sum of the clips' keyframe total_frames, and for arena_region frame_count = master_frames_in_window (one metadata row per camera frame of the recording window, ids first..last with no gap); for subject_crop recording_frame_id_gaps and source_frames_skipped_by_policy count frames on which no detection was assigned to the region and frame_count + source_frames_skipped_by_policy + source_frames_dropped = master_frames_in_window, the camera's master frame journal being the frame-count authority; first_recording_frame_id and last_recording_frame_id are null exactly when frame_count is 0; when outcome is failed and the recorder left an MP4 without a moov atom, failure.container_state is no_moov_atom and that file is listed with exists true and its digest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_id",
+    "schema_version",
+    "written_at_utc",
+    "stream_kind",
+    "outcome",
+    "recording_key",
+    "stream_id",
+    "start_snapshot_sha256",
+    "source",
+    "arena_group",
+    "source_to_stream",
+    "frame_rate",
+    "encoder",
+    "frame_identity",
+    "empty_background",
+    "files"
+  ],
+  "properties": {
+    "schema_id": {
+      "const": "orange.stream_manifest"
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "written_at_utc": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 40,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z(?![\\s\\S])"
+    },
+    "stream_kind": {
+      "description": "arena_region: the region's fixed whole-arena rectangle (stream_rect of the group fit), one encoded frame per camera frame. subject_crop: a fixed-size window that follows the detection assigned to the region, encoded only on frames that have one.",
+      "enum": [
+        "arena_region",
+        "subject_crop"
+      ]
+    },
+    "outcome": {
+      "description": "finalized: every declared file exists and the stream is complete. failed: the stream seals as failed (failure says why and files say which exist); Palette makes no recording row for it, and its sibling streams are not affected.",
+      "enum": [
+        "finalized",
+        "failed"
+      ]
+    },
+    "recording_key": {
+      "description": "Palette's identity key inputs, exactly these four; Palette mints the recording id from them. Both streams of one region carry the same key.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "session_id",
+        "camera_serial",
+        "arena_group_id",
+        "region_id"
+      ],
+      "properties": {
+        "session_id": {
+          "description": "The acquisition session: recording_session.json session_id (= master frame journal recording_id), sealed with the recording.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_.-]+(?![\\s\\S])"
+        },
+        "camera_serial": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[0-9]+(?![\\s\\S])"
+        },
+        "arena_group_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_]+(?![\\s\\S])"
+        },
+        "region_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        }
+      }
+    },
+    "stream_id": {
+      "description": "The external recorder's stream name (its summary's stream_id), e.g. Cam2010093_arena_r4 or Cam2010093_subject_r4. A label for the logs only, never an identity input.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^Cam[0-9]+_[a-z0-9_]+(?![\\s\\S])"
+    },
+    "start_snapshot_sha256": {
+      "description": "sha256 of the sealed recording_snapshot_start.json that declared this stream as an output.",
+      "$ref": "#/$defs/sha256"
+    },
+    "source": {
+      "description": "The camera image the stream is cut from (the full delivered image, not the sensor).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width_px",
+        "height_px",
+        "pixel_format"
+      ],
+      "properties": {
+        "width_px": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "height_px": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "pixel_format": {
+          "const": "mono8"
+        }
+      }
+    },
+    "arena_group": {
+      "description": "The group fit the stream was cut by, and the one region of it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fit_relative_path",
+        "fit_sha256",
+        "canvas_id",
+        "canvas_sha256",
+        "assignment_rule",
+        "region"
+      ],
+      "properties": {
+        "fit_relative_path": {
+          "description": "The sealed copy of the orange.arena_group v1 file in the recording.",
+          "$ref": "#/$defs/relative_path"
+        },
+        "fit_sha256": {
+          "description": "The group-fit digest: sha256 of that file's raw bytes.",
+          "$ref": "#/$defs/sha256"
+        },
+        "canvas_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_.-]+(?![\\s\\S])"
+        },
+        "canvas_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "assignment_rule": {
+          "description": "The box-to-region rule the subject crop selected its target with (and the camera's YOLO log names).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rule_id",
+            "rule_version"
+          ],
+          "properties": {
+            "rule_id": {
+              "const": "orange.arena_assignment"
+            },
+            "rule_version": {
+              "type": "integer",
+              "const": 1
+            }
+          }
+        },
+        "region": {
+          "$ref": "#/$defs/region"
+        }
+      }
+    },
+    "source_to_stream": {
+      "description": "The declared transform from source pixels (x, y) to stream pixels (u, v): a pure integer translation, no scale, no rotation, no flip.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/fixed_translation"
+        },
+        {
+          "$ref": "#/$defs/per_frame_translation"
+        }
+      ]
+    },
+    "frame_rate": {
+      "description": "Nominal camera frame rate (Hz); the video's time base.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "encoder": {
+      "$ref": "#/$defs/encoder"
+    },
+    "frame_identity": {
+      "$ref": "#/$defs/frame_identity"
+    },
+    "empty_background": {
+      "description": "The empty-background capture the recording attached (orange.recording.empty_background capture_attached); null when it attached none.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "capture_id",
+        "descriptor_sha256"
+      ],
+      "properties": {
+        "capture_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_-]+(?![\\s\\S])"
+        },
+        "descriptor_sha256": {
+          "description": "sha256 of the recording's empty_background/background.json.",
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "files": {
+      "description": "Every file of the stream, the manifest itself excepted (its digest is in the parent's declared output).",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "items": {
+        "$ref": "#/$defs/file"
+      }
+    },
+    "failure": {
+      "description": "Present exactly when outcome is failed.",
+      "$ref": "#/$defs/failure"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "stream_kind": {
+            "const": "arena_region"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_to_stream": {
+            "properties": {
+              "kind": {
+                "const": "fixed_translation_v1"
+              }
+            }
+          },
+          "encoder": {
+            "properties": {
+              "rate_control_mode": {
+                "const": "vbr"
+              }
+            }
+          },
+          "frame_identity": {
+            "properties": {
+              "continuity_policy": {
+                "const": "every_camera_frame"
+              },
+              "recording_frame_id_gaps_allowed": {
+                "const": false
+              },
+              "frame_count_authority": {
+                "const": "stream_metadata"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stream_kind": {
+            "const": "subject_crop"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_to_stream": {
+            "properties": {
+              "kind": {
+                "const": "per_frame_translation_v1"
+              }
+            }
+          },
+          "encoder": {
+            "properties": {
+              "rate_control_mode": {
+                "const": "cqp"
+              },
+              "gop_length": {
+                "const": 1
+              }
+            }
+          },
+          "frame_identity": {
+            "properties": {
+              "continuity_policy": {
+                "const": "encoded_subset"
+              },
+              "recording_frame_id_gaps_allowed": {
+                "const": true
+              },
+              "frame_count_authority": {
+                "const": "camera_master_frame_journal"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "finalized"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "failure"
+          ]
+        },
+        "properties": {
+          "frame_identity": {
+            "properties": {
+              "identity_proof_status": {
+                "const": "passed"
+              },
+              "counters": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "failed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "failure"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stream_kind": {
+            "const": "arena_region"
+          },
+          "outcome": {
+            "const": "finalized"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "frame_identity": {
+            "properties": {
+              "counters": {
+                "properties": {
+                  "recording_frame_id_gaps": {
+                    "const": 0
+                  },
+                  "source_frames_skipped_by_policy": {
+                    "const": 0
+                  },
+                  "source_frames_dropped": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "minLength": 71,
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "relative_path": {
+      "description": "Relative to the recording root, '/' separated; no leading '/', no '..'.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?![\\s\\S]*\\.\\.)[A-Za-z0-9_-][A-Za-z0-9_./-]*(?![\\s\\S])"
+    },
+    "rect": {
+      "description": "A rectangle in source pixels.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x_px",
+        "y_px",
+        "width_px",
+        "height_px"
+      ],
+      "properties": {
+        "x_px": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "y_px": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "width_px": {
+          "type": "integer",
+          "minimum": 32,
+          "maximum": 8192
+        },
+        "height_px": {
+          "type": "integer",
+          "minimum": 32,
+          "maximum": 8192
+        }
+      }
+    },
+    "region": {
+      "description": "A copy of the group fit's regions[] entry (orange.arena_group v1 $defs/region), field for field.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "region_id",
+        "well_id",
+        "arena_id",
+        "center_x_px",
+        "center_y_px",
+        "radius_px",
+        "rim_coverage",
+        "free_minus_known_radius_px",
+        "residual_px",
+        "dead_zone_inset_px",
+        "stream_rect"
+      ],
+      "properties": {
+        "region_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "well_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z0-9_]+(?![\\s\\S])"
+        },
+        "arena_id": {
+          "description": "The Citrus canvas arena name (region to arena is a canvas fact).",
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 16,
+          "pattern": "^arena_[1-9][0-9]*(?![\\s\\S])"
+        },
+        "center_x_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "center_y_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "radius_px": {
+          "type": "number",
+          "minimum": 1
+        },
+        "rim_coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "free_minus_known_radius_px": {
+          "type": "number"
+        },
+        "residual_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dead_zone_inset_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stream_rect": {
+          "$ref": "#/$defs/rect"
+        }
+      }
+    },
+    "fixed_translation": {
+      "description": "arena_region: u = x - offset_x_px, v = y - offset_y_px for every frame; the stream is width_px x height_px (the region's stream_rect).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "offset_x_px",
+        "offset_y_px",
+        "width_px",
+        "height_px"
+      ],
+      "properties": {
+        "kind": {
+          "const": "fixed_translation_v1"
+        },
+        "offset_x_px": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offset_y_px": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "width_px": {
+          "type": "integer",
+          "minimum": 32,
+          "maximum": 8192
+        },
+        "height_px": {
+          "type": "integer",
+          "minimum": 32,
+          "maximum": 8192
+        }
+      }
+    },
+    "per_frame_translation": {
+      "description": "subject_crop: u = x - crop_x, v = y - crop_y, where crop_x / crop_y are the origin columns of the stream's crop_metadata file on the row of that recording_frame_id (source pixels, top-left). The window is width_px x height_px, centred on the region's selected detection and clamped to stay inside bounds.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "width_px",
+        "height_px",
+        "bounds",
+        "selection_rule",
+        "origin_columns",
+        "unselected_frame_policy"
+      ],
+      "properties": {
+        "kind": {
+          "const": "per_frame_translation_v1"
+        },
+        "width_px": {
+          "type": "integer",
+          "minimum": 32,
+          "maximum": 8192
+        },
+        "height_px": {
+          "type": "integer",
+          "minimum": 32,
+          "maximum": 8192
+        },
+        "bounds": {
+          "description": "The rectangle the window is clamped inside: the region's stream_rect.",
+          "$ref": "#/$defs/rect"
+        },
+        "selection_rule": {
+          "description": "The target, as in orange.yolo_event v6 (draft) arena_group.selection_rule: among the detections assigned to this region (orange.arena_assignment v1) and kept by the spatial mask, the one with the highest confidence, ties to the lowest raw index (the frame line's regions[].selected_source_detection_index).",
+          "const": "highest_confidence_lowest_index_v1"
+        },
+        "origin_columns": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "file_role",
+            "x_column",
+            "y_column"
+          ],
+          "properties": {
+            "file_role": {
+              "const": "crop_metadata"
+            },
+            "x_column": {
+              "const": "crop_x"
+            },
+            "y_column": {
+              "const": "crop_y"
+            }
+          }
+        },
+        "unselected_frame_policy": {
+          "description": "A frame with no detection assigned to the region is not encoded (a gap in recording_frame_id).",
+          "const": "not_encoded"
+        }
+      }
+    },
+    "encoder": {
+      "description": "The encoder settings the recorder resolved (its summary's video_metadata.encoder). arena_region uses the full-frame profile (HEVC p1, low latency, VBR, GOP 25 in production); subject_crop is all-intra constant QP.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile_name",
+        "codec",
+        "preset",
+        "tuning",
+        "rate_control_mode",
+        "gop_length",
+        "qp",
+        "target_bps",
+        "max_bps"
+      ],
+      "properties": {
+        "profile_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z0-9_]+(?![\\s\\S])"
+        },
+        "codec": {
+          "enum": [
+            "hevc",
+            "h264"
+          ]
+        },
+        "preset": {
+          "enum": [
+            "p1",
+            "p2",
+            "p3",
+            "p4",
+            "p5",
+            "p6",
+            "p7"
+          ]
+        },
+        "tuning": {
+          "enum": [
+            "hq",
+            "ll",
+            "ull",
+            "lossless"
+          ]
+        },
+        "rate_control_mode": {
+          "enum": [
+            "vbr",
+            "cbr",
+            "cqp"
+          ]
+        },
+        "gop_length": {
+          "description": "Resolved GOP length in frames; 1 = all-intra.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "qp": {
+          "description": "Constant QP (cqp only), else null.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 51
+        },
+        "target_bps": {
+          "description": "Target bitrate (vbr, cbr), else null.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "max_bps": {
+          "description": "Peak bitrate (vbr, cbr), else null.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "rate_control_mode": {
+                "const": "cqp"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "qp": {
+                "type": "integer"
+              },
+              "target_bps": {
+                "type": "null"
+              },
+              "max_bps": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "qp": {
+                "type": "null"
+              },
+              "target_bps": {
+                "type": "integer"
+              },
+              "max_bps": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "frame_identity": {
+      "description": "recording_frame_id (agent-contracts citrus-orange/frame_identity_v1) is the only frame key of the stream's video and metadata, and it is shared by every stream of the camera: the same camera frame has the same recording_frame_id in all four arena_region streams, in every subject_crop stream and in the camera's master frame journal.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canonical_field",
+        "scope",
+        "assignment_event",
+        "row_granularity",
+        "continuity_policy",
+        "recording_frame_id_gaps_allowed",
+        "frame_count_authority",
+        "master_frame_journal",
+        "identity_proof_status",
+        "counters"
+      ],
+      "properties": {
+        "canonical_field": {
+          "const": "recording_frame_id"
+        },
+        "scope": {
+          "const": "recording_session_and_camera"
+        },
+        "assignment_event": {
+          "const": "orange_acquisition_recording_frame_sequence"
+        },
+        "row_granularity": {
+          "const": "one_encoded_video_frame"
+        },
+        "continuity_policy": {
+          "description": "every_camera_frame (arena_region: one metadata row per camera frame of the recording window); encoded_subset (subject_crop: frames without an assigned target are missing).",
+          "enum": [
+            "every_camera_frame",
+            "encoded_subset"
+          ]
+        },
+        "recording_frame_id_gaps_allowed": {
+          "type": "boolean"
+        },
+        "frame_count_authority": {
+          "description": "Which record says how many camera frames the stream spans: the stream's own metadata (arena_region) or the camera's master frame journal (subject_crop, whose metadata has gaps).",
+          "enum": [
+            "stream_metadata",
+            "camera_master_frame_journal"
+          ]
+        },
+        "master_frame_journal": {
+          "description": "The camera's master frame record (orange.recording.master_frame_journal v2 CSV) that every stream of the camera is keyed against.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "relative_path",
+            "sha256"
+          ],
+          "properties": {
+            "relative_path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^([A-Za-z0-9_-]+/)*Cam[0-9]+_master_frames_v2\\.csv(?![\\s\\S])"
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "identity_proof_status": {
+          "description": "The recorder summary's frame_identity_proof status (orange.external_recorder.frame_identity_proof v3); not_written when the recorder wrote no summary.",
+          "enum": [
+            "passed",
+            "failed",
+            "not_written"
+          ]
+        },
+        "counters": {
+          "description": "From the recorder summary, its identity proof and the master journal; null when the recorder wrote no summary (a crash).",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "frame_count",
+            "metadata_rows",
+            "packet_count",
+            "first_recording_frame_id",
+            "last_recording_frame_id",
+            "recording_frame_id_gaps",
+            "source_frames_skipped_by_policy",
+            "source_frames_dropped",
+            "master_frames_in_window"
+          ],
+          "properties": {
+            "frame_count": {
+              "description": "Encoded video frames, all clips.",
+              "$ref": "#/$defs/uint64"
+            },
+            "metadata_rows": {
+              "$ref": "#/$defs/uint64"
+            },
+            "packet_count": {
+              "$ref": "#/$defs/uint64"
+            },
+            "first_recording_frame_id": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 18446744073709551615
+            },
+            "last_recording_frame_id": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 18446744073709551615
+            },
+            "recording_frame_id_gaps": {
+              "description": "recording_frame_id values missing between first and last.",
+              "$ref": "#/$defs/uint64"
+            },
+            "source_frames_skipped_by_policy": {
+              "description": "Camera frames of the window not encoded by policy (subject_crop: no target assigned to the region).",
+              "$ref": "#/$defs/uint64"
+            },
+            "source_frames_dropped": {
+              "description": "Camera frames of the window the recorder lost (encode_dropped and the like).",
+              "$ref": "#/$defs/uint64"
+            },
+            "master_frames_in_window": {
+              "description": "Camera frames the master frame journal lists for the recording window.",
+              "$ref": "#/$defs/uint64"
+            }
+          }
+        }
+      }
+    },
+    "uint64": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18446744073709551615
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "clip_index",
+        "relative_path",
+        "exists",
+        "size_bytes",
+        "sha256"
+      ],
+      "properties": {
+        "role": {
+          "description": "video (<stream>.mp4), metadata (<stream>_meta.csv, one row per encoded frame), keyframes (<stream>_keyframe.json, orange.recorder.keyframes v2), container_finalization (<mp4>.finalization.json, orange.video_container_finalization v2), summary (<stream>_external_summary.json), crop_metadata (subject_crop only: per camera frame of the window, the crop origin and the assigned detection).",
+          "enum": [
+            "video",
+            "metadata",
+            "keyframes",
+            "container_finalization",
+            "summary",
+            "crop_metadata"
+          ]
+        },
+        "clip_index": {
+          "description": "The rolling clip the file belongs to (0 for a single clip); null for the stream-level summary and crop_metadata.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "relative_path": {
+          "$ref": "#/$defs/relative_path"
+        },
+        "exists": {
+          "description": "false only in a failed stream: the file was expected and is not there.",
+          "type": "boolean"
+        },
+        "size_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "sha256": {
+          "description": "Raw bytes of the file as sealed; null exactly when exists is false.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 71,
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "exists": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "size_bytes": {
+                "type": "integer"
+              },
+              "sha256": {
+                "type": "string"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "size_bytes": {
+                "type": "null"
+              },
+              "sha256": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason_code",
+        "reason",
+        "container_state",
+        "recorder_exit_code",
+        "recorder_exit_signal"
+      ],
+      "properties": {
+        "reason_code": {
+          "enum": [
+            "recorder_crashed",
+            "recorder_exit_nonzero",
+            "container_not_finalized",
+            "frames_dropped",
+            "frame_identity_proof_failed",
+            "output_missing",
+            "stream_not_started"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "container_state": {
+          "description": "The last clip's MP4: finalized (moov written), no_moov_atom (the recorder died before the trailer: the file is not playable as is), empty (zero bytes), missing.",
+          "enum": [
+            "finalized",
+            "no_moov_atom",
+            "empty",
+            "missing"
+          ]
+        },
+        "recorder_exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": -255,
+          "maximum": 255
+        },
+        "recorder_exit_signal": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 64
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "schema_id": "orange.yolo_event",
+  "schema_version": 6,
+  "event_sequence": 1500,
+  "event_kind": "yolo_result",
+  "camera_serial": "2010093",
+  "frame": {
+    "stream_frame_id": 1600,
+    "camera_frame_id": 1507,
+    "recording_frame_id": 1500,
+    "record_active": true
+  },
+  "timestamps": {
+    "camera_timestamp": 1797779415000000000,
+    "timestamp_sys_ns": 1797779378009100000,
+    "event_epoch_us": 1797779378011000,
+    "event_monotonic_us": 20000000
+  },
+  "yolo": {
+    "status": "detections",
+    "detection_count": 2,
+    "detection_source": "model",
+    "synthetic_runtime_detection": false,
+    "production_detection_valid": true
+  },
+  "spatial_mask": {
+    "policy_generation": 1,
+    "result": {
+      "raw_detection_count": 2,
+      "inside_detection_count": 2,
+      "outside_detection_count": 0,
+      "downstream_detection_count": 2
+    },
+    "outside_detections": []
+  },
+  "detections": [
+    {
+      "index": 0,
+      "x_px": 1148.4,
+      "y_px": 1115.9,
+      "width_px": 60.0,
+      "height_px": 24.0,
+      "label": 0,
+      "confidence": 0.6011,
+      "spatial_mask_kept": true,
+      "arena_assignment": {
+        "source_detection_index": 0,
+        "outcome": "assigned",
+        "outcome_code": 0,
+        "region_id": 1,
+        "candidate_region_ids": [
+          1
+        ],
+        "boundary_distance_px": 979.8
+      }
+    },
+    {
+      "index": 1,
+      "x_px": 1048.4,
+      "y_px": 1135.9,
+      "width_px": 60.0,
+      "height_px": 24.0,
+      "label": 0,
+      "confidence": 0.942,
+      "spatial_mask_kept": true,
+      "arena_assignment": {
+        "source_detection_index": 1,
+        "outcome": "assigned",
+        "outcome_code": 0,
+        "region_id": 1,
+        "candidate_region_ids": [
+          1
+        ],
+        "boundary_distance_px": 975.948
+      }
+    }
+  ],
+  "citrus_live_ipc": {
+    "enabled": true,
+    "requested": true,
+    "request_status": "requested"
+  },
+  "regions": [
+    {
+      "region_id": 1,
+      "eligible_detection_count": 2,
+      "selected_source_detection_index": 1,
+      "target_filter": {
+        "policy_generation": 1,
+        "state": "fresh",
+        "decision": "accepted",
+        "rejected_this_frame": false,
+        "distance_mm": 0.2,
+        "gate_radius_mm": 3.0,
+        "published": {
+          "x_px": 1048.4,
+          "y_px": 1135.9,
+          "width_px": 60.0,
+          "height_px": 24.0,
+          "confidence": 0.942,
+          "source_stream_frame_id": 1600,
+          "source_recording_frame_id": 1500,
+          "source_camera_timestamp_ns": 1797779415000000000,
+          "age_ns": 0
+        }
+      }
+    },
+    {
+      "region_id": 2,
+      "eligible_detection_count": 0,
+      "selected_source_detection_index": null,
+      "target_filter": {
+        "policy_generation": 1,
+        "state": "held",
+        "decision": "no_box",
+        "rejected_this_frame": false,
+        "published": {
+          "x_px": 2944.1,
+          "y_px": 1172.1,
+          "width_px": 60.0,
+          "height_px": 24.0,
+          "confidence": 0.8875,
+          "source_stream_frame_id": 1550,
+          "source_recording_frame_id": 1450,
+          "source_camera_timestamp_ns": 1797779414500000000,
+          "age_ns": 500000000
+        }
+      }
+    },
+    {
+      "region_id": 3,
+      "eligible_detection_count": 0,
+      "selected_source_detection_index": null,
+      "target_filter": {
+        "policy_generation": 1,
+        "state": "held",
+        "decision": "no_box",
+        "rejected_this_frame": false,
+        "published": {
+          "x_px": 1109.85,
+          "y_px": 4071.8,
+          "width_px": 60.0,
+          "height_px": 24.0,
+          "confidence": 0.9501,
+          "source_stream_frame_id": 1580,
+          "source_recording_frame_id": 1480,
+          "source_camera_timestamp_ns": 1797779414800000000,
+          "age_ns": 200000000
+        }
+      }
+    },
+    {
+      "region_id": 4,
+      "eligible_detection_count": 0,
+      "selected_source_detection_index": null,
+      "target_filter": {
+        "policy_generation": 1,
+        "state": "lost",
+        "decision": "no_box",
+        "rejected_this_frame": false,
+        "published": {
+          "x_px": 3348.9,
+          "y_px": 3367.3,
+          "width_px": 60.0,
+          "height_px": 24.0,
+          "confidence": 0.7904,
+          "source_stream_frame_id": 1300,
+          "source_recording_frame_id": 1200,
+          "source_camera_timestamp_ns": 1797779412000000000,
+          "age_ns": 3000000000
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "schema_id": "orange.recording_start_declaration",
+  "schema_version": 3,
+  "declared_by": "delahantyj",
+  "recording_intent": "stimulus_experiment",
+  "subject_references": {
+    "schema_version": 3,
+    "cameras": {
+      "2010093": {
+        "regions": [
+          {
+            "region_id": 1,
+            "arena_id": "arena_1",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 2,
+            "arena_id": "arena_2",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 3,
+            "arena_id": "arena_3",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 4,
+            "arena_id": "arena_4",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          }
+        ]
+      },
+      "2010094": {
+        "regions": [
+          {
+            "region_id": 1,
+            "arena_id": "arena_5",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 2,
+            "arena_id": "arena_6",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 3,
+            "arena_id": "arena_7",
+            "blank": true
+          },
+          {
+            "region_id": 4,
+            "arena_id": "arena_8",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          }
+        ]
+      },
+      "2010095": {
+        "regions": [
+          {
+            "region_id": 1,
+            "arena_id": "arena_9",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 2,
+            "arena_id": "arena_10",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 3,
+            "arena_id": "arena_11",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 4,
+            "arena_id": "arena_12",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          }
+        ]
+      },
+      "2010096": {
+        "regions": [
+          {
+            "region_id": 1,
+            "arena_id": "arena_13",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 2,
+            "arena_id": "arena_14",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 3,
+            "arena_id": "arena_15",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          },
+          {
+            "region_id": 4,
+            "arena_id": "arena_16",
+            "dish_id": "20261219_clutch_A",
+            "subject_count": 1
+          }
+        ]
+      }
+    }
+  },
+  "source": {
+    "kind": "operator"
+  }
+}

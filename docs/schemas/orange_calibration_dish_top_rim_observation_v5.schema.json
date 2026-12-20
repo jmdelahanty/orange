@@ -1,0 +1,718 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orange.calibration.dish_top_rim_observation.v5",
+  "title": "Orange physical dish top-rim observation (version 5 DRAFT)",
+  "description": "DRAFT 2026-12-20 (arena groups, design doc Phase 1); not written by Orange yet and not agreed with Palette or Citrus. One camera's rim observation of the wells of one arena-group part (orange.arena_group v1): one source frame, one confirmation and one acceptance for the observation as a whole, and one wells[] entry per well with that well's fit evidence (what v3/v4 carry once per dish). Version 4 fitted one dish per observation, so two wells fitted at one timestamp would collide on the id dishrim_<created>_<serial>; version 5 holds them all under that one id. A camera that is not fitted as a group keeps writing version 3/4. Acceptance is version 4's: basis operator_review (an operator confirmed every well's water-side inner rim in the Orange GUI; requester transport gui_panel) or quality_gate (a gate accepted every well for a scripted local-control request; requester transport local_control_socket; that well gate is not designed yet, see acceptance.gate). The operator flags live once, in quality (operator_confirmed, accepted_by_operator): true for operator_review, false for quality_gate, which never carries operator_review. The single-dish blocks circle_detection, accepted_inner_rim_boundary, accepted_mask and valid_detection_region are absent at the top level (they are per well). Groups have no valid_detection_region: detections are assigned by orange.arena_assignment v1 with each region's dead_zone_inset_px (inward), not gated by an outward centroid circle. The other v3 blocks (artifacts, review_artifacts, source_frames, capture, calibration_ref, runtime_verification, software) are unchanged and not restated; compatibility_exports (single-dish Palette mask v2) and arena_context are not written. Rules JSON Schema cannot express, checked by the writer and readers: well_id values are unique and each names a well of part (orange.arena_group v1 part.wells); registration_id, part and source_frame equal the arena-group fit's (registration_id, part.part_id/layout_sha256, source_frame); every well's rim_coverage, free_minus_known_radius_px and accepted circle equal its arena-group region's (rim_coverage, free_minus_known_radius_px, center/radius); free_minus_known_radius_px = circle_detection.detected_circle.radius_px - known_radius_px; accepted_inner_rim_boundary.geometry and accepted_mask describe the same circle; for quality_gate every well's accepted circle equals its detected circle, the gate lists exactly the observation's wells, and acceptance.gate.camera_serial equals camera.serial; source_frame width/height equal camera width/height; no two accepted circles overlap.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_id",
+    "schema_version",
+    "artifact_id",
+    "created_utc",
+    "camera",
+    "registration_id",
+    "physical_target",
+    "registration_products",
+    "part",
+    "source_frame",
+    "wells",
+    "quality",
+    "acceptance"
+  ],
+  "properties": {
+    "schema_id": {
+      "const": "orange.calibration.dish_top_rim_observation"
+    },
+    "schema_version": {
+      "const": 5
+    },
+    "artifact_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "dishrim_<created>_<serial>, one per camera and fit, covering every well."
+    },
+    "created_utc": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 40,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z(?![\\s\\S])"
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "serial",
+        "width",
+        "height",
+        "pixel_format"
+      ],
+      "properties": {
+        "serial": {
+          "type": "string",
+          "pattern": "^[0-9]{1,20}(?![\\s\\S])"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pixel_format": {
+          "type": "string"
+        }
+      }
+    },
+    "registration_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_.-]+(?![\\s\\S])",
+      "description": "The daily registration this fit belongs to (orange.arena_group v1 registration_id)."
+    },
+    "physical_target": {
+      "const": "dish_top_rim"
+    },
+    "registration_products": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "physical_registration"
+      ],
+      "properties": {
+        "physical_registration": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "product_id",
+            "authority",
+            "status",
+            "coordinate_space"
+          ],
+          "properties": {
+            "product_id": {
+              "const": "daily_physical_dish_registration"
+            },
+            "authority": {
+              "const": "orange"
+            },
+            "status": {
+              "const": "accepted"
+            },
+            "coordinate_space": {
+              "const": "camera_native_pixels"
+            }
+          }
+        }
+      }
+    },
+    "part": {
+      "description": "The group part (pancakebatter hardware_library), as orange.arena_group v1 part names it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "part_id",
+        "layout_sha256"
+      ],
+      "properties": {
+        "part_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_.-]+(?![\\s\\S])"
+        },
+        "layout_sha256": {
+          "type": "string",
+          "minLength": 71,
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+        }
+      }
+    },
+    "source_frame": {
+      "description": "The one frame every well was fitted from (orange.arena_group v1 source_frame).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256",
+        "width_px",
+        "height_px"
+      ],
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "minLength": 71,
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+        },
+        "width_px": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "height_px": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      }
+    },
+    "wells": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/well"
+      }
+    },
+    "quality": {
+      "description": "The observation's one detector and confirmation state.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "detector",
+        "operator_confirmed",
+        "accepted_by_operator",
+        "quality_flags"
+      ],
+      "properties": {
+        "detector": {
+          "const": "hough_circle"
+        },
+        "operator_confirmed": {
+          "type": "boolean"
+        },
+        "accepted_by_operator": {
+          "type": "boolean"
+        },
+        "quality_flags": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    "operator_review": {
+      "description": "The one operator confirmation of every well (v3 block, required with accepted true for operator_review, absent for quality_gate).",
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "accepted"
+      ],
+      "properties": {
+        "accepted": {
+          "type": "boolean"
+        }
+      }
+    },
+    "acceptance": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/operator_review_acceptance"
+        },
+        {
+          "$ref": "#/$defs/quality_gate_acceptance"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "well": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "well_id",
+        "circle_detection",
+        "known_radius_px",
+        "free_minus_known_radius_px",
+        "rim_coverage",
+        "accepted_inner_rim_boundary",
+        "accepted_mask",
+        "quality_flags"
+      ],
+      "properties": {
+        "well_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z0-9_]+(?![\\s\\S])",
+          "description": "The part's well (orange.arena_group v1 part.wells[].well_id)."
+        },
+        "circle_detection": {
+          "description": "The free fit of this well's rim on the observation's one source frame (the v3/v4 block, per well; hough parameters and sources are kept verbatim).",
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "detected_circle",
+            "hough_pass_index"
+          ],
+          "properties": {
+            "detected_circle": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "center_px",
+                "radius_px"
+              ],
+              "properties": {
+                "center_px": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "radius_px": {
+                  "type": "number",
+                  "minimum": 1
+                }
+              }
+            },
+            "hough_pass_index": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8,
+              "description": "1 = first pass; 2 and up = relaxed retries."
+            }
+          }
+        },
+        "known_radius_px": {
+          "type": "number",
+          "minimum": 1,
+          "description": "The radius the part says this well has: inner_diameter_mm / 2 times the fit's scale (orange.arena_group v1 transform.scale_px_per_mm)."
+        },
+        "free_minus_known_radius_px": {
+          "type": "number",
+          "description": "detected radius minus known_radius_px (the same value as the arena-group region's)."
+        },
+        "rim_coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Fraction of the rim circle with edge support (the arena-group region's rim_coverage)."
+        },
+        "accepted_inner_rim_boundary": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "coordinate_space",
+            "target_plane",
+            "geometry"
+          ],
+          "properties": {
+            "coordinate_space": {
+              "const": "camera_native_pixels"
+            },
+            "target_plane": {
+              "const": "dish_top_rim"
+            },
+            "geometry": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": [
+                "type",
+                "center_px",
+                "radius_px"
+              ],
+              "properties": {
+                "type": {
+                  "const": "circle"
+                },
+                "center_px": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "radius_px": {
+                  "type": "number",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "accepted_mask": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "shape",
+            "coordinate_space",
+            "center_px",
+            "radius_px"
+          ],
+          "properties": {
+            "shape": {
+              "const": "circle"
+            },
+            "coordinate_space": {
+              "const": "camera_native_pixels"
+            },
+            "center_px": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              }
+            },
+            "radius_px": {
+              "type": "number",
+              "minimum": 1
+            }
+          }
+        },
+        "quality_flags": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "operator_adjustment_px": {
+          "description": "The operator's change from the detected circle (absent or zeros for quality_gate).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "center_dx",
+            "center_dy",
+            "radius_delta"
+          ],
+          "properties": {
+            "center_dx": {
+              "type": "number"
+            },
+            "center_dy": {
+              "type": "number"
+            },
+            "radius_delta": {
+              "type": "number"
+            }
+          }
+        },
+        "observed_boundary": {
+          "type": "object",
+          "description": "The v3 observed_boundary block for this well, verbatim."
+        },
+        "boundary_interpretation": {
+          "type": "object",
+          "description": "The v3 boundary_interpretation block for this well, verbatim."
+        }
+      }
+    },
+    "operator_review_acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "basis",
+        "accepted_at_utc",
+        "requester"
+      ],
+      "properties": {
+        "basis": {
+          "const": "operator_review"
+        },
+        "accepted_at_utc": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 40,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z(?![\\s\\S])"
+        },
+        "requester": {
+          "$ref": "orange.requester.v1",
+          "description": "The GUI that the operator confirmed the rim in (transport gui_panel; checked by the enclosing object's allOf)."
+        }
+      }
+    },
+    "quality_gate_acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "basis",
+        "accepted_at_utc",
+        "gate"
+      ],
+      "properties": {
+        "basis": {
+          "const": "quality_gate"
+        },
+        "accepted_at_utc": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 40,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z(?![\\s\\S])"
+        },
+        "gate": {
+          "description": "The group gate's evaluation of every well of this observation (outcome accepted only). The gate for wells is NOT designed yet: orange_dish_rim_auto_accept_v1 (orange.calibration.dish_rim_gate_evaluation v1) pins the 80 mm palm dish and cannot judge a 40 mm well. Only the identifying fields are constrained here; the evaluation's own schema (to come) constrains the rest. Orange writes no quality_gate v5 observation until that gate is agreed.",
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "schema_id",
+            "schema_version",
+            "gate_id",
+            "gate_version",
+            "outcome",
+            "camera_serial",
+            "requester",
+            "wells"
+          ],
+          "properties": {
+            "schema_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^orange\\.calibration\\.[a-z0-9_]+(?![\\s\\S])"
+            },
+            "schema_version": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "gate_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^orange_[a-z0-9_]+(?![\\s\\S])"
+            },
+            "gate_version": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "outcome": {
+              "const": "accepted"
+            },
+            "camera_serial": {
+              "type": "string",
+              "pattern": "^[0-9]{1,20}(?![\\s\\S])"
+            },
+            "requester": {
+              "$ref": "orange.requester.v1",
+              "description": "The local-control request that ran the gate (transport local_control_socket; checked by the enclosing object's allOf)."
+            },
+            "wells": {
+              "description": "One entry per well of the observation, each accepted.",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "required": [
+                  "well_id",
+                  "outcome"
+                ],
+                "properties": {
+                  "well_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "pattern": "^[A-Za-z0-9_]+(?![\\s\\S])"
+                  },
+                  "outcome": {
+                    "const": "accepted"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "acceptance": {
+            "properties": {
+              "basis": {
+                "const": "operator_review"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "operator_review"
+        ],
+        "properties": {
+          "operator_review": {
+            "properties": {
+              "accepted": {
+                "const": true
+              }
+            }
+          },
+          "quality": {
+            "properties": {
+              "operator_confirmed": {
+                "const": true
+              },
+              "accepted_by_operator": {
+                "const": true
+              }
+            }
+          },
+          "acceptance": {
+            "properties": {
+              "requester": {
+                "properties": {
+                  "transport": {
+                    "const": "gui_panel"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "acceptance": {
+            "properties": {
+              "basis": {
+                "const": "quality_gate"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "operator_review"
+          ]
+        },
+        "properties": {
+          "quality": {
+            "properties": {
+              "operator_confirmed": {
+                "const": false
+              },
+              "accepted_by_operator": {
+                "const": false
+              }
+            }
+          },
+          "acceptance": {
+            "properties": {
+              "gate": {
+                "properties": {
+                  "requester": {
+                    "properties": {
+                      "transport": {
+                        "const": "local_control_socket"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": 5
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "circle_detection"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": 5
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "accepted_inner_rim_boundary"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": 5
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "accepted_mask"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": 5
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "valid_detection_region"
+          ]
+        }
+      }
+    }
+  ]
+}

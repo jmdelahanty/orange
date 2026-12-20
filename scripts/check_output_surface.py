@@ -185,9 +185,16 @@ def describe(old: dict, new: dict) -> list[str]:
 
 
 def published_versions() -> dict[str, set[str]]:
-    """schema_id -> versions that have a schema in docs/schemas (see published_schemas.py)."""
+    """schema_id -> versions that have a schema in docs/schemas (see published_schemas.py).
+
+    A DRAFT schema (its title says so; Orange writes none of its documents yet) does not count: a
+    draft of a family's next version must not demand the files of versions published before it.
+    """
+    schema_dir = REPO / "docs" / "schemas"
     versions: dict[str, set[str]] = {}
-    for sid, ver in published(REPO / "docs" / "schemas"):
+    for (sid, ver), (file_name, _pointer) in published(schema_dir).items():
+        if "DRAFT" in json.loads((schema_dir / file_name).read_text()).get("title", ""):
+            continue
         versions.setdefault(sid, set()).add(str(ver))
     return versions
 

@@ -1,0 +1,145 @@
+{
+  "schema_id": "orange.yolo_event",
+  "schema_version": 6,
+  "event_sequence": 1700,
+  "event_kind": "yolo_result",
+  "camera_serial": "2010093",
+  "frame": {
+    "stream_frame_id": 1800,
+    "camera_frame_id": 1707,
+    "recording_frame_id": 1700,
+    "record_active": true
+  },
+  "timestamps": {
+    "camera_timestamp": 1797779417000000000,
+    "timestamp_sys_ns": 1797779380009100000,
+    "event_epoch_us": 1797779380011000,
+    "event_monotonic_us": 22000000
+  },
+  "yolo": {
+    "status": "detections",
+    "detection_count": 4,
+    "detection_source": "model",
+    "synthetic_runtime_detection": false,
+    "production_detection_valid": true
+  },
+  "spatial_mask": {
+    "policy_generation": 1,
+    "result": {
+      "raw_detection_count": 4,
+      "inside_detection_count": 4,
+      "outside_detection_count": 0,
+      "downstream_detection_count": 4
+    },
+    "outside_detections": []
+  },
+  "detections": [
+    {
+      "index": 0,
+      "x_px": 1218.9,
+      "y_px": 815.65,
+      "width_px": 60.0,
+      "height_px": 24.0,
+      "label": 0,
+      "confidence": 0.9312,
+      "spatial_mask_kept": true,
+      "arena_assignment": {
+        "source_detection_index": 0,
+        "outcome": "assigned",
+        "outcome_code": 0,
+        "region_id": 1,
+        "candidate_region_ids": [
+          1
+        ],
+        "boundary_distance_px": 706.272
+      }
+    },
+    {
+      "index": 1,
+      "x_px": 2944.1,
+      "y_px": 1172.1,
+      "width_px": 60.0,
+      "height_px": 24.0,
+      "label": 0,
+      "confidence": 0.8875,
+      "spatial_mask_kept": true,
+      "arena_assignment": {
+        "source_detection_index": 1,
+        "outcome": "assigned",
+        "outcome_code": 0,
+        "region_id": 2,
+        "candidate_region_ids": [
+          2
+        ],
+        "boundary_distance_px": 616.061
+      }
+    },
+    {
+      "index": 2,
+      "x_px": 1109.85,
+      "y_px": 4071.8,
+      "width_px": 60.0,
+      "height_px": 24.0,
+      "label": 0,
+      "confidence": 0.9501,
+      "spatial_mask_kept": true,
+      "arena_assignment": {
+        "source_detection_index": 2,
+        "outcome": "assigned",
+        "outcome_code": 0,
+        "region_id": 3,
+        "candidate_region_ids": [
+          3
+        ],
+        "boundary_distance_px": 329.693
+      }
+    },
+    {
+      "index": 3,
+      "x_px": 3348.9,
+      "y_px": 3367.3,
+      "width_px": 60.0,
+      "height_px": 24.0,
+      "label": 0,
+      "confidence": 0.7904,
+      "spatial_mask_kept": true,
+      "arena_assignment": {
+        "source_detection_index": 3,
+        "outcome": "assigned",
+        "outcome_code": 0,
+        "region_id": 4,
+        "candidate_region_ids": [
+          4
+        ],
+        "boundary_distance_px": 1022.729
+      }
+    }
+  ],
+  "citrus_live_ipc": {
+    "enabled": true,
+    "requested": true,
+    "request_status": "requested"
+  },
+  "regions": [
+    {
+      "region_id": 1,
+      "eligible_detection_count": 1,
+      "selected_source_detection_index": 0
+    },
+    {
+      "region_id": 2,
+      "eligible_detection_count": 1,
+      "selected_source_detection_index": 1
+    },
+    {
+      "region_id": 3,
+      "eligible_detection_count": 1,
+      "selected_source_detection_index": 2
+    },
+    {
+      "region_id": 4,
+      "eligible_detection_count": 1,
+      "selected_source_detection_index": 3
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "schema_id": "orange.yolo_event",
+  "schema_version": 6,
+  "event_sequence": 1400,
+  "event_kind": "yolo_result",
+  "camera_serial": "2010093",
+  "frame": {
+    "stream_frame_id": 1500,
+    "camera_frame_id": 1407,
+    "recording_frame_id": 1400,
+    "record_active": true
+  },
+  "timestamps": {
+    "camera_timestamp": 1797779414000000000,
+    "timestamp_sys_ns": 1797779377009100000,
+    "event_epoch_us": 1797779377011000,
+    "event_monotonic_us": 19000000
+  },
+  "yolo": {
+    "status": "zero_detections",
+    "detection_count": 0,
+    "detection_source": "model",
+    "synthetic_runtime_detection": false,
+    "production_detection_valid": true
+  },
+  "spatial_mask": {
+    "policy_generation": 1,
+    "result": {
+      "raw_detection_count": 0,
+      "inside_detection_count": 0,
+      "outside_detection_count": 0,
+      "downstream_detection_count": 0
+    },
+    "outside_detections": []
+  },
+  "detections": [],
+  "citrus_live_ipc": {
+    "enabled": true,
+    "requested": false,
+    "request_status": "not_requested_zero_detections"
+  },
+  "regions": [
+    {
+      "region_id": 1,
+      "eligible_detection_count": 0,
+      "selected_source_detection_index": null,
+      "target_filter": {
+        "policy_generation": 1,
+        "state": "held",
+        "decision": "no_box",
+        "rejected_this_frame": false,
+        "published": {
+          "x_px": 1218.9,
+          "y_px": 815.65,
+          "width_px": 60.0,
+          "height_px": 24.0,
+          "confidence": 0.9312,
+          "source_stream_frame_id": 1495,
+          "source_recording_frame_id": 1395,
+          "source_camera_timestamp_ns": 1797779413950000000,
+          "age_ns": 50000000
+        }
+      }
+    },
+    {
+      "region_id": 2,
+      "eligible_detection_count": 0,
+      "selected_source_detection_index": null,
+      "target_filter": {
+        "policy_generation": 1,
+        "state": "held",
+        "decision": "no_box",
+        "rejected_this_frame": false,
+        "published": {
+          "x_px": 2944.1,
+          "y_px": 1172.1,
+          "width_px": 60.0,
+          "height_px": 24.0,
+          "confidence": 0.8875,
+          "source_stream_frame_id": 1490,
+          "source_recording_frame_id": 1390,
+          "source_camera_timestamp_ns": 1797779413900000000,
+          "age_ns": 100000000
+        }
+      }
+    },
+    {
+      "region_id": 3,
+      "eligible_detection_count": 0,
+      "selected_source_detection_index": null,
+      "target_filter": {
+        "policy_generation": 1,
+        "state": "lost",
+        "decision": "no_box",
+        "rejected_this_frame": false,
+        "published": {
+          "x_px": 1109.85,
+          "y_px": 4071.8,
+          "width_px": 60.0,
+          "height_px": 24.0,
+          "confidence": 0.9501,
+          "source_stream_frame_id": 1300,
+          "source_recording_frame_id": 1200,
+          "source_camera_timestamp_ns": 1797779412000000000,
+          "age_ns": 2000000000
+        }
+      }
+    },
+    {
+      "region_id": 4,
+      "eligible_detection_count": 0,
+      "selected_source_detection_index": null,
+      "target_filter": {
+        "policy_generation": 1,
+        "state": "acquiring",
+        "decision": "no_box",
+        "rejected_this_frame": false
+      }
+    }
+  ]
+}

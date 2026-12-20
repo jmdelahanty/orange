@@ -1,0 +1,877 @@
+{
+  "schema_id": "orange.calibration.dish_top_rim_observation",
+  "schema_version": 5,
+  "artifact_id": "dishrim_2026-12-20T15_00_12Z_2010093",
+  "created_utc": "2026-12-20T15:00:12.345Z",
+  "camera": {
+    "height": 4512,
+    "name": "Cam2010093",
+    "pixel_format": "Mono8",
+    "serial": "2010093",
+    "width": 4512
+  },
+  "registration_id": "daily_2026_12_20T150000Z_2010093",
+  "physical_target": "dish_top_rim",
+  "registration_products": {
+    "physical_registration": {
+      "authority": "orange",
+      "citrus_required": false,
+      "coordinate_space": "camera_native_pixels",
+      "product_id": "daily_physical_dish_registration",
+      "runtime_selection_status": "not_selected_by_artifact_writer",
+      "status": "accepted"
+    },
+    "projection_registration": {
+      "authority": "citrus",
+      "product_id": "daily_projection_registration",
+      "reason": "physical_artifact_writer_does_not_select_projection_runtime",
+      "status": "available_not_selected"
+    }
+  },
+  "part": {
+    "part_id": "four_dish_group_40mm_v1",
+    "layout_sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "source_frame": {
+    "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "width_px": 4512,
+    "height_px": 4512
+  },
+  "wells": [
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    },
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    },
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    },
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    },
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    },
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    },
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    },
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    },
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    },
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    },
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    },
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    },
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    },
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    },
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    },
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    },
+    {
+      "well_id": "W1",
+      "circle_detection": {
+        "detected_circle": {
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        },
+        "hough_pass_index": 1,
+        "detected_circle_source": "orange_guided_daily_registration_cached_hough_full_resolution",
+        "method": "orange_acquisition_circle_hough_group_wells_v1"
+      },
+      "known_radius_px": 1070.4,
+      "free_minus_known_radius_px": -0.6,
+      "rim_coverage": 0.94,
+      "accepted_inner_rim_boundary": {
+        "coordinate_space": "camera_native_pixels",
+        "target_plane": "dish_top_rim",
+        "target_feature": "dish_inner_rim_water_side_edge",
+        "geometry": {
+          "type": "circle",
+          "center_px": {
+            "x": 1128.4,
+            "y": 1127.9
+          },
+          "radius_px": 1069.8
+        }
+      },
+      "accepted_mask": {
+        "shape": "circle",
+        "coordinate_space": "camera_native_pixels",
+        "center_px": {
+          "x": 1128.4,
+          "y": 1127.9
+        },
+        "radius_px": 1069.8
+      },
+      "quality_flags": [],
+      "operator_adjustment_px": {
+        "center_dx": 0.0,
+        "center_dy": 0.0,
+        "radius_delta": 0.0
+      }
+    }
+  ],
+  "quality": {
+    "detector": "hough_circle",
+    "operator_confirmed": true,
+    "accepted_by_operator": true,
+    "quality_flags": []
+  },
+  "operator_review": {
+    "accepted": true,
+    "confirmed_target_feature": "dish_inner_rim_water_side_edge",
+    "confirmed_target_plane": "dish_top_rim",
+    "status": "orange_guided_daily_registration_operator_confirmed",
+    "notes": "Operator confirmed the water-side inner rim of every well once."
+  },
+  "acceptance": {
+    "basis": "operator_review",
+    "accepted_at_utc": "2026-12-20T15:01:03Z",
+    "requester": {
+      "transport": "gui_panel",
+      "user": "delahantyj"
+    }
+  },
+  "software": {
+    "orange_git_commit": "",
+    "orange_git_dirty_tracked": false,
+    "orange_version": ""
+  },
+  "capture": {
+    "capture_mode": "operator_group_temporal_mean",
+    "dish_fill_state": "unknown",
+    "exposure_us": 100.0,
+    "filter_state": "installed: HOYA Creative Filter Infrared R72 67 mm (Kenko Tokina)",
+    "first_camera_frame_id": 14608,
+    "first_stream_frame_id": 14608,
+    "frame_rate_hz": 100.0,
+    "illumination": {
+      "center_wavelength_nm": 855.0,
+      "source": "custom_ttl_nir_strobe",
+      "spectrum": "narrowband_nir",
+      "wavelength_confidence": "nominal"
+    },
+    "last_camera_frame_id": 17558,
+    "last_stream_frame_id": 17558,
+    "light_handling": "keep_or_restore_mapped_pulse",
+    "light_state": "ttl_nir_strobe_active",
+    "operation_id": "spatial_layout_top_rim_dishrim_2026-11-04T01_00_16Z_2010093",
+    "projector_state": "black_reference",
+    "projector_visible_to_camera": false,
+    "requires_camera_mount_unchanged": true,
+    "requires_filter_reinstalled_repeatably": false,
+    "runtime_filter_state": "installed: HOYA Creative Filter Infrared R72 67 mm (Kenko Tokina)",
+    "source_frame_count": 60,
+    "temporal_compositing_method": "temporal_mean_stream_frames_v1"
+  }
+}

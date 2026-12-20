@@ -1,0 +1,15 @@
+{
+  "schema_id": "orange.yolo_event",
+  "schema_version": 6,
+  "event_kind": "spatial_mask_policy",
+  "camera_serial": "2010093",
+  "frame": {
+    "recording_frame_id": 1
+  },
+  "spatial_mask": {
+    "schema_id": "orange.analytics.spatial_mask_runtime",
+    "schema_version": 2,
+    "mode": "gate_only",
+    "policy_generation": 1
+  }
+}
