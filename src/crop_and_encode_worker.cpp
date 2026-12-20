@@ -32,6 +32,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 #include <unordered_map>
+#include <stdexcept>
 
 namespace {
 constexpr const char* kCropRecordingSinkModeEnv = "ORANGE_CROP_RECORDING_SINK_MODE";
@@ -278,8 +279,10 @@ public:
                           int crop_width,
                           int crop_height,
                           int frame_rate,
-                          int gop_length)
+                          int gop_length,
+                          std::string stream_suffix = "_crop")
         : camera_serial_(std::move(camera_serial)),
+          stream_suffix_(std::move(stream_suffix)),
           source_gpu_id_(source_gpu_id),
           crop_width_(crop_width),
           crop_height_(crop_height),
@@ -406,7 +409,7 @@ private:
 
     std::string resolve_session_id(const std::string& recording_folder) const
     {
-        const std::string stream_key = camera_serial_ + "_crop";
+        const std::string stream_key = camera_serial_ + stream_suffix_;
         const std::string per_stream =
             "ORANGE_EXTERNAL_RECORDER_SESSION_ID_STREAM_" + stream_key;
         if (std::string value = ::orange::external_recorder::LookupEndpointSetting(per_stream); !value.empty()) {
@@ -414,14 +417,16 @@ private:
         }
         const std::string per_camera =
             "ORANGE_EXTERNAL_CROP_RECORDER_SESSION_ID_CAM_" + camera_serial_;
-        if (std::string value = ::orange::external_recorder::LookupEndpointSetting(per_camera); !value.empty()) {
-            return value;
-        }
-        if (std::string value = ::orange::external_recorder::LookupEndpointSetting("ORANGE_EXTERNAL_CROP_RECORDER_SESSION_ID"); !value.empty()) {
-            return value;
+        if (moving_crop_stream()) {
+            if (std::string value = ::orange::external_recorder::LookupEndpointSetting(per_camera); !value.empty()) {
+                return value;
+            }
+            if (std::string value = ::orange::external_recorder::LookupEndpointSetting("ORANGE_EXTERNAL_CROP_RECORDER_SESSION_ID"); !value.empty()) {
+                return value;
+            }
         }
         const std::string supervised_crop =
-            "ORANGE_EXTERNAL_RECORDER_SESSION_ID_CAM_" + camera_serial_ + "_crop";
+            "ORANGE_EXTERNAL_RECORDER_SESSION_ID_CAM_" + camera_serial_ + stream_suffix_;
         if (std::string value = ::orange::external_recorder::LookupEndpointSetting(supervised_crop); !value.empty()) {
             return value;
         }
@@ -441,7 +446,7 @@ private:
 
     std::string resolve_socket_path() const
     {
-        const std::string stream_key = camera_serial_ + "_crop";
+        const std::string stream_key = camera_serial_ + stream_suffix_;
         const std::string per_stream =
             "ORANGE_EXTERNAL_RECORDER_SOCKET_STREAM_" + stream_key;
         if (std::string value = ::orange::external_recorder::LookupEndpointSetting(per_stream); !value.empty()) {
@@ -449,25 +454,27 @@ private:
         }
         const std::string per_camera =
             "ORANGE_EXTERNAL_CROP_RECORDER_SOCKET_CAM_" + camera_serial_;
-        if (std::string value = ::orange::external_recorder::LookupEndpointSetting(per_camera); !value.empty()) {
-            return value;
-        }
-        if (std::string value = ::orange::external_recorder::LookupEndpointSetting("ORANGE_EXTERNAL_CROP_RECORDER_SOCKET"); !value.empty()) {
-            return value;
+        if (moving_crop_stream()) {
+            if (std::string value = ::orange::external_recorder::LookupEndpointSetting(per_camera); !value.empty()) {
+                return value;
+            }
+            if (std::string value = ::orange::external_recorder::LookupEndpointSetting("ORANGE_EXTERNAL_CROP_RECORDER_SOCKET"); !value.empty()) {
+                return value;
+            }
         }
         const std::string supervised_crop =
-            "ORANGE_EXTERNAL_RECORDER_SOCKET_CAM_" + camera_serial_ + "_crop";
+            "ORANGE_EXTERNAL_RECORDER_SOCKET_CAM_" + camera_serial_ + stream_suffix_;
         if (std::string value = ::orange::external_recorder::LookupEndpointSetting(supervised_crop); !value.empty()) {
             return value;
         }
-        return "/tmp/orange_external_recorder_" + camera_serial_ + "_crop.sock";
+        return "/tmp/orange_external_recorder_" + camera_serial_ + stream_suffix_ + ".sock";
     }
 
     void refresh_session_from_environment(const std::string& recording_folder)
     {
         const std::string next_session = resolve_session_id(recording_folder);
         const std::string next_socket = resolve_socket_path();
-        const std::string next_stream = camera_serial_ + "_crop";
+        const std::string next_stream = camera_serial_ + stream_suffix_;
         if (next_session == session_id_ &&
             next_socket == socket_path_ &&
             next_stream == stream_id_) {
@@ -783,7 +790,9 @@ private:
         }
     }
 
+    bool moving_crop_stream() const { return stream_suffix_ == "_crop"; }
     std::string camera_serial_;
+    std::string stream_suffix_ = "_crop";
     int source_gpu_id_ = -1;
     int crop_width_ = 0;
     int crop_height_ = 0;
@@ -818,14 +827,58 @@ CropAndEncodeWorker::CropAndEncodeWorker(
     CameraParams* camera_params,
     const std::string& folder_name,
     SafeQueue<WORKER_ENTRY*>& recycle_queue,
-    unsigned char* /*display_buffer_pbo*/,
+    unsigned char* display_buffer_pbo,
     CameraControl* camera_control,
     int crop_size_px
+): CropAndEncodeWorker(
+    name,
+    camera_params,
+    folder_name,
+    recycle_queue,
+    display_buffer_pbo,
+    camera_control,
+    SanitizeCropSize(crop_size_px),
+    SanitizeCropSize(crop_size_px),
+    nullptr)
+{
+}
+
+CropAndEncodeWorker::CropAndEncodeWorker(
+    const char* name,
+    CameraParams* camera_params,
+    const std::string& folder_name,
+    SafeQueue<WORKER_ENTRY*>& recycle_queue,
+    CameraControl* camera_control,
+    const CameraCropPipelineConfig::FixedRegion& region
+): CropAndEncodeWorker(
+    name,
+    camera_params,
+    folder_name,
+    recycle_queue,
+    nullptr,
+    camera_control,
+    region.width,
+    region.height,
+    &region)
+{
+}
+
+CropAndEncodeWorker::CropAndEncodeWorker(
+    const char* name,
+    CameraParams* camera_params,
+    const std::string& folder_name,
+    SafeQueue<WORKER_ENTRY*>& recycle_queue,
+    unsigned char* /*display_buffer_pbo*/,
+    CameraControl* camera_control,
+    int crop_width,
+    int crop_height,
+    const CameraCropPipelineConfig::FixedRegion* region
 ):CThreadWorker(name),
 camera_params_(camera_params),
 base_folder_name_(folder_name),
-crop_width_(SanitizeCropSize(crop_size_px)),
-crop_height_(SanitizeCropSize(crop_size_px)),
+crop_width_(crop_width),
+crop_height_(crop_height),
+stream_suffix_(region ? region->suffix : std::string("_crop")),
 m_recycle_queue(recycle_queue),
 camera_control_(camera_control)
 {
@@ -838,6 +891,10 @@ camera_control_(camera_control)
     std::cout << "[CropAndEncodeWorker] Crop recording sink mode for "
               << name << ": " << crop_recording_sink_mode_ << std::endl;
 
+    if (region && !external_crop_recording_enabled()) {
+        throw std::runtime_error(
+            "fixed crop region " + region->suffix + " needs the external_ipc crop sink");
+    }
     if (external_crop_recording_enabled()) {
         // The external crop recorder contract uses GOP=1 so every crop frame is
         // independently routable and future crop clip rollover can use exact
@@ -847,23 +904,44 @@ camera_control_(camera_control)
         // full-frame GOP index, and the contract lists the crop shards in the
         // opposite order to the full-frame shards: each crop GOP then lands on
         // the die whose NVENC is idle for that GOP.
-        const bool interleave = external_crop_interleave_enabled();
+        const bool interleave = !region && external_crop_interleave_enabled();
         const int full_frame_gop = camera_params_->recording.encode.gop_length > 0
             ? camera_params_->recording.encode.gop_length
             : std::max(1, static_cast<int>(camera_params_->frame_rate));
-        const int gop_length = interleave ? full_frame_gop : 1;
+        // A fixed region (arena-groups harness) is one single-shard stream:
+        // an "arena" region uses the full-frame GOP, a "crop" region GOP 1,
+        // matching recording_session's contract entry for it.
+        const int gop_length = region
+            ? (region->profile == "arena" ? full_frame_gop : 1)
+            : (interleave ? full_frame_gop : 1);
+        const int source_gpu_id =
+            region && region->pool_gpu_id >= 0 ? region->pool_gpu_id : camera_params_->gpu_id;
         if (interleave) {
             std::cout << "[CropAndEncodeWorker] GOP-parity interleave: crop GOP length "
                       << gop_length << " (full-frame GOP) for " << name << std::endl;
         }
         external_crop_ipc_ = std::make_unique<ExternalCropIpcClient>(
             camera_params_->camera_serial,
-            camera_params_->gpu_id,
+            source_gpu_id,
             crop_width_,
             crop_height_,
             std::max(1, static_cast<int>(camera_params_->frame_rate)),
-            gop_length);
+            gop_length,
+            stream_suffix_);
         external_crop_ipc_->PrewarmConnect(base_folder_name_);
+        if (source_gpu_id != camera_params_->gpu_id) {
+            // Blank frames are sent from the slot GPU, like the crops.
+            ck(cudaSetDevice(source_gpu_id));
+            ck(cudaMalloc(
+                &d_blank_frame_,
+                static_cast<size_t>(crop_width_) * static_cast<size_t>(crop_height_)));
+            ck(cudaMemset(
+                d_blank_frame_,
+                0,
+                static_cast<size_t>(crop_width_) * static_cast<size_t>(crop_height_)));
+            ck(cudaSetDevice(camera_params_->gpu_id));
+            return;
+        }
         ck(cudaMalloc(
             &d_blank_frame_,
             static_cast<size_t>(crop_width_) * static_cast<size_t>(crop_height_)));
@@ -1107,7 +1185,7 @@ void CropAndEncodeWorker::RotateRecordingFolder(const std::string& recording_fol
     current_sidecar_recording_folder_ = recording_folder;
 
     crop_sidecar_perf_file_ =
-        recording_folder + "/Cam" + camera_params_->camera_serial + "_crop_sidecar_perf.csv";
+        recording_folder + "/Cam" + camera_params_->camera_serial + stream_suffix_ + "_sidecar_perf.csv";
 
     orange::ScopedFsuid fsuid_guard;
     (void)fsuid_guard;
@@ -1259,10 +1337,10 @@ bool CropAndEncodeWorker::ensure_recording_started(const std::string& recording_
         (void)fsuid_guard;
         make_folder(recording_folder);
 
-        writer_.video_file = recording_folder + "/Cam" + camera_params_->camera_serial + "_crop.mp4";
-        writer_.keyframe_file = recording_folder + "/Cam" + camera_params_->camera_serial + "_crop_keyframe.json";
-        writer_.metadata_file = recording_folder + "/Cam" + camera_params_->camera_serial + "_crop_meta.csv";
-        crop_perf_file_ = recording_folder + "/Cam" + camera_params_->camera_serial + "_crop_perf.csv";
+        writer_.video_file = recording_folder + "/Cam" + camera_params_->camera_serial + stream_suffix_ + ".mp4";
+        writer_.keyframe_file = recording_folder + "/Cam" + camera_params_->camera_serial + stream_suffix_ + "_keyframe.json";
+        writer_.metadata_file = recording_folder + "/Cam" + camera_params_->camera_serial + stream_suffix_ + "_meta.csv";
+        crop_perf_file_ = recording_folder + "/Cam" + camera_params_->camera_serial + stream_suffix_ + "_perf.csv";
         if (!external_crop_recording_enabled()) {
             const auto metadata_tags = build_video_encode_metadata_tags(
                 build_crop_video_encode_profile(*camera_params_, crop_width_, crop_height_));

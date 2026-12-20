@@ -949,6 +949,79 @@ nlohmann::json materialize_external_crop_recorder_contract_for_cameras(
                 "ORANGE_CROP_EXTERNAL_RECORDER_GPU_ID_CAM_" + serial +
                 " to a different GPU");
         }
+
+        // Arena-groups phase 0b harness (2026-12-19): one single-shard
+        // recorder per fixed region. stream_kind "crop" (the client is a
+        // CropAndEncodeWorker); an "arena" region encodes like the full frame
+        // (GOP, VBR at a quarter of the full-frame rate), a "crop" region like
+        // the moving crop (all-intra, constant QP). Slots and recorder share
+        // one die, so the recorder never reads across dies.
+        for (const CameraCropPipelineConfig::FixedRegion& region :
+             camera.crop_pipeline.fixed_regions) {
+            const bool arena = region.profile == "arena";
+            const std::string region_stream_id = serial + region.suffix;
+            const std::string region_prefix =
+                (std::filesystem::path(artifact_root) /
+                 ("Cam" + region_stream_id + "_external")).string();
+            const int region_recorder_gpu =
+                region.recorder_gpu_id >= 0 ? region.recorder_gpu_id : analytics_gpu_id;
+            if (region.pool_gpu_id >= 0 && region.pool_gpu_id != region_recorder_gpu) {
+                contract["validation_errors"].push_back(
+                    "Cam" + serial + " fixed region " + region.suffix +
+                    ": slot GPU and recorder GPU differ");
+            }
+            contract["streams"][region_stream_id] = {
+                {"stream_id", region_stream_id},
+                {"stream_kind", "crop"},
+                {"output_kind", arena ? "full" : "crop"},
+                {"camera_serial", serial},
+                {"env_key", region_stream_id},
+                {"analytics_gpu_id", analytics_gpu_id},
+                {"recorder_gpu_id", region_recorder_gpu},
+                {"same_gpu_as_analytics", region_recorder_gpu == analytics_gpu_id},
+                {"expected_shard_gpu_ids", nlohmann::json::array({region_recorder_gpu})},
+                {"routing_policy", "single_shard"},
+                {"rolling_clip_root", recording_control.clip_seconds > 0
+                     ? (std::filesystem::path(recording_folder) / "external_recorder").string()
+                     : std::string()},
+                {"summary_json", region_prefix + "_summary.json"},
+                {"status_json", region_prefix + "_status.json"},
+                {"video_sanity_json", region_prefix + "_video_sanity.json"},
+                {"mp4", region_prefix + ".mp4"},
+                {"mp4_keyframe", region_prefix + "_keyframe.json"},
+                {"detach_csv", region_prefix + "_detach.csv"},
+                {"encode_csv", region_prefix + "_encode.csv"},
+                {"gop_routing_csv", region_prefix + "_gop_routing.csv"},
+                {"recorder_log", region_prefix + "_recorder.log"},
+                {"socket_path", "/tmp/orange_external_recorder_" + region_stream_id + ".sock"},
+                {"encode_fps", frame_rate},
+                {"encode_max_fps", 0},
+                {"encode_queue_depth", arena ? 32 : external_crop_encode_queue_depth},
+                {"prewarm_slots", 4},
+                {"prewarm_bytes", static_cast<uint64_t>(region.width) * static_cast<uint64_t>(region.height)},
+                {"prewarm_peer_copy", false},
+                {"recording_control", crop_recording_control},
+                {"rollover", crop_rollover},
+                {"codec", "hevc"},
+                {"preset", arena ? "p1" : "p7"},
+                {"tuning", arena ? std::string("ll") : crop_quality.tuning},
+                {"rate_control_mode", arena ? std::string("vbr") : crop_quality.rate_control_mode},
+                {"quality_value", arena ? 20 : crop_quality.quality_value},
+                {"gop", arena ? std::max(1, full_frame_gop) : 1},
+                {"max_pending_gops", 8},
+                {"max_pending_bytes", 268435456},
+                {"max_pending_frontier_age_ms", 2000},
+                {"max_writer_queue_packets", arena ? 4096 : 512},
+                {"max_writer_queue_bytes", 134217728},
+                {"terminal_tail_coalesce_frames",
+                 recording_control.clip_seconds > 0
+                     ? static_cast<uint64_t>(std::max(1, full_frame_gop))
+                     : 0ULL},
+                {"bitrate_bps", arena ? 11250000 : 150000000},
+                {"max_bitrate_bps", arena ? 15000000 : 150000000},
+                {"vbv_buffer_size", arena ? 15000000 : 150000000}
+            };
+        }
     }
     return contract;
 }

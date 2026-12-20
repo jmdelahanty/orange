@@ -655,6 +655,75 @@ void test_camera_preferred_recording_sink_resolution()
     unsetenv("ORANGE_GUI_RECORDING_SINK_MODE");
 }
 
+void test_crop_contract_emits_fixed_region_streams()
+{
+    // Arena-groups phase 0b harness: each fixed region is its own
+    // single-shard recorder stream next to the moving crop.
+    unsetenv("ORANGE_CROP_EXTERNAL_INTERLEAVE");
+    unsetenv("ORANGE_CROP_EXTERNAL_RECORDER_GPU_ID");
+    setenv("ORANGE_CROP_EXTERNAL_RECORDER_GPU_ID_CAM_2010093", "4", 1);
+    CameraParams cameras[1]{};
+    cameras[0].camera_serial = "2010093";
+    cameras[0].gpu_id = 3;
+    cameras[0].frame_rate = 100;
+    cameras[0].recording.encode.gop_length = 25;
+    CameraCropPipelineConfig::FixedRegion arena;
+    arena.suffix = "_arena1";
+    arena.width = 2256;
+    arena.height = 2256;
+    arena.profile = "arena";
+    arena.pool_gpu_id = 3;
+    arena.recorder_gpu_id = 3;
+    CameraCropPipelineConfig::FixedRegion crop;
+    crop.suffix = "_region_crop3";
+    crop.x = 936;
+    crop.y = 3192;
+    crop.width = 384;
+    crop.height = 384;
+    crop.on_paired_die = true;
+    crop.profile = "crop";
+    crop.pool_gpu_id = 4;
+    crop.recorder_gpu_id = 4;
+    cameras[0].crop_pipeline.fixed_regions = {arena, crop};
+    CameraEachSelect selections[1]{};
+    selections[0].crop_and_encode = true;
+    const std::filesystem::path folder =
+        std::filesystem::temp_directory_path() / "orange_fixed_region_contract_test";
+    orange::session::RecordingControlConfig control;
+    control.record_for_seconds = 60;
+    nlohmann::json contract = orange::session::build_external_crop_recorder_contract(
+        folder.string(), "fixed_region_test", cameras, selections, 1, control);
+    unsetenv("ORANGE_CROP_EXTERNAL_RECORDER_GPU_ID_CAM_2010093");
+    require(contract["validation_errors"].empty(),
+            "fixed regions must not add validation errors: " + contract["validation_errors"].dump());
+    const nlohmann::json& streams = contract["streams"];
+    require(streams.size() == 3, "expected moving crop + 2 region streams, got " + streams.dump());
+    require(streams.contains("2010093_crop"), "moving crop stream kept");
+    const nlohmann::json& a = streams.at("2010093_arena1");
+    require(a.at("stream_kind") == "crop" && a.at("output_kind") == "full", "arena: crop client, full-frame encode");
+    require(a.at("gop") == 25 && a.at("preset") == "p1" && a.at("rate_control_mode") == "vbr",
+            "arena encodes like the full frame: " + a.dump());
+    require(a.at("bitrate_bps") == 11250000 && a.at("max_bitrate_bps") == 15000000, "arena bitrate");
+    require(a.at("recorder_gpu_id") == 3 && a.at("expected_shard_gpu_ids") == nlohmann::json::array({3}) &&
+                a.at("routing_policy") == "single_shard",
+            "arena 1 records on the landing die, one shard");
+    require(a.at("prewarm_bytes") == 2256ULL * 2256ULL, "arena prewarm bytes");
+    require(a.at("socket_path") == "/tmp/orange_external_recorder_2010093_arena1.sock", "arena socket");
+    require(a.at("mp4").get<std::string>().find("Cam2010093_arena1_external.mp4") != std::string::npos,
+            "arena mp4 name");
+    const nlohmann::json& c = streams.at("2010093_region_crop3");
+    require(c.at("output_kind") == "crop" && c.at("gop") == 1 && c.at("preset") == "p7",
+            "region crop encodes like the moving crop: " + c.dump());
+    require(c.at("recorder_gpu_id") == 4 && c.at("expected_shard_gpu_ids") == nlohmann::json::array({4}),
+            "region crop 3 records on the paired die");
+
+    // Slots and recorder on different dies would mean a cross-die read.
+    cameras[0].crop_pipeline.fixed_regions[1].recorder_gpu_id = 3;
+    contract = orange::session::build_external_crop_recorder_contract(
+        folder.string(), "fixed_region_test", cameras, selections, 1, control);
+    require(!contract["validation_errors"].empty(), "slot/recorder GPU mismatch must be refused");
+}
+
 void test_manifest_references_recording_geometry_contract()
 {
     const std::filesystem::path folder =
@@ -1981,6 +2050,8 @@ int main()
          test_external_crop_rolling_outputs_declare_one_crop_clip_per_full_frame_clip},
         {"camera_preferred_recording_sink_resolution",
          test_camera_preferred_recording_sink_resolution},
+        {"crop_contract_emits_fixed_region_streams",
+         test_crop_contract_emits_fixed_region_streams},
         {"manifest_references_recording_geometry_contract",
          test_manifest_references_recording_geometry_contract},
         {"manifest_freezes_inferred_ptp_tai_clock_contract",

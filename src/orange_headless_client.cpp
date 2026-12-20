@@ -160,11 +160,16 @@ struct HeadlessCropRecordingConfig {
     std::map<std::string, int> recorder_gpus;  // external_ipc: per-camera-serial override, wins over recorder_gpu
     bool interleave = true;     // external_ipc: GOP-parity interleaving across the card's two dies (default on since 2026-09-04)
     int qp = 0;                 // external_ipc: 0 lossless; 1..51 constant QP, all-intra (ORANGE_CROP_EXTERNAL_QP)
+    // Arena-groups phase 0b harness: fixed rectangles recorded as extra
+    // streams on every camera (GPU ids resolved per camera at record start).
+    std::vector<CameraCropPipelineConfig::FixedRegion> fixed_regions;
     bool enabled() const { return mode == "in_process" || mode == "external_ipc"; }
     bool external() const { return mode == "external_ipc"; }
     nlohmann::json ToJson() const {
         nlohmann::json result = {{"mode", mode}, {"crop_size_px", crop_size_px}, {"recorder_gpu", recorder_gpu},
             {"recorder_gpus", recorder_gpus}, {"interleave", interleave}, {"qp", qp}};
+        // fixed_regions are not echoed here (no new output names for the
+        // harness): each region is a stream in external_crop_recorder_contract.json.
         return result;
     }
 };
@@ -4055,6 +4060,13 @@ void stop_headless_yolo_workers(std::vector<std::unique_ptr<YoloWorker>>& yolo_w
 // torn down in stop_headless_pose_pipeline (endpoints after producers,
 // the GUI's order).
 std::vector<std::unique_ptr<CropAndEncodeWorker>> g_headless_crop_encode_workers;
+// Arena-groups phase 0b harness: per camera, one producer + encoder pair per
+// fixed region (camera.crop_pipeline.fixed_regions). Empty in production.
+struct HeadlessFixedRegionWorkers {
+    std::unique_ptr<CropProducerWorker> producer;
+    std::unique_ptr<CropAndEncodeWorker> encode;
+};
+std::vector<std::vector<HeadlessFixedRegionWorkers>> g_headless_fixed_region_workers;
 
 // Per-camera crop accounting captured when the crop encoders stop, checked
 // after the crop recorder supervisor stops (crop-count verifier, 2026-09-04):
@@ -4079,8 +4091,20 @@ void stop_headless_pose_pipeline(
             worker->CloseRecording();
         }
     }
+    for (auto& camera_regions : g_headless_fixed_region_workers) {
+        for (auto& region : camera_regions) {
+            if (region.producer) {
+                region.producer->StopThread();
+                region.producer->CloseRecording();
+            }
+        }
+    }
 
-    for (auto& worker : g_headless_crop_encode_workers) {
+    std::vector<CropAndEncodeWorker*> crop_encoders;
+    for (auto& worker : g_headless_crop_encode_workers) crop_encoders.push_back(worker.get());
+    for (auto& camera_regions : g_headless_fixed_region_workers)
+        for (auto& region : camera_regions) crop_encoders.push_back(region.encode.get());
+    for (CropAndEncodeWorker* worker : crop_encoders) {
         if (worker) {
             worker->StopThread();
             HeadlessCropAccounting acct;
@@ -4094,10 +4118,13 @@ void stop_headless_pose_pipeline(
             acct.queue_full_drops = worker->queue_full_drops_total();
             acct.encoded_frames = worker->encoded_frames_total();
             acct.dropped_frames = worker->dropped_frames_total();
-            g_headless_crop_accounting[worker->camera_serial()] = acct;
+            g_headless_crop_accounting[worker->camera_serial() + worker->stream_suffix()] = acct;
         }
     }
     g_headless_crop_encode_workers.clear();
+    for (auto& camera_regions : g_headless_fixed_region_workers)
+        for (auto& region : camera_regions) region.encode.reset();
+    g_headless_fixed_region_workers.clear();
 
     for (auto& worker : pose_workers) {
         if (worker) {
@@ -5016,6 +5043,42 @@ bool start_camera_thread(std::vector<std::thread> &camera_threads,
                 crop_encode->RotateRecordingFolder(record_folder);
             }
         }
+        g_headless_fixed_region_workers.clear();
+        g_headless_fixed_region_workers.resize(num_cameras);
+        if (crop_recording_config.external()) {
+            for (int idx : selected_indices) {
+                for (const auto& region : cameras_params[idx].crop_pipeline.fixed_regions) {
+                    const std::string serial = cameras_params[idx].camera_serial;
+                    std::cout << "Headless fixed region " << serial << region.suffix
+                              << " " << region.width << "x" << region.height
+                              << "+" << region.x << "+" << region.y
+                              << " profile=" << region.profile
+                              << " slot/recorder GPU=" << region.pool_gpu_id << std::endl;
+                    HeadlessFixedRegionWorkers workers;
+                    const std::string producer_name = "HeadlessRegionProducer_Cam_" + serial + region.suffix;
+                    workers.producer = std::make_unique<CropProducerWorker>(
+                        producer_name.c_str(),
+                        &cameras_params[idx],
+                        *camera_resources[idx].recycle_queue,
+                        camera_control,
+                        region);
+                    workers.producer->RotateRecordingFolder(record_folder);
+                    const std::string encode_name = "HeadlessRegionEncode_Cam_" + serial + region.suffix;
+                    workers.encode = std::make_unique<CropAndEncodeWorker>(
+                        encode_name.c_str(),
+                        &cameras_params[idx],
+                        record_folder,
+                        *camera_resources[idx].recycle_queue,
+                        camera_control,
+                        region);
+                    workers.encode->SetCropProducer(workers.producer->GetCropProducer());
+                    workers.encode->SetCropProducerWorker(workers.producer.get());
+                    workers.producer->SetCropAndEncodeWorker(workers.encode.get());
+                    workers.encode->RotateRecordingFolder(record_folder);
+                    g_headless_fixed_region_workers[idx].push_back(std::move(workers));
+                }
+            }
+        }
         if (pose_worker_config.enabled()) {
             std::cout << "Headless pose worker enabled."
                       << " mode=" << pose_worker_config.mode
@@ -5115,6 +5178,11 @@ bool start_camera_thread(std::vector<std::thread> &camera_threads,
                     if (crop_producer_workers[idx]) {
                         yolo_workers[idx]->SetCropProducerWorker(
                             crop_producer_workers[idx].get());
+                    }
+                    if (idx < static_cast<int>(g_headless_fixed_region_workers.size())) {
+                        for (auto& region : g_headless_fixed_region_workers[idx]) {
+                            yolo_workers[idx]->AddFixedRegionCropWorker(region.producer.get());
+                        }
                     }
                     if (pose_workers[idx] && pose_workers[idx]->device_stage_enabled()) {
                         yolo_workers[idx]->SetPoseWorker(pose_workers[idx].get());
@@ -5277,6 +5345,14 @@ bool start_camera_thread(std::vector<std::thread> &camera_threads,
                 g_headless_crop_encode_workers[idx]) {
                 g_headless_crop_encode_workers[idx]->SetMaxQueueSize(64);
                 g_headless_crop_encode_workers[idx]->StartThread();
+            }
+            if (idx < static_cast<int>(g_headless_fixed_region_workers.size())) {
+                for (auto& region : g_headless_fixed_region_workers[idx]) {
+                    region.encode->SetMaxQueueSize(64);
+                    region.encode->StartThread();
+                    region.producer->SetMaxQueueSize(240);
+                    region.producer->StartThread();
+                }
             }
             if (crop_producer_workers[idx]) {
                 crop_producer_workers[idx]->SetMaxQueueSize(240);
@@ -8997,7 +9073,7 @@ bool load_experiment_spec(const HeadlessCliOptions& cli_options,
         // Every key is known: an unknown one (a typo, or a retired key) is
         // refused instead of silently ignored.
         static const std::set<std::string> kCropRecordingKeys = {
-            "mode", "crop_size_px", "recorder_gpu", "recorder_gpus", "interleave", "qp"};
+            "mode", "crop_size_px", "recorder_gpu", "recorder_gpus", "interleave", "qp", "fixed_regions"};
         for (const auto& [key, value] : node.items()) {
             (void)value;
             if (kCropRecordingKeys.count(key)) continue;
@@ -9017,6 +9093,63 @@ bool load_experiment_spec(const HeadlessCliOptions& cli_options,
         if (spec->crop_recording.qp < 0 || spec->crop_recording.qp > 51) {
             if (error_out) *error_out = "Experiment spec fixed.crop_recording.qp must be 0 (lossless) or 1..51";
             return false;
+        }
+        if (node.contains("fixed_regions")) {
+            // [{label, x, y, width, height, die: landing|paired, profile: arena|crop}]; stream "<serial>_<label>"
+            const nlohmann::json& regions = node["fixed_regions"];
+            if (!regions.is_array()) {
+                if (error_out) *error_out = "Experiment spec fixed.crop_recording.fixed_regions must be an array";
+                return false;
+            }
+            std::set<std::string> suffixes;
+            static const std::set<std::string> kRegionKeys = {
+                "label", "x", "y", "width", "height", "die", "profile"};
+            for (size_t i = 0; i < regions.size(); ++i) {
+                const nlohmann::json& r = regions[i];
+                const std::string where = "Experiment spec fixed.crop_recording.fixed_regions[" + std::to_string(i) + "]";
+                if (!r.is_object()) {
+                    if (error_out) *error_out = where + " must be an object";
+                    return false;
+                }
+                for (const auto& [key, value] : r.items()) {
+                    (void)value;
+                    if (!kRegionKeys.count(key)) {
+                        if (error_out) *error_out = where + " has an unknown key: " + key;
+                        return false;
+                    }
+                }
+                CameraCropPipelineConfig::FixedRegion region;
+                const std::string label = r.value("label", std::string());
+                region.suffix = "_" + label;
+                region.x = r.value("x", -1);
+                region.y = r.value("y", -1);
+                region.width = r.value("width", 0);
+                region.height = r.value("height", 0);
+                const std::string die = r.value("die", std::string("landing"));
+                region.profile = r.value("profile", std::string());
+                const bool label_ok = !label.empty() && label != "crop" &&
+                    std::all_of(label.begin(), label.end(),
+                        [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; });
+                if (!label_ok || !suffixes.insert(region.suffix).second) {
+                    if (error_out) *error_out = where + ".label must be unique, use [A-Za-z0-9_] and not be crop";
+                    return false;
+                }
+                if (region.x < 0 || region.y < 0 || region.width < 32 || region.height < 32 ||
+                    region.width % 2 != 0 || region.height % 2 != 0 || region.x % 2 != 0 || region.y % 2 != 0) {
+                    if (error_out) *error_out = where + " needs even x, y >= 0 and even width, height >= 32";
+                    return false;
+                }
+                if (die != "landing" && die != "paired") {
+                    if (error_out) *error_out = where + ".die must be landing or paired";
+                    return false;
+                }
+                region.on_paired_die = die == "paired";
+                if (region.profile != "arena" && region.profile != "crop") {
+                    if (error_out) *error_out = where + ".profile must be arena or crop";
+                    return false;
+                }
+                spec->crop_recording.fixed_regions.push_back(region);
+            }
         }
         if (node.contains("recorder_gpus")) {
             if (!node["recorder_gpus"].is_object()) {
@@ -9257,6 +9390,27 @@ bool load_experiment_spec(const HeadlessCliOptions& cli_options,
                 "fixed.recording_sink_mode=external_ipc.";
         }
         return false;
+    }
+    // Arena-groups harness: a paired-die region needs the camera's other die
+    // before any camera opens (2026-12-19: a missing one aborted after open
+    // and left all four cameras answering GVCP ACK error).
+    if (std::any_of(spec->crop_recording.fixed_regions.begin(), spec->crop_recording.fixed_regions.end(),
+            [](const auto& region) { return region.on_paired_die; }) &&
+        spec->crop_recording.recorder_gpu < 0) {
+        const auto has_paired_die = [&](const std::string& serial) {
+            return spec->crop_recording.recorder_gpus.count(serial) > 0 ||
+                   spec->external_recorder_contract.streams.contains(serial);
+        };
+        const bool ok = spec->selection.select_all_cameras
+            ? !spec->crop_recording.recorder_gpus.empty()
+            : std::all_of(spec->selection.camera_serials.begin(), spec->selection.camera_serials.end(), has_paired_die);
+        if (!ok) {
+            if (error_out) {
+                *error_out = "Experiment spec fixed.crop_recording.fixed_regions on the paired die need "
+                             "fixed.crop_recording.recorder_gpus (or recorder_gpu) for every selected camera";
+            }
+            return false;
+        }
     }
     if (spec->media_products.FullFrame() && spec->recording_sink_mode == "external_ipc" &&
         spec->recording_control.clip_seconds > 0 &&
@@ -10389,6 +10543,34 @@ int run_local_recording_session(const HeadlessCliOptions& options, bool print_in
             }
             const std::string per_camera_env =
                 "ORANGE_CROP_EXTERNAL_RECORDER_GPU_ID_CAM_" + camera.camera_serial;
+            // Fixed regions (arena-groups harness): slots and recorder on the
+            // landing die, or both on the die the moving-crop recorder uses.
+            camera.crop_pipeline.fixed_regions = options.crop_recording.fixed_regions;
+            std::string region_error;
+            for (auto& region : camera.crop_pipeline.fixed_regions) {
+                const int region_gpu = region.on_paired_die ? recorder_gpu : camera.gpu_id;
+                if (region_gpu < 0 || (region.on_paired_die && region_gpu == camera.gpu_id)) {
+                    region_error = "Camera " + camera.camera_serial + " fixed region " + region.suffix +
+                        ": no paired die (set fixed.crop_recording.recorder_gpus)";
+                    break;
+                }
+                if (region.x + region.width > static_cast<int>(camera.width) ||
+                    region.y + region.height > static_cast<int>(camera.height)) {
+                    region_error = "Camera " + camera.camera_serial + " fixed region " + region.suffix +
+                        " lies outside the " + std::to_string(camera.width) + "x" +
+                        std::to_string(camera.height) + " frame";
+                    break;
+                }
+                region.pool_gpu_id = region_gpu;
+                region.recorder_gpu_id = region_gpu;
+            }
+            if (!region_error.empty()) {
+                // Close the cameras: an exit with them open leaves them
+                // answering GVCP ACK error until rebooted.
+                std::cerr << region_error << std::endl;
+                close_selected_cameras(selected_inventory_indices, ecams.get(), cameras_params.get());
+                return 1;
+            }
             if (recorder_gpu >= 0) {
                 setenv(per_camera_env.c_str(), std::to_string(recorder_gpu).c_str(), 0);
             } else {
@@ -11190,7 +11372,7 @@ int run_local_recording_session(const HeadlessCliOptions& options, bool print_in
         // side; this ties the two sides together).
         const nlohmann::json summary = read_json_file_best_effort(stream.summary_json);
         const uint64_t recorder_encoded = summary.value("frames_encoded", 0ULL);
-        const auto acct = g_headless_crop_accounting.find(stream.camera_serial);
+        const auto acct = g_headless_crop_accounting.find(stream.stream_id);
         if (acct != g_headless_crop_accounting.end() &&
             recorder_encoded != acct->second.encoded_frames) {
             std::cerr << "External crop recorder " << stream.stream_id << " encoded "
@@ -11202,7 +11384,8 @@ int run_local_recording_session(const HeadlessCliOptions& options, bool print_in
     // Crop count, worker side, for every crop configuration: a crop that was
     // offered and not encoded is a hole in the crop video, the same class as
     // a cap skip. Fails the run regardless of policy.
-    for (const auto& [serial, acct] : g_headless_crop_accounting) {
+    for (const auto& [crop_stream_id, acct] : g_headless_crop_accounting) {
+        const std::string& serial = crop_stream_id;
         const bool lost = acct.finalization_failed || acct.dropped_frames > 0 || acct.queue_full_drops > 0 ||
                           acct.encoded_frames != acct.jobs_enqueued;
         if (lost) {
@@ -11218,11 +11401,13 @@ int run_local_recording_session(const HeadlessCliOptions& options, bool print_in
     if (options.master_frame_journal.enabled && options.crop_recording.enabled()) {
         std::set<std::string> completed_crop_cameras;
         for (const auto& stream : crop_recorder_streams) {
+            // Fixed-region harness streams are not moving crops.
+            if (stream.stream_id != stream.camera_serial + "_crop") continue;
             try {
                 orange::ScopedHousekeepingCpu media_affinity(options.master_frame_journal.writer_cpu_ids.front());
                 if (!completed_crop_cameras.insert(stream.camera_serial).second)
                     throw std::runtime_error("duplicate external crop stream for camera");
-                const auto acct = g_headless_crop_accounting.find(stream.camera_serial);
+                const auto acct = g_headless_crop_accounting.find(stream.stream_id);
                 if (acct == g_headless_crop_accounting.end())
                     throw std::runtime_error("missing crop worker shutdown accounting");
                 const auto summary_relative = std::filesystem::path(stream.summary_json).lexically_relative(active_record_folder);

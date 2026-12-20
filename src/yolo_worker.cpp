@@ -1168,6 +1168,12 @@ void YoloWorker::SetCropProducerWorker(CropProducerWorker* crop_worker) {
     m_crop_worker = crop_worker;
 }
 
+void YoloWorker::AddFixedRegionCropWorker(CropProducerWorker* crop_worker) {
+    if (crop_worker) {
+        m_fixed_region_crop_workers.push_back(crop_worker);
+    }
+}
+
 void YoloWorker::SetPoseWorker(PoseWorker* pose_worker)
 {
     m_pose_worker = pose_worker;
@@ -2741,6 +2747,31 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
                               << " frame=" << entry->frame_id
                               << " recording_frame=" << entry->recording_frame_id
                               << std::endl;
+                }
+            }
+        }
+
+        // Arena-groups harness: each fixed region holds its own reference on
+        // the entry and releases it when its crop copy is done.
+        if (!skip_cpu_results) {
+            for (CropProducerWorker* region_worker : m_fixed_region_crop_workers) {
+                bool enqueue_rejected = false;
+                if (!retain_and_enqueue_worker_entry(
+                        region_worker,
+                        m_recycle_queue,
+                        entry,
+                        WorkerEntryReleaseContext{
+                            associated_camera_params_
+                                ? associated_camera_params_->camera_serial.c_str()
+                                : nullptr,
+                            "yolo_fixed_region_crop"},
+                        &enqueue_rejected) &&
+                    enqueue_rejected) {
+                    std::cerr << "[YOLO] Fixed-region crop enqueue rejected"
+                              << " cam=" << (associated_camera_params_
+                                                 ? associated_camera_params_->camera_serial
+                                                 : "unknown")
+                              << " frame=" << entry->frame_id << std::endl;
                 }
             }
         }

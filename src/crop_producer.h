@@ -225,8 +225,12 @@ public:
         CameraParams* camera_params,
         SafeQueue<WORKER_ENTRY*>& recycle_queue,
         int crop_width,
-        int crop_height);
+        int crop_height,
+        int pool_gpu_id = -1);  // -1: slots on the camera's GPU (production)
     ~CropProducer();
+    // GPU that holds the crop slots (the camera's GPU unless a fixed region
+    // asked for the card's other die; the copy is then a peer push).
+    int pool_gpu_id() const { return pool_gpu_id_; }
 
     CropProducer(const CropProducer&) = delete;
     CropProducer& operator=(const CropProducer&) = delete;
@@ -293,6 +297,7 @@ private:
     SafeQueue<WORKER_ENTRY*>& recycle_queue_;
     int crop_width_ = 0;
     int crop_height_ = 0;
+    int pool_gpu_id_ = -1;
     cudaStream_t producer_stream_ = nullptr;
     unsigned char* d_source_stage_mono_ = nullptr;
     int source_stage_width_ = 0;

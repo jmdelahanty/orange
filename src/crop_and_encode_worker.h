@@ -37,7 +37,18 @@ public:
         CameraControl* camera_control,
         int crop_size_px
     );
+    // Arena-groups harness: one fixed region, its own external stream
+    // "<serial><region.suffix>". External IPC sink only.
+    CropAndEncodeWorker(
+        const char* name,
+        CameraParams *camera_params,
+        const std::string& folder_name,
+        SafeQueue<WORKER_ENTRY*>& recycle_queue,
+        CameraControl* camera_control,
+        const CameraCropPipelineConfig::FixedRegion& region
+    );
     ~CropAndEncodeWorker() override;
+    const std::string& stream_suffix() const { return stream_suffix_; }
 
     void flush_and_close();
     void finalize_recording();
@@ -91,8 +102,19 @@ private:
     uint64_t last_frame_id_used_ = 0;
     CameraParams* camera_params_;
     std::string base_folder_name_; // Renamed from folder_name_
+    CropAndEncodeWorker(
+        const char* name,
+        CameraParams *camera_params,
+        const std::string& folder_name,
+        SafeQueue<WORKER_ENTRY*>& recycle_queue,
+        unsigned char* display_buffer_pbo,
+        CameraControl* camera_control,
+        int crop_width,
+        int crop_height,
+        const CameraCropPipelineConfig::FixedRegion* region);
     int crop_width_ = kDefaultCropSize;
     int crop_height_ = kDefaultCropSize;
+    std::string stream_suffix_ = "_crop";
     Writer writer_;
     NvEncoderCuda* encoder_ = nullptr;
     std::unique_ptr<ExternalCropIpcClient> external_crop_ipc_;

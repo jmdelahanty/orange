@@ -2383,8 +2383,14 @@ bool StartSupervisorProcesses(const SupervisorPlan& plan,
         runtime.processes.push_back(std::move(process));
     }
 
+    // Recorders start in parallel, each creating a CUDA context and an
+    // encoder: allow 1 s per process, never less than the configured wait
+    // (36 recorders needed more than 5 s on 2026-12-19; four never did).
+    const int socket_wait_ms = std::max(
+        options.socket_ready_timeout_ms,
+        1000 * static_cast<int>(runtime.processes.size()));
     const auto deadline = std::chrono::steady_clock::now() +
-                          std::chrono::milliseconds(options.socket_ready_timeout_ms);
+                          std::chrono::milliseconds(socket_wait_ms);
     while (std::chrono::steady_clock::now() < deadline) {
         bool all_ready = true;
         std::string wait_error;

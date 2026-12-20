@@ -101,7 +101,11 @@ std::string ResolveExternalRecorderToolPath(const std::string& configured_tool_p
             return sibling.string();
         }
     }
-    return "external_recorder_ipc_probe";
+    // Nothing configured and no sibling binary: the installed native recorder,
+    // the only recorder binary since 2026-10-08 (the bare CUDA 12 name it
+    // used to return no longer exists anywhere; a spec without a full-frame
+    // contract, such as the arena-groups harness, failed on it 2026-12-19).
+    return SupervisorPlanOptions{}.recorder_tool_path;
 }
 
 void ApplyLifecycleEnvOverrides(SupervisedRecorderLifecycleOptions* options)

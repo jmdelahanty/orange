@@ -69,6 +69,24 @@ struct CameraCropPipelineConfig {
 
     int crop_size_px = kDefaultCropSizePx;
     int preview_max_fps = kDefaultPreviewMaxFps;
+
+    // Arena-groups phase 0b harness (2026-12-19): fixed rectangles cut from
+    // every frame, each recorded as its own external stream
+    // ("<serial><suffix>"). Set only by a headless spec
+    // (fixed.crop_recording.fixed_regions); never read from or written to
+    // camera config files. Empty in production.
+    struct FixedRegion {
+        std::string suffix;          // stream suffix, e.g. "_arena1"; must start with '_'
+        int x = 0;
+        int y = 0;
+        int width = 0;
+        int height = 0;
+        bool on_paired_die = false;  // slots and recorder on the card's other die
+        std::string profile;         // "arena" (GOP + VBR) or "crop" (all-intra QP)
+        int pool_gpu_id = -1;        // resolved at setup: GPU that holds the slots
+        int recorder_gpu_id = -1;    // resolved at setup: GPU that runs the recorder
+    };
+    std::vector<FixedRegion> fixed_regions;
 };
 
 struct CameraLensConfig {

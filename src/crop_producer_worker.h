@@ -55,7 +55,15 @@ public:
         SafeQueue<WORKER_ENTRY*>& recycle_queue,
         CameraControl* camera_control,
         int crop_size_px);
+    // Arena-groups harness: a fixed rectangle cut from every frame.
+    CropProducerWorker(
+        const char* name,
+        CameraParams* camera_params,
+        SafeQueue<WORKER_ENTRY*>& recycle_queue,
+        CameraControl* camera_control,
+        const CameraCropPipelineConfig::FixedRegion& region);
     ~CropProducerWorker() override;
+    bool fixed_region() const { return fixed_region_; }
 
     void SetCropAndEncodeWorker(CropAndEncodeWorker* crop_worker);
     void SetCropPreviewWorker(CropPreviewWorker* crop_preview_worker);
@@ -100,6 +108,9 @@ private:
     CameraControl* camera_control_ = nullptr;
     int crop_width_ = kDefaultCropSize;
     int crop_height_ = kDefaultCropSize;
+    bool fixed_region_ = false;
+    int fixed_x_ = 0;
+    int fixed_y_ = 0;
     std::unique_ptr<CropProducer> crop_producer_;
     CropAndEncodeWorker* crop_worker_ = nullptr;
     CropPreviewWorker* crop_preview_worker_ = nullptr;

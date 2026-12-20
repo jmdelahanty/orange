@@ -642,6 +642,14 @@ ExternalCropRecordingBackendResult build_external_crop_recording_backend(
             if (serial.empty()) {
                 continue;
             }
+            // Arena-groups phase 0b harness: fixed-region streams
+            // ("<serial>_arena1", ...) are not the camera's moving crop and are
+            // not declared in the recording manifest; their own summaries are
+            // checked by the headless crop verifier.
+            const std::string declared_stream_id = stream.value("stream_id", it.key());
+            if (declared_stream_id != serial + "_crop" && declared_stream_id != serial) {
+                continue;
+            }
             ++crop_stream_count;
 
             bool stream_ok = true;

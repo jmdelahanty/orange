@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <iostream>
 #include <memory>
+#include <stdexcept>
 #include <thread>
 
 namespace {
@@ -54,6 +55,34 @@ CropProducerWorker::CropProducerWorker(
         recycle_queue_,
         crop_width_,
         crop_height_);
+}
+
+CropProducerWorker::CropProducerWorker(
+    const char* name,
+    CameraParams* camera_params,
+    SafeQueue<WORKER_ENTRY*>& recycle_queue,
+    CameraControl* camera_control,
+    const CameraCropPipelineConfig::FixedRegion& region)
+    : CThreadWorker<WORKER_ENTRY>(name),
+      camera_params_(camera_params),
+      recycle_queue_(recycle_queue),
+      camera_control_(camera_control),
+      crop_width_(region.width),
+      crop_height_(region.height),
+      fixed_region_(true),
+      fixed_x_(region.x),
+      fixed_y_(region.y),
+      encode_job_pool_("CropEncodeJob", kDefaultEncodeJobPoolSize),
+      preview_job_pool_("CropPreviewJob", kDefaultPreviewJobPoolSize)
+{
+    // Sizes are checked by the spec parser (even, >= 32, inside the frame);
+    // the 2048 crop clamp does not apply to a fixed region.
+    crop_producer_ = std::make_unique<CropProducer>(
+        camera_params_,
+        recycle_queue_,
+        crop_width_,
+        crop_height_,
+        region.pool_gpu_id);
 }
 
 CropProducerWorker::~CropProducerWorker()
@@ -499,33 +528,45 @@ bool CropProducerWorker::ProcessEntryImpl(WORKER_ENTRY*& entry, bool release_sou
             return false;
         }
 
-        const bool has_detection = !entry->detections.empty();
+        // A fixed region (arena-groups harness) cuts the same rectangle from
+        // every frame, detection or not.
+        const bool has_detection = fixed_region_ || !entry->detections.empty();
         perf.has_detection = has_detection;
         frame.has_detection = has_detection;
 
         if (has_detection) {
-            const pose::Object best_detection = *std::max_element(
-                entry->detections.begin(),
-                entry->detections.end(),
-                [](const pose::Object& a, const pose::Object& b) { return a.prob < b.prob; });
+            int ix = 0;
+            int iy = 0;
+            if (fixed_region_) {
+                if (fixed_x_ + crop_width_ > entry->width || fixed_y_ + crop_height_ > entry->height) {
+                    throw std::runtime_error("fixed crop region lies outside the source frame");
+                }
+                ix = fixed_x_;
+                iy = fixed_y_;
+            } else {
+                const pose::Object best_detection = *std::max_element(
+                    entry->detections.begin(),
+                    entry->detections.end(),
+                    [](const pose::Object& a, const pose::Object& b) { return a.prob < b.prob; });
 
-            const float cx = best_detection.rect.x + best_detection.rect.width * 0.5f;
-            const float cy = best_detection.rect.y + best_detection.rect.height * 0.5f;
-            const int ix = std::clamp(static_cast<int>(cx) - crop_width_ / 2, 0, entry->width - crop_width_);
-            const int iy = std::clamp(static_cast<int>(cy) - crop_height_ / 2, 0, entry->height - crop_height_);
+                const float cx = best_detection.rect.x + best_detection.rect.width * 0.5f;
+                const float cy = best_detection.rect.y + best_detection.rect.height * 0.5f;
+                ix = std::clamp(static_cast<int>(cx) - crop_width_ / 2, 0, entry->width - crop_width_);
+                iy = std::clamp(static_cast<int>(cy) - crop_height_ / 2, 0, entry->height - crop_height_);
+                frame.detection_confidence = best_detection.prob;
+                frame.detection_x = best_detection.rect.x;
+                frame.detection_y = best_detection.rect.y;
+                frame.detection_w = best_detection.rect.width;
+                frame.detection_h = best_detection.rect.height;
+            }
             perf.crop_x = ix;
             perf.crop_y = iy;
             perf.crop_w = crop_width_;
             perf.crop_h = crop_height_;
-            frame.detection_confidence = best_detection.prob;
             frame.crop_x = ix;
             frame.crop_y = iy;
             frame.crop_w = crop_width_;
             frame.crop_h = crop_height_;
-            frame.detection_x = best_detection.rect.x;
-            frame.detection_y = best_detection.rect.y;
-            frame.detection_w = best_detection.rect.width;
-            frame.detection_h = best_detection.rect.height;
 
             CropPreviewCadence::Decision preview_decision;
             if (crop_preview_worker_) {

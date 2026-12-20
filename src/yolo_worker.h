@@ -46,6 +46,7 @@ public:
     void SetENetTarget(EnetContext* host_ctx, ENetPeer* target_peer);
     void SetDisplayWorker(COpenGLDisplay* display_worker);
     void SetCropProducerWorker(CropProducerWorker* crop_worker);
+    void AddFixedRegionCropWorker(CropProducerWorker* crop_worker);  // arena-groups harness
     // Device crop path (ORANGE_ANALYTICS_DEVICE_CROP): the pose worker whose
     // device stage this thread feeds right after the detect graph.
     void SetPoseWorker(PoseWorker* pose_worker);
@@ -121,6 +122,7 @@ private:
 
     COpenGLDisplay* m_display_worker = nullptr;
     CropProducerWorker* m_crop_worker = nullptr;
+    std::vector<CropProducerWorker*> m_fixed_region_crop_workers;  // arena-groups harness
     PoseWorker* m_pose_worker = nullptr;
     VelocityTracker velocity_tracker_;
     SafeQueue<WORKER_ENTRY*>& m_recycle_queue;

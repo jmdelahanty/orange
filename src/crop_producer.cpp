@@ -181,13 +181,25 @@ CropProducer::CropProducer(
     CameraParams* camera_params,
     SafeQueue<WORKER_ENTRY*>& recycle_queue,
     int crop_width,
-    int crop_height)
+    int crop_height,
+    int pool_gpu_id)
     : camera_params_(camera_params),
       recycle_queue_(recycle_queue),
       crop_width_(crop_width),
-      crop_height_(crop_height)
+      crop_height_(crop_height),
+      pool_gpu_id_(pool_gpu_id >= 0 ? pool_gpu_id : camera_params->gpu_id)
 {
     ck(cudaSetDevice(camera_params_->gpu_id));
+    if (pool_gpu_id_ != camera_params_->gpu_id) {
+        // Fixed-region harness: slots on the other die, filled by a peer
+        // write from the camera's die (owner push shape, never a peer read).
+        const cudaError_t peer_status = cudaDeviceEnablePeerAccess(pool_gpu_id_, 0);
+        if (peer_status == cudaErrorPeerAccessAlreadyEnabled) {
+            (void)cudaGetLastError();
+        } else {
+            ck(peer_status);
+        }
+    }
     ck(cudaStreamCreateWithFlags(&producer_stream_, cudaStreamNonBlocking));
 
     crop_copy_timing_enabled_ = env_flag_enabled("ORANGE_CROP_COPY_TIMING", false);
@@ -220,7 +232,9 @@ CropProducer::CropProducer(
 
     crop_frame_pool_.resize(crop_frame_pool_size_);
     for (auto& crop_frame : crop_frame_pool_) {
+        ck(cudaSetDevice(pool_gpu_id_));
         ck(cudaMalloc(&crop_frame.d_crop_mono, crop_mono_bytes()));
+        ck(cudaSetDevice(camera_params_->gpu_id));
         if (crop_copy_timing_enabled_) {
             ck(cudaEventCreate(&crop_frame.crop_copy_start_event));
             ck(cudaEventCreate(&crop_frame.crop_copy_stop_event));
@@ -256,8 +270,14 @@ CropProducer::~CropProducer()
 
     for (auto& crop_frame : crop_frame_pool_) {
         if (crop_frame.d_crop_mono) {
+            if (pool_gpu_id_ != camera_params_->gpu_id) {
+                (void)cudaSetDevice(pool_gpu_id_);
+            }
             cudaFree(crop_frame.d_crop_mono);
             crop_frame.d_crop_mono = nullptr;
+            if (pool_gpu_id_ != camera_params_->gpu_id) {
+                (void)cudaSetDevice(camera_params_->gpu_id);
+            }
         }
         if (crop_frame.crop_copy_start_event) {
             cudaEventDestroy(crop_frame.crop_copy_start_event);
@@ -790,7 +810,7 @@ CropProducer::ProduceResult CropProducer::Produce(
             crop_source_pitch,
             crop_width_,
             crop_height_,
-            cudaMemcpyDeviceToDevice,
+            pool_gpu_id_ == camera_params_->gpu_id ? cudaMemcpyDeviceToDevice : cudaMemcpyDefault,
             producer_stream_));
     }
     if (perf) {
