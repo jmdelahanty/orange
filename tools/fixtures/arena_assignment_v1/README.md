@@ -6,8 +6,11 @@ record Orange keeps per detection.
 
 Rule (arithmetic agreed with Citrus on 2026-12-19):
 
-1. centroid = (x + w/2, y + h/2) in native source pixels, in double.
-2. `invalid` when x, y, w or h is not finite, or the centroid is outside [0, width) x [0, height).
+1. centroid = (x + w/2, y + h/2) in native source pixels, in double. Boxes arrive as float32
+   (SHAMAN) and are widened to double before the centroid.
+2. `invalid` when the region list is empty, when x, y, w or h is not finite, when w or h is
+   negative (0 is allowed), or when the centroid is outside [0, width) x [0, height). Only the
+   centroid is tested against the frame, not the whole box: the wells never reach the frame edge.
 3. Per region, d = sqrt(dx*dx + dy*dy) from the centroid to the fitted centre. Inside when
    d <= radius - dead_zone_inset; in the region's dead zone when radius - dead_zone_inset < d <= radius.
 4. `assigned` when exactly one region has the centroid inside (whatever other regions' dead zones
@@ -17,11 +20,12 @@ Rule (arithmetic agreed with Citrus on 2026-12-19):
 
 Files:
 
-- `conformance_cases.json`: 22 cases (frame, region set, box, expected record). Expected values
+- `conformance_cases.json`: 26 cases (4 added by Citrus on 2026-12-20) (frame, region set, box, expected record). Expected values
   were worked out by hand; boundary cases sit on exact distances (3-4-5 triangles), so fused
   multiply-add cannot change them. An implementation passes when outcome, outcome_code,
   region_id and candidate_region_ids match exactly and boundary_distance_px within 1e-9.
-  Non-finite inputs are written as the strings `NaN`, `Infinity`, `-Infinity`.
+  Non-finite inputs are written as the strings `NaN`, `Infinity`, `-Infinity`. Every input value
+  must be exactly representable in float32 (the Python reference checks this).
 - `valid/record_*`, `invalid/record_*`: per-detection records against
   `docs/schemas/orange_arena_assignment_v1.schema.json`.
 

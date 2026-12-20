@@ -3,7 +3,7 @@
   "schema_version": 1,
   "rule_id": "orange.arena_assignment",
   "rule_version": 1,
-  "description": "Conformance cases for orange.arena_assignment v1 (DRAFT 2026-12-20). Each case names a frame size, a region set (from region_sets) and a box {x, y, w, h} in native px; non-finite values are written as the strings NaN, Infinity, -Infinity. An implementation passes when outcome, outcome_code, region_id, candidate_region_ids (ascending) match exactly and boundary_distance_px matches within 1e-9 (null for invalid). Expected values were worked out by hand; boundary cases sit on exact distances so fused multiply-add cannot change them.",
+  "description": "Conformance cases for orange.arena_assignment v1 (DRAFT 2026-12-20). Each case names a frame size, a region set (from region_sets) and a box {x, y, w, h} in native px; non-finite values are written as the strings NaN, Infinity, -Infinity. An implementation passes when outcome, outcome_code, region_id, candidate_region_ids (ascending) match exactly and boundary_distance_px matches within 1e-9 (null for invalid). Every input value is exactly representable in float32 (SHAMAN boxes are float32, widened to double before the centroid). Expected values were worked out by hand; boundary cases sit on exact distances so fused multiply-add cannot change them.",
   "region_sets": {
     "four_dishes": [
       {
@@ -98,7 +98,8 @@
         "radius_px": 500,
         "dead_zone_inset_px": 50
       }
-    ]
+    ],
+    "none": []
   },
   "cases": [
     {
@@ -613,6 +614,94 @@
           2
         ],
         "boundary_distance_px": 200
+      }
+    },
+    {
+      "name": "negative_w",
+      "why": "w < 0 is invalid (Citrus, 2026-12-20)",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": 1148,
+        "y": 1108,
+        "w": -20,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "invalid",
+        "outcome_code": 4,
+        "region_id": null,
+        "candidate_region_ids": [],
+        "boundary_distance_px": null
+      }
+    },
+    {
+      "name": "negative_h",
+      "why": "h < 0 is invalid",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": 1108,
+        "y": 1128.5,
+        "w": 40,
+        "h": -1
+      },
+      "expected": {
+        "outcome": "invalid",
+        "outcome_code": 4,
+        "region_id": null,
+        "candidate_region_ids": [],
+        "boundary_distance_px": null
+      }
+    },
+    {
+      "name": "no_regions",
+      "why": "an empty region list is invalid",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "none",
+      "box": {
+        "x": 1108,
+        "y": 1108,
+        "w": 40,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "invalid",
+        "outcome_code": 4,
+        "region_id": null,
+        "candidate_region_ids": [],
+        "boundary_distance_px": null
+      }
+    },
+    {
+      "name": "centroid_origin_from_nonzero_box",
+      "why": "x = y = -20, w = h = 40: centroid (0, 0) is inside the frame",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": -20,
+        "y": -20,
+        "w": 40,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "outside",
+        "outcome_code": 1,
+        "region_id": null,
+        "candidate_region_ids": [],
+        "boundary_distance_px": -635.2328983568513
       }
     }
   ]

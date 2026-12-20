@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import math
+import struct
 import sys
 from pathlib import Path
 
@@ -30,7 +31,7 @@ def assign(box: dict, width_px: int, height_px: int, regions: list[dict]) -> dic
     invalid = {"outcome": "invalid", "outcome_code": 4, "region_id": None,
                "candidate_region_ids": [], "boundary_distance_px": None}
     x, y, w, h = (number(box[k]) for k in ("x", "y", "w", "h"))
-    if not regions or not all(math.isfinite(v) for v in (x, y, w, h)):
+    if not regions or not all(math.isfinite(v) for v in (x, y, w, h)) or w < 0.0 or h < 0.0:
         return invalid
     cx = x + w / 2.0
     cy = y + h / 2.0
@@ -59,13 +60,31 @@ def assign(box: dict, width_px: int, height_px: int, regions: list[dict]) -> dic
             "candidate_region_ids": candidates, "boundary_distance_px": best}
 
 
+def float32_exact(value) -> bool:
+    """Case inputs must be exactly representable in float32 (SHAMAN carries float32 boxes)."""
+    if isinstance(value, str):
+        return True
+    v = float(value)
+    return struct.unpack("<f", struct.pack("<f", v))[0] == v
+
+
 def check(path: Path) -> int:
     doc = json.loads(path.read_text())
     if doc.get("rule_id") != "orange.arena_assignment" or doc.get("rule_version") != 1:
         print(f"[FAIL] {path}: not orange.arena_assignment v1 cases")
         return 1
     failures = 0
+    for set_name, regions in doc["region_sets"].items():
+        for region in regions:
+            for key in ("center_x_px", "center_y_px", "radius_px", "dead_zone_inset_px"):
+                if not float32_exact(region[key]):
+                    print(f"[FAIL] region set {set_name}: {key} {region[key]} is not exact in float32")
+                    failures += 1
     for case in doc["cases"]:
+        for key in ("x", "y", "w", "h"):
+            if not float32_exact(case["box"][key]):
+                print(f"[FAIL] {case['name']}: box {key} {case['box'][key]} is not exact in float32")
+                failures += 1
         regions = doc["region_sets"][case["regions"]]
         got = assign(case["box"], case["frame"]["width_px"], case["frame"]["height_px"], regions)
         want = case["expected"]

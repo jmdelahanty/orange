@@ -15,7 +15,7 @@ have not agreed to it.
 - Checked by the writer and readers, not by jsonschema: region_id values unique and 1..N in
   `camera_row_major_v1` order; well_id values unique and present in `part.wells`; arena_id values
   unique; circles and stream rectangles inside the source frame; dead_zone_inset_px below
-  radius_px.
+  radius_px; no two circles overlap (centre distance at least r1 + r2; Citrus, 2026-12-20).
 
 Everything under `valid/` must validate and everything under `invalid/` must fail, in jsonschema
 (`tools/arena_groups_schema_fixture_tests.py`) and in the generated C++ reader

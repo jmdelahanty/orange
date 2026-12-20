@@ -7,8 +7,9 @@
 // here, tools/arena_assignment_reference.py for the same cases in Python).
 //
 // Arithmetic (agreed with Citrus 2026-12-19): centroid = (x + w/2, y + h/2) in native source pixels,
-// in double. invalid when x, y, w or h is not finite, or the centroid is outside [0, width) x
-// [0, height). Per region d = sqrt(dx*dx + dy*dy): inside when d <= radius - inset, dead zone when
+// in double (SHAMAN's float32 x/y/w/h widened to double first). invalid when there are no regions,
+// when x, y, w or h is not finite, when w or h is negative, or when the centroid is outside
+// [0, width) x [0, height). Per region d = sqrt(dx*dx + dy*dy): inside when d <= radius - inset, dead zone when
 // radius - inset < d <= radius. Exactly one region inside -> assigned; two or more -> ambiguous;
 // none inside but some dead zone -> dead_zone; else outside. Never forced to the nearest region.
 //
@@ -79,8 +80,11 @@ inline bool IsFiniteBits(double value)
 inline Result Assign(const Box& box, int frame_width_px, int frame_height_px, const std::vector<Region>& regions)
 {
     Result result;
-    // A fit always has at least one region (orange.arena_group v1 minItems 1); none -> invalid.
+    // No regions -> invalid (a fit always has one; orange.arena_group v1 minItems 1).
     if (regions.empty() || !IsFiniteBits(box.x) || !IsFiniteBits(box.y) || !IsFiniteBits(box.w) || !IsFiniteBits(box.h)) {
+        return result;
+    }
+    if (box.w < 0.0 || box.h < 0.0) {
         return result;
     }
     const double cx = box.x + box.w / 2.0;
