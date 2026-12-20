@@ -1,0 +1,204 @@
+{
+  "experiment_id": "fourcam_arena_harness_phase0b_endurance30",
+  "notes": "Arena-groups phase 0b harness (2026-12-19): fish-free load test, never staged. Derived from fourcam_fused_recorder_realfish_int8_192_native_ownerpush_ring_od8ff_s16 (same fused analytics, INT8 detect, device ROI/crop, 192 pose, moving 384 crop) with the full-frame recorder removed (recording_sink_mode immediate_recycle, no external_recorder_contract) and fixed.crop_recording.fixed_regions added: per camera four 2256x2256 quadrant streams (HEVC p1 GOP 25 VBR 11.25/15 Mbit/s) and four 384x384 crops at the quadrant centres (all-intra QP29). Regions 1-2: slots and recorder on the landing die; 3-4: on the paired die (the landing die pushes the copy, no recorder reads across dies). Pass: 0 camera frame-id gaps, NIC rx_discards_phy/tx_global_pause unchanged, every stream encoded every frame (encode_dropped 0), detect p95 <= 2.0 ms, capture-to-pose p95 <= 2.6 ms. endurance30 (2026-12-19): the phase 0b layout (one recorder process per stream, 36 in all) for 30 minutes, to decide whether one recorder per camera is needed. Gates: 0 camera gaps, NIC counters unchanged, 0 recorder drops, detect p95 flat over the session; GPU memory and NVENC load per die from the run script's nvidia-smi sample.",
+  "selection": {
+    "camera_serials": [
+      "2010093",
+      "2010094",
+      "2010095",
+      "2010096"
+    ],
+    "gpu_ids": [
+      3,
+      1,
+      7,
+      5
+    ]
+  },
+  "fixed": {
+    "duration_s": 1800,
+    "warmup_s": 2,
+    "display": false,
+    "yolo": false,
+    "stream_only": false,
+    "sync_mode": "ptp_gate",
+    "recording_sink_mode": "immediate_recycle",
+    "config_folder": "/tmp/orange_recorder_config_a16",
+    "output_root": "/home/jeremy/orange_data/exp/unsorted",
+    "ptp_register_read_decimate": 100,
+    "yolo_worker": {
+      "mode": "real",
+      "engine_path": "/home/jeremy/orange_data/detect/detect_all_available_detect_training_v004_yolo11n_trt_20260520_a16_gpu5_trt100_int8mm_bo5_avg32.engine",
+      "decimate": 1,
+      "publish_live_ipc": false,
+      "timeout_ms": 500,
+      "prewarm_iterations": 3,
+      "fail_on_init_error": true
+    },
+    "yolo_sync_event": true,
+    "ptp_latch_after_fanout": true,
+    "headless_gpu_dmon": true,
+    "recording_control": {
+      "record_for_seconds": 1800
+    },
+    "external_recorder_detect_priority": true,
+    "crop_recording": {
+      "mode": "external_ipc",
+      "crop_size_px": 384,
+      "interleave": true,
+      "fixed_regions": [
+        {
+          "label": "arena1",
+          "x": 0,
+          "y": 0,
+          "width": 2256,
+          "height": 2256,
+          "die": "landing",
+          "profile": "arena"
+        },
+        {
+          "label": "arena2",
+          "x": 2256,
+          "y": 0,
+          "width": 2256,
+          "height": 2256,
+          "die": "landing",
+          "profile": "arena"
+        },
+        {
+          "label": "arena3",
+          "x": 0,
+          "y": 2256,
+          "width": 2256,
+          "height": 2256,
+          "die": "paired",
+          "profile": "arena"
+        },
+        {
+          "label": "arena4",
+          "x": 2256,
+          "y": 2256,
+          "width": 2256,
+          "height": 2256,
+          "die": "paired",
+          "profile": "arena"
+        },
+        {
+          "label": "region_crop1",
+          "x": 936,
+          "y": 936,
+          "width": 384,
+          "height": 384,
+          "die": "landing",
+          "profile": "crop"
+        },
+        {
+          "label": "region_crop2",
+          "x": 3192,
+          "y": 936,
+          "width": 384,
+          "height": 384,
+          "die": "landing",
+          "profile": "crop"
+        },
+        {
+          "label": "region_crop3",
+          "x": 936,
+          "y": 3192,
+          "width": 384,
+          "height": 384,
+          "die": "paired",
+          "profile": "crop"
+        },
+        {
+          "label": "region_crop4",
+          "x": 3192,
+          "y": 3192,
+          "width": 384,
+          "height": 384,
+          "die": "paired",
+          "profile": "crop"
+        }
+      ],
+      "qp": 29,
+      "recorder_gpus": {
+        "2010093": 4,
+        "2010094": 2,
+        "2010095": 8,
+        "2010096": 6
+      }
+    },
+    "pose_worker": {
+      "mode": "real",
+      "engine_path": "/home/jeremy/orange_data/pose/pose_head_192_recovered_reviewed_v001_yolo11n_100e_20260915/engines/pose_head_192_recovered_reviewed_v001_yolo11n_100e_20260915_a16_gpu5_trt100_fp16_bo5_avg32.engine",
+      "skeleton_path": "/home/jeremy/orange_data/pose/pose_head_192_recovered_reviewed_v001_yolo11n_100e_20260915/engines/pose_model_skeleton.json",
+      "skeleton_id": "pose_schema:traditional_v1",
+      "input_width": 192,
+      "input_height": 192,
+      "input_layout": "nchw",
+      "input_dtype": "fp32",
+      "normalization": "model_default",
+      "roi_source": "yolo_top_detection",
+      "queue_depth": 32,
+      "crop_frame_pool_size": 32,
+      "timeout_ms": 500,
+      "prewarm_iterations": 3,
+      "fail_on_init_error": true,
+      "write_events_jsonl": true,
+      "crop_size_px": 192
+    },
+    "analytics_early_owned_frame": true,
+    "analytics_device_roi": true,
+    "analytics_device_crop": true,
+    "analytics_copy_after_pose": true,
+    "analytics_fused_frame": true,
+    "acq_ring_release_log": true,
+    "acq_cadence_probe_all": true,
+    "recording_contexts": {
+      "schema_version": 1,
+      "default": {
+        "recording_type": "behavior",
+        "behavior_mode": "free",
+        "recording_intent": "recording_only",
+        "data_origin": "acquired"
+      }
+    }
+  },
+  "matrix": {
+    "codec": [
+      "hevc"
+    ],
+    "preset": [
+      "p1"
+    ],
+    "tuning": [
+      "ll"
+    ],
+    "rate_control_mode": [
+      "vbr"
+    ],
+    "quality_value": [
+      20
+    ],
+    "gop_length": [
+      25
+    ],
+    "aq": [
+      "off"
+    ],
+    "temporal_aq": [
+      "off"
+    ],
+    "lookahead": [
+      "off"
+    ]
+  },
+  "policy": {
+    "target_fps_tolerance_pct": 2.0,
+    "require_zero_acq_starve": true,
+    "require_zero_pre_drops": true,
+    "require_zero_enc_fail": true,
+    "require_zero_camera_drops": true,
+    "require_valid_video_content": false
+  }
+}
