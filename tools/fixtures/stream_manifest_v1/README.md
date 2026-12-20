@@ -117,7 +117,7 @@ The parent recording declares every stream as an output keyed
 
 ## Files
 
-- `valid/` (4 files):
+- `valid/` (5 files):
   - `arena_region_finalized_two_clips`: region 4, rectangle at (2256, 2256), not at the origin;
     two 15-minute clips.
   - `subject_crop_finalized_with_gaps`: 177,674 of 180,000 frames encoded.
@@ -125,6 +125,9 @@ The parent recording declares every stream as an output keyed
     null.
   - `arena_region_failed_recorder_crash`: SIGSEGV in clip 1; no moov atom; keyframes,
     finalization and summary are missing.
+  - `subject_crop_failed_recorder_crash`: the region 4 crop recorder died on SIGSEGV; no moov
+    atom; keyframes, finalization and summary are missing. Its region still admits from the
+    `arena_region` stream (camera_delivery rule 4).
 - `invalid/` (20 files): each breaks exactly one rule, which its name states.
 
 Everything under `valid/` must validate and everything under `invalid/` must fail, in jsonschema

@@ -132,26 +132,33 @@ The schema itself enforces the following:
 
 ## Files
 
-- `valid/` (4 files):
+- `valid/` (5 files):
   - `four_regions_finalized`: Cam2010093, `group_1`, four regions, eight children all finalized.
     The fit and the context image are under `Cam2010093/`, and the streams under
     `arena_streams/` (see the layout note below).
   - `region_4_failed_recorder_crash`: the region 4 `arena_region` recorder died on SIGSEGV
     (`recorder_crashed`, `no_moov_atom`). Region 4 is declared failed, its `subject_crop` is
     still finalized, and regions 1-3 are unaffected.
+  - `region_4_subject_crop_failed_arena_kept`: the region 4 `subject_crop` recorder died on
+    SIGSEGV (`recorder_crashed`, `no_moov_atom`) while its `arena_region` finalized. Region 4 is
+    declared finalized (rule 4: the region follows its `arena_region`), and the crop child keeps
+    `failed` with its failure block, so Palette records it as a failed product of region 4's
+    recording.
   - `four_regions_no_background_no_pose`: no empty background attached and pose off, so those
     slots are null.
   - `single_dish_camera_rolling_clips`: Cam2010094 without a group. YOLO v5, pose v3, crop
     ledger v1, two rolling clips with full-frame and crop media under `other_files`, and
     `arena_group`, `regions` and `children` null.
-- `invalid/` (20 files): each breaks exactly one rule, which its name states. Each gives exactly
+- `invalid/` (21 files): each breaks exactly one rule, which its name states. Each gives exactly
   one jsonschema error.
 
 Everything under `valid/` validates and everything under `invalid/` fails, both in jsonschema
 (Draft 2020-12, with a `referencing` registry over `docs/schemas/*.schema.json` keyed by `$id` and
 by file name) and in the generated C++ reader. The valid files also round-trip through the C++
-reader. Neither check is wired into `tools/arena_groups_schema_fixture_tests.{py,cpp}` or CMake
-yet.
+reader. Both checks run in `tools/arena_groups_schema_fixture_tests.{py,cpp}` (ctest).
+`invalid/child_subject_crop_declared_outcome_missing` is the missing-output case beside the new
+valid file: a crop declared with no outcome is not a failed crop, and refuses the whole camera
+delivery (rule 4).
 
 ### Real digests and illustrative ones
 
@@ -163,6 +170,8 @@ These digests are real:
   - `arena_region_finalized_two_clips.json` (finalized `arena_region`);
   - `subject_crop_finalized_with_gaps.json` (`subject_crop`);
   - `arena_region_failed_recorder_crash.json` (the failed `arena_region`).
+  - `subject_crop_failed_recorder_crash.json` (the failed `subject_crop`, in
+    `region_4_subject_crop_failed_arena_kept` and the matching invalid file).
 - `session_id`, `start_snapshot_sha256`, the empty-background descriptor digest and the master
   journal digest match what those manifests carry.
 
@@ -198,12 +207,10 @@ move under `Cam<serial>/`, the directories reduce to `["Cam<serial>"]`.
     `orange_session_id_and_camera_serial_v1`. Does an arena-group delivery need a new parent
     profile, with children under the parent?
 - **Palette**
-  - The draft fails a region when either of its streams fails, so one recording holds both
-    streams. Should a region with a finalized `arena_region` and a failed `subject_crop` admit
-    the arena stream alone instead? Palette (2026-12-20) recommends yes: the region's recording
-    needs only `arena_region` finalized, and a failed `subject_crop` is recorded as a failed
-    product on it, since the crop can be rebuilt from the arena stream. OPEN until Jeremy
-    answers (rule 4 in the schema description).
+  - Decided (Jeremy, 2026-12-20, relayed by Palette): a region follows its `arena_region`; a
+    failed `subject_crop` is a failed product of the region's recording, not a dropped region.
+  - Decided: an arena_group camera whose start snapshot's `session.rig_config` is not `pinned`
+    with a rig_id refuses the whole camera delivery.
   - Answered by Palette (2026-12-20): `session_id` equals the sealer snapshot's
     `parent_key.recording_id` and the H5 binding's `recording_id` (Palette refuses otherwise);
     rig_id is read from the start snapshot's `session.rig_config.rig_id`; the file is required

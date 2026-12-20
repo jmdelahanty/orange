@@ -1,0 +1,302 @@
+{
+  "schema_id": "orange.camera_delivery",
+  "schema_version": 1,
+  "written_at_utc": "2026-12-20T16:31:09.880Z",
+  "session_id": "2026_12_20_16_00_58",
+  "camera_serial": "2010093",
+  "start_snapshot_sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "supersedes_sha256": null,
+  "arena_layout": "arena_group",
+  "arena_group": {
+    "arena_group_id": "group_1",
+    "fit_sha256": "sha256:04c0db7be78486c08454b31c7216b68969aa40d6c476cc7675662f600dc659ae",
+    "region_count": 4,
+    "region_ids": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "scope": {
+    "file_name_prefix": "Cam2010093_",
+    "directories": [
+      "Cam2010093",
+      "arena_streams/Cam2010093_group_1_r1",
+      "arena_streams/Cam2010093_group_1_r2",
+      "arena_streams/Cam2010093_group_1_r3",
+      "arena_streams/Cam2010093_group_1_r4"
+    ]
+  },
+  "frame_window": {
+    "master_frames_in_window": 180000,
+    "first_recording_frame_id": 1,
+    "last_recording_frame_id": 180000
+  },
+  "empty_background": {
+    "capture_id": "bg_2026_12_20_15_42_10",
+    "descriptor_sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  },
+  "camera_files": {
+    "yolo_event_log": {
+      "relative_path": "Cam2010093_yolo_events.jsonl",
+      "exists": true,
+      "size_bytes": 2412339981,
+      "sha256": "sha256:ec8c2b11f49aec4e1fdf50f59571580a99d2de2bb674c2f94d18eae5b389908c",
+      "content_schema": {
+        "schema_id": "orange.yolo_event",
+        "schema_version": 6
+      }
+    },
+    "pose_event_log": {
+      "relative_path": "Cam2010093_pose_events.jsonl",
+      "exists": true,
+      "size_bytes": 1503321007,
+      "sha256": "sha256:910207dee785f73c0c5663d0ebcd0521544cabdd4163a36036bb37cc1ef089a5",
+      "content_schema": {
+        "schema_id": "orange.pose_event",
+        "schema_version": 4
+      }
+    },
+    "arena_group_fit": {
+      "relative_path": "Cam2010093/arena_group.json",
+      "exists": true,
+      "size_bytes": 3646,
+      "sha256": "sha256:04c0db7be78486c08454b31c7216b68969aa40d6c476cc7675662f600dc659ae",
+      "content_schema": {
+        "schema_id": "orange.arena_group",
+        "schema_version": 1
+      }
+    },
+    "context_image": {
+      "relative_path": "Cam2010093/context_start.png",
+      "exists": true,
+      "size_bytes": 9822113,
+      "sha256": "sha256:ace857eb5ef517ad5a9d71ddb8f8b8fdc9bac29fc5715d9a101b6e2ed525419e",
+      "content_schema": null
+    },
+    "empty_background_image": {
+      "relative_path": "empty_background/Cam2010093_median.png",
+      "exists": true,
+      "size_bytes": 9100442,
+      "sha256": "sha256:49beb3f6ba6510f8def43088814c8dc8a6e278ed686c76973112e0cd46415fbd",
+      "content_schema": null
+    },
+    "master_frame_journal": {
+      "relative_path": "Cam2010093_master_frames_v2.csv",
+      "exists": true,
+      "size_bytes": 21480113,
+      "sha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+      "content_schema": {
+        "schema_id": "orange.recording.master_frame_journal",
+        "schema_version": 2
+      }
+    },
+    "crop_ledger": null
+  },
+  "other_files": [
+    {
+      "role": "perf",
+      "clip_index": null,
+      "relative_path": "Cam2010093_yolo_perf.csv",
+      "exists": true,
+      "size_bytes": 18220431,
+      "sha256": "sha256:cd8465c817688a33b3e19170bb2a7094ffe67e0347ae1dfeb0be58d41819824b"
+    },
+    {
+      "role": "perf",
+      "clip_index": null,
+      "relative_path": "Cam2010093_pose_perf.csv",
+      "exists": true,
+      "size_bytes": 15002117,
+      "sha256": "sha256:10ee18e0ca72eec33cca7bd0798a6e9d34979593991c51fbd0671c3c4aca4639"
+    },
+    {
+      "role": "perf",
+      "clip_index": null,
+      "relative_path": "Cam2010093_pipeline_perf.csv",
+      "exists": true,
+      "size_bytes": 402211,
+      "sha256": "sha256:5933d384a972b62d4f47c2dbb402aced22326fa605925c1cf7a8d71e93ae77e5"
+    },
+    {
+      "role": "diagnostic",
+      "clip_index": null,
+      "relative_path": "Cam2010093_acquisition_cadence_probe.csv",
+      "exists": true,
+      "size_bytes": 7300218,
+      "sha256": "sha256:0f279c16a814d46fa2b1386f383a5aab7bae48e6fa72e34d4845050580c55a31"
+    },
+    {
+      "role": "recorder_log",
+      "clip_index": null,
+      "relative_path": "arena_streams/Cam2010093_group_1_r1/Cam2010093_arena_r1_recorder.log",
+      "exists": true,
+      "size_bytes": 18001,
+      "sha256": "sha256:cba28ec1f581c3f768b4dfa30652dacc654a0f821faf2b15c9d2412766c9a79e"
+    },
+    {
+      "role": "recorder_log",
+      "clip_index": null,
+      "relative_path": "arena_streams/Cam2010093_group_1_r1/Cam2010093_subject_r1_recorder.log",
+      "exists": true,
+      "size_bytes": 18001,
+      "sha256": "sha256:70268753bfb99362c5a2520cf33777de25fe99e8a9afaf3be1d4f75234487d51"
+    },
+    {
+      "role": "recorder_log",
+      "clip_index": null,
+      "relative_path": "arena_streams/Cam2010093_group_1_r2/Cam2010093_arena_r2_recorder.log",
+      "exists": true,
+      "size_bytes": 18002,
+      "sha256": "sha256:9249efc7858ed955e4b6dc9f00d092a6c8ee53af989d45f78d01f9ac01b05a63"
+    },
+    {
+      "role": "recorder_log",
+      "clip_index": null,
+      "relative_path": "arena_streams/Cam2010093_group_1_r2/Cam2010093_subject_r2_recorder.log",
+      "exists": true,
+      "size_bytes": 18002,
+      "sha256": "sha256:f64b9f73853100fb3f8b3c329e6be7ea58d6556ccb5a2c9d4c1cebeeafacd188"
+    },
+    {
+      "role": "recorder_log",
+      "clip_index": null,
+      "relative_path": "arena_streams/Cam2010093_group_1_r3/Cam2010093_arena_r3_recorder.log",
+      "exists": true,
+      "size_bytes": 18003,
+      "sha256": "sha256:19cd79d6caf69f54f5f61f8b4de4efc325de248682e08900b9241f11ebffa130"
+    },
+    {
+      "role": "recorder_log",
+      "clip_index": null,
+      "relative_path": "arena_streams/Cam2010093_group_1_r3/Cam2010093_subject_r3_recorder.log",
+      "exists": true,
+      "size_bytes": 18003,
+      "sha256": "sha256:e18ed6c381f3ff1068f503565e9db1b97c533243e56086d2c9bd2b2f29a6be85"
+    },
+    {
+      "role": "recorder_log",
+      "clip_index": null,
+      "relative_path": "arena_streams/Cam2010093_group_1_r4/Cam2010093_arena_r4_recorder.log",
+      "exists": true,
+      "size_bytes": 18004,
+      "sha256": "sha256:3f14a33c0e283add479f93c5d051f232a97527c3778a98d60e568c7ea54e76f4"
+    },
+    {
+      "role": "recorder_log",
+      "clip_index": null,
+      "relative_path": "arena_streams/Cam2010093_group_1_r4/Cam2010093_subject_r4_recorder.log",
+      "exists": true,
+      "size_bytes": 18004,
+      "sha256": "sha256:791c51016cad5defe9f36a2b11371c54c01f54df416d9d72baf06606ec1e8461"
+    }
+  ],
+  "regions": [
+    {
+      "region_id": 1,
+      "arena_id": "arena_1",
+      "declared_outcome": "finalized"
+    },
+    {
+      "region_id": 2,
+      "arena_id": "arena_2",
+      "declared_outcome": "finalized"
+    },
+    {
+      "region_id": 3,
+      "arena_id": "arena_3",
+      "declared_outcome": "finalized"
+    },
+    {
+      "region_id": 4,
+      "arena_id": "arena_4",
+      "declared_outcome": "finalized"
+    }
+  ],
+  "children": [
+    {
+      "arena_group_id": "group_1",
+      "region_id": 1,
+      "stream_kind": "arena_region",
+      "stream_id": "Cam2010093_arena_r1",
+      "manifest_relative_path": "arena_streams/Cam2010093_group_1_r1/Cam2010093_arena_r1_stream_manifest.json",
+      "manifest_sha256": "sha256:bf518cf03186fff973a51bfde0aa22aa8ff288ed021d4dfa06a4be8962cba96b",
+      "declared_outcome": "finalized",
+      "failure": null
+    },
+    {
+      "arena_group_id": "group_1",
+      "region_id": 1,
+      "stream_kind": "subject_crop",
+      "stream_id": "Cam2010093_subject_r1",
+      "manifest_relative_path": "arena_streams/Cam2010093_group_1_r1/Cam2010093_subject_r1_stream_manifest.json",
+      "manifest_sha256": "sha256:2962d171a3f20a59da93125f3f59cee646c285640628357a84be336bdae0eb09",
+      "declared_outcome": "finalized",
+      "failure": null
+    },
+    {
+      "arena_group_id": "group_1",
+      "region_id": 2,
+      "stream_kind": "arena_region",
+      "stream_id": "Cam2010093_arena_r2",
+      "manifest_relative_path": "arena_streams/Cam2010093_group_1_r2/Cam2010093_arena_r2_stream_manifest.json",
+      "manifest_sha256": "sha256:55f457712ebd471c93b00467b5debe023cbb16a0d05b08c88dffe4f268b2e42e",
+      "declared_outcome": "finalized",
+      "failure": null
+    },
+    {
+      "arena_group_id": "group_1",
+      "region_id": 2,
+      "stream_kind": "subject_crop",
+      "stream_id": "Cam2010093_subject_r2",
+      "manifest_relative_path": "arena_streams/Cam2010093_group_1_r2/Cam2010093_subject_r2_stream_manifest.json",
+      "manifest_sha256": "sha256:4bdaa83da53115ba9095ed0fb5efd62fb03a9bb7dc19ee724df21ffd809adafb",
+      "declared_outcome": "finalized",
+      "failure": null
+    },
+    {
+      "arena_group_id": "group_1",
+      "region_id": 3,
+      "stream_kind": "arena_region",
+      "stream_id": "Cam2010093_arena_r3",
+      "manifest_relative_path": "arena_streams/Cam2010093_group_1_r3/Cam2010093_arena_r3_stream_manifest.json",
+      "manifest_sha256": "sha256:66f0eb15ce7beffef3eedce01d7a4a709ea95c3e77a2a1b086eb1ba510ac1d0a",
+      "declared_outcome": "finalized",
+      "failure": null
+    },
+    {
+      "arena_group_id": "group_1",
+      "region_id": 3,
+      "stream_kind": "subject_crop",
+      "stream_id": "Cam2010093_subject_r3",
+      "manifest_relative_path": "arena_streams/Cam2010093_group_1_r3/Cam2010093_subject_r3_stream_manifest.json",
+      "manifest_sha256": "sha256:98d5adb0c25440f655d8291d1ba6ca796f15071d3a7c566a6b2299fb5c67452e",
+      "declared_outcome": "finalized",
+      "failure": null
+    },
+    {
+      "arena_group_id": "group_1",
+      "region_id": 4,
+      "stream_kind": "arena_region",
+      "stream_id": "Cam2010093_arena_r4",
+      "manifest_relative_path": "arena_streams/Cam2010093_group_1_r4/Cam2010093_arena_r4_stream_manifest.json",
+      "manifest_sha256": "sha256:105b4c2ce89b92dc57c856378e9f66601ef22fb78aa53eef9db2203d0ca570bd",
+      "declared_outcome": "finalized",
+      "failure": null
+    },
+    {
+      "arena_group_id": "group_1",
+      "region_id": 4,
+      "stream_kind": "subject_crop",
+      "stream_id": "Cam2010093_subject_r4",
+      "manifest_relative_path": "arena_streams/Cam2010093_group_1_r4/Cam2010093_subject_r4_stream_manifest.json",
+      "manifest_sha256": "sha256:e8c566f3378646e03108683aecafef5e4ed69693b2869b31c3c0101e6deb9f3a",
+      "declared_outcome": "failed",
+      "failure": {
+        "reason_code": "recorder_crashed",
+        "container_state": "no_moov_atom"
+      }
+    }
+  ]
+}
