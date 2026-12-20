@@ -1,0 +1,10 @@
+{
+  "source_detection_index": -1,
+  "outcome": "assigned",
+  "outcome_code": 0,
+  "region_id": 3,
+  "candidate_region_ids": [
+    3
+  ],
+  "boundary_distance_px": 412.5
+}

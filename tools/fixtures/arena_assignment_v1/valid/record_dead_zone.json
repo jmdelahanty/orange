@@ -1,0 +1,10 @@
+{
+  "source_detection_index": 1,
+  "outcome": "dead_zone",
+  "outcome_code": 2,
+  "region_id": null,
+  "candidate_region_ids": [
+    1
+  ],
+  "boundary_distance_px": -12.0
+}

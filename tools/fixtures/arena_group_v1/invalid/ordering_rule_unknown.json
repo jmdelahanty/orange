@@ -1,0 +1,148 @@
+{
+  "schema_id": "orange.arena_group",
+  "schema_version": 1,
+  "arena_group_id": "group_1",
+  "camera_serial": "2010093",
+  "registration_id": "daily_2026_12_20T150000Z_2010093",
+  "created_at_utc": "2026-12-20T15:00:12.345Z",
+  "source_frame": {
+    "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "width_px": 4512,
+    "height_px": 4512
+  },
+  "part": {
+    "part_id": "four_dish_group_40mm_v1",
+    "layout_sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "wells": [
+      {
+        "well_id": "W1",
+        "center_x_mm": -21.0,
+        "center_y_mm": -21.0,
+        "inner_diameter_mm": 40.0
+      },
+      {
+        "well_id": "W2",
+        "center_x_mm": 21.0,
+        "center_y_mm": -21.0,
+        "inner_diameter_mm": 40.0
+      },
+      {
+        "well_id": "W3",
+        "center_x_mm": -21.0,
+        "center_y_mm": 21.0,
+        "inner_diameter_mm": 40.0
+      },
+      {
+        "well_id": "W4",
+        "center_x_mm": 21.0,
+        "center_y_mm": 21.0,
+        "inner_diameter_mm": 40.0
+      }
+    ]
+  },
+  "canvas": {
+    "canvas_id": "omnifin0_arena_groups_16",
+    "canvas_sha256": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  "ordering": {
+    "rule": "nearest_first",
+    "row_tolerance_px": 200.0
+  },
+  "transform": {
+    "kind": "similarity_v1",
+    "scale_px_per_mm": 53.71,
+    "rotation_deg": 0.12,
+    "translation_x_px": 2256.0,
+    "translation_y_px": 2256.2,
+    "rms_residual_px": 0.42,
+    "max_residual_px": 0.61
+  },
+  "limits": {
+    "max_abs_rotation_deg": 2.0,
+    "max_scale_error_fraction": 0.02,
+    "max_residual_px": 5.0,
+    "min_rim_coverage": 0.8
+  },
+  "assignment_rule": {
+    "rule_id": "orange.arena_assignment",
+    "rule_version": 1
+  },
+  "confirmation": {
+    "confirmed_by": "delahantyj",
+    "confirmed_at_utc": "2026-12-20T15:01:03Z"
+  },
+  "regions": [
+    {
+      "region_id": 1,
+      "well_id": "W1",
+      "arena_id": "arena_1",
+      "center_x_px": 1128.4,
+      "center_y_px": 1127.9,
+      "radius_px": 1069.8,
+      "rim_coverage": 0.94,
+      "free_minus_known_radius_px": -0.6,
+      "residual_px": 0.42,
+      "dead_zone_inset_px": 40.0,
+      "stream_rect": {
+        "x_px": 0,
+        "y_px": 0,
+        "width_px": 2256,
+        "height_px": 2256
+      }
+    },
+    {
+      "region_id": 2,
+      "well_id": "W2",
+      "arena_id": "arena_2",
+      "center_x_px": 3384.1,
+      "center_y_px": 1128.6,
+      "radius_px": 1069.8,
+      "rim_coverage": 0.94,
+      "free_minus_known_radius_px": -0.6,
+      "residual_px": 0.42,
+      "dead_zone_inset_px": 40.0,
+      "stream_rect": {
+        "x_px": 2256,
+        "y_px": 0,
+        "width_px": 2256,
+        "height_px": 2256
+      }
+    },
+    {
+      "region_id": 3,
+      "well_id": "W3",
+      "arena_id": "arena_3",
+      "center_x_px": 1127.6,
+      "center_y_px": 3383.8,
+      "radius_px": 1069.8,
+      "rim_coverage": 0.94,
+      "free_minus_known_radius_px": -0.6,
+      "residual_px": 0.42,
+      "dead_zone_inset_px": 40.0,
+      "stream_rect": {
+        "x_px": 0,
+        "y_px": 2256,
+        "width_px": 2256,
+        "height_px": 2256
+      }
+    },
+    {
+      "region_id": 4,
+      "well_id": "W4",
+      "arena_id": "arena_4",
+      "center_x_px": 3383.9,
+      "center_y_px": 3384.3,
+      "radius_px": 1069.8,
+      "rim_coverage": 0.94,
+      "free_minus_known_radius_px": -0.6,
+      "residual_px": 0.42,
+      "dead_zone_inset_px": 40.0,
+      "stream_rect": {
+        "x_px": 2256,
+        "y_px": 2256,
+        "width_px": 2256,
+        "height_px": 2256
+      }
+    }
+  ]
+}

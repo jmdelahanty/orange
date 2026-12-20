@@ -1,0 +1,619 @@
+{
+  "schema_id": "orange.arena_assignment_cases",
+  "schema_version": 1,
+  "rule_id": "orange.arena_assignment",
+  "rule_version": 1,
+  "description": "Conformance cases for orange.arena_assignment v1 (DRAFT 2026-12-20). Each case names a frame size, a region set (from region_sets) and a box {x, y, w, h} in native px; non-finite values are written as the strings NaN, Infinity, -Infinity. An implementation passes when outcome, outcome_code, region_id, candidate_region_ids (ascending) match exactly and boundary_distance_px matches within 1e-9 (null for invalid). Expected values were worked out by hand; boundary cases sit on exact distances so fused multiply-add cannot change them.",
+  "region_sets": {
+    "four_dishes": [
+      {
+        "region_id": 1,
+        "center_x_px": 1128,
+        "center_y_px": 1128,
+        "radius_px": 1000,
+        "dead_zone_inset_px": 40
+      },
+      {
+        "region_id": 2,
+        "center_x_px": 3384,
+        "center_y_px": 1128,
+        "radius_px": 1000,
+        "dead_zone_inset_px": 40
+      },
+      {
+        "region_id": 3,
+        "center_x_px": 1128,
+        "center_y_px": 3384,
+        "radius_px": 1000,
+        "dead_zone_inset_px": 40
+      },
+      {
+        "region_id": 4,
+        "center_x_px": 3384,
+        "center_y_px": 3384,
+        "radius_px": 1000,
+        "dead_zone_inset_px": 40
+      }
+    ],
+    "overlapping": [
+      {
+        "region_id": 1,
+        "center_x_px": 1000,
+        "center_y_px": 1000,
+        "radius_px": 500,
+        "dead_zone_inset_px": 0
+      },
+      {
+        "region_id": 2,
+        "center_x_px": 1600,
+        "center_y_px": 1000,
+        "radius_px": 500,
+        "dead_zone_inset_px": 0
+      }
+    ],
+    "overlapping_reversed": [
+      {
+        "region_id": 2,
+        "center_x_px": 1600,
+        "center_y_px": 1000,
+        "radius_px": 500,
+        "dead_zone_inset_px": 0
+      },
+      {
+        "region_id": 1,
+        "center_x_px": 1000,
+        "center_y_px": 1000,
+        "radius_px": 500,
+        "dead_zone_inset_px": 0
+      }
+    ],
+    "bands_touching": [
+      {
+        "region_id": 1,
+        "center_x_px": 1000,
+        "center_y_px": 1000,
+        "radius_px": 500,
+        "dead_zone_inset_px": 50
+      },
+      {
+        "region_id": 2,
+        "center_x_px": 1960,
+        "center_y_px": 1000,
+        "radius_px": 500,
+        "dead_zone_inset_px": 50
+      }
+    ],
+    "inside_and_band": [
+      {
+        "region_id": 1,
+        "center_x_px": 1000,
+        "center_y_px": 1000,
+        "radius_px": 500,
+        "dead_zone_inset_px": 50
+      },
+      {
+        "region_id": 2,
+        "center_x_px": 1900,
+        "center_y_px": 1000,
+        "radius_px": 500,
+        "dead_zone_inset_px": 50
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "center_of_region_1",
+      "why": "centroid on the fitted centre",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": 1108.0,
+        "y": 1108.0,
+        "w": 40,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "assigned",
+        "outcome_code": 0,
+        "region_id": 1,
+        "candidate_region_ids": [
+          1
+        ],
+        "boundary_distance_px": 960
+      }
+    },
+    {
+      "name": "on_valid_edge",
+      "why": "d = radius - inset exactly (576, 768 -> 960): inside",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": 1684.0,
+        "y": 1876.0,
+        "w": 40,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "assigned",
+        "outcome_code": 0,
+        "region_id": 1,
+        "candidate_region_ids": [
+          1
+        ],
+        "boundary_distance_px": 0
+      }
+    },
+    {
+      "name": "one_px_into_dead_zone",
+      "why": "d = 961, inside the rim band",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": 2069.0,
+        "y": 1108.0,
+        "w": 40,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "dead_zone",
+        "outcome_code": 2,
+        "region_id": null,
+        "candidate_region_ids": [
+          1
+        ],
+        "boundary_distance_px": -1
+      }
+    },
+    {
+      "name": "on_rim",
+      "why": "d = radius exactly: dead zone, not outside",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": 1108.0,
+        "y": 108.0,
+        "w": 40,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "dead_zone",
+        "outcome_code": 2,
+        "region_id": null,
+        "candidate_region_ids": [
+          1
+        ],
+        "boundary_distance_px": -40
+      }
+    },
+    {
+      "name": "one_px_past_rim",
+      "why": "d = 1001: outside",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": 1108.0,
+        "y": 107.0,
+        "w": 40,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "outside",
+        "outcome_code": 1,
+        "region_id": null,
+        "candidate_region_ids": [],
+        "boundary_distance_px": -41
+      }
+    },
+    {
+      "name": "between_four_dishes",
+      "why": "frame centre, equidistant from four rims",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": 2236.0,
+        "y": 2236.0,
+        "w": 40,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "outside",
+        "outcome_code": 1,
+        "region_id": null,
+        "candidate_region_ids": [],
+        "boundary_distance_px": -635.2328983568513
+      }
+    },
+    {
+      "name": "frame_origin",
+      "why": "centroid (0, 0) is inside the frame",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": 0.0,
+        "y": 0.0,
+        "w": 0,
+        "h": 0
+      },
+      "expected": {
+        "outcome": "outside",
+        "outcome_code": 1,
+        "region_id": null,
+        "candidate_region_ids": [],
+        "boundary_distance_px": -635.2328983568513
+      }
+    },
+    {
+      "name": "region_4",
+      "why": "the last region",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": 3664.0,
+        "y": 2964.0,
+        "w": 40,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "assigned",
+        "outcome_code": 0,
+        "region_id": 4,
+        "candidate_region_ids": [
+          4
+        ],
+        "boundary_distance_px": 460
+      }
+    },
+    {
+      "name": "zero_size_box",
+      "why": "w = h = 0 is not refused; centroid = (x, y)",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": 3384,
+        "y": 1128,
+        "w": 0,
+        "h": 0
+      },
+      "expected": {
+        "outcome": "assigned",
+        "outcome_code": 0,
+        "region_id": 2,
+        "candidate_region_ids": [
+          2
+        ],
+        "boundary_distance_px": 960
+      }
+    },
+    {
+      "name": "fractional_box",
+      "why": "centroid = x + w/2 in double",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": 1127.5,
+        "y": 1127.5,
+        "w": 1,
+        "h": 1
+      },
+      "expected": {
+        "outcome": "assigned",
+        "outcome_code": 0,
+        "region_id": 1,
+        "candidate_region_ids": [
+          1
+        ],
+        "boundary_distance_px": 960
+      }
+    },
+    {
+      "name": "centroid_x_equals_width",
+      "why": "x = width is outside [0, width)",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": 4492.0,
+        "y": 80.0,
+        "w": 40,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "invalid",
+        "outcome_code": 4,
+        "region_id": null,
+        "candidate_region_ids": [],
+        "boundary_distance_px": null
+      }
+    },
+    {
+      "name": "centroid_y_just_inside",
+      "why": "y = height - 0.5 is inside the frame (d = 1127.5 from region 3: outside)",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": 1128,
+        "y": 4511,
+        "w": 0,
+        "h": 1
+      },
+      "expected": {
+        "outcome": "outside",
+        "outcome_code": 1,
+        "region_id": null,
+        "candidate_region_ids": [],
+        "boundary_distance_px": -167.5
+      }
+    },
+    {
+      "name": "negative_centroid",
+      "why": "centroid x < 0",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": -30,
+        "y": 100,
+        "w": 20,
+        "h": 20
+      },
+      "expected": {
+        "outcome": "invalid",
+        "outcome_code": 4,
+        "region_id": null,
+        "candidate_region_ids": [],
+        "boundary_distance_px": null
+      }
+    },
+    {
+      "name": "nan_x",
+      "why": "x not finite",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": "NaN",
+        "y": 100,
+        "w": 20,
+        "h": 20
+      },
+      "expected": {
+        "outcome": "invalid",
+        "outcome_code": 4,
+        "region_id": null,
+        "candidate_region_ids": [],
+        "boundary_distance_px": null
+      }
+    },
+    {
+      "name": "infinite_w",
+      "why": "w not finite",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": 100,
+        "y": 100,
+        "w": "Infinity",
+        "h": 20
+      },
+      "expected": {
+        "outcome": "invalid",
+        "outcome_code": 4,
+        "region_id": null,
+        "candidate_region_ids": [],
+        "boundary_distance_px": null
+      }
+    },
+    {
+      "name": "negative_infinite_y",
+      "why": "y not finite",
+      "frame": {
+        "width_px": 4512,
+        "height_px": 4512
+      },
+      "regions": "four_dishes",
+      "box": {
+        "x": 100,
+        "y": "-Infinity",
+        "w": 20,
+        "h": 20
+      },
+      "expected": {
+        "outcome": "invalid",
+        "outcome_code": 4,
+        "region_id": null,
+        "candidate_region_ids": [],
+        "boundary_distance_px": null
+      }
+    },
+    {
+      "name": "ambiguous_overlap",
+      "why": "inside two overlapping regions (d = 300 each)",
+      "frame": {
+        "width_px": 3000,
+        "height_px": 2000
+      },
+      "regions": "overlapping",
+      "box": {
+        "x": 1280.0,
+        "y": 980.0,
+        "w": 40,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "ambiguous",
+        "outcome_code": 3,
+        "region_id": null,
+        "candidate_region_ids": [
+          1,
+          2
+        ],
+        "boundary_distance_px": 200
+      }
+    },
+    {
+      "name": "ambiguous_on_both_edges",
+      "why": "on both valid edges at once (inset 0, d = 300, 400 -> 500)",
+      "frame": {
+        "width_px": 3000,
+        "height_px": 2000
+      },
+      "regions": "overlapping",
+      "box": {
+        "x": 1280.0,
+        "y": 1380.0,
+        "w": 40,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "ambiguous",
+        "outcome_code": 3,
+        "region_id": null,
+        "candidate_region_ids": [
+          1,
+          2
+        ],
+        "boundary_distance_px": 0
+      }
+    },
+    {
+      "name": "inset_zero_rim_is_inside",
+      "why": "inset 0: d = radius is inside",
+      "frame": {
+        "width_px": 3000,
+        "height_px": 2000
+      },
+      "regions": "overlapping",
+      "box": {
+        "x": 680.0,
+        "y": 1380.0,
+        "w": 40,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "assigned",
+        "outcome_code": 0,
+        "region_id": 1,
+        "candidate_region_ids": [
+          1
+        ],
+        "boundary_distance_px": 0
+      }
+    },
+    {
+      "name": "dead_zone_of_two",
+      "why": "in both rim bands, inside neither (d = 480 each)",
+      "frame": {
+        "width_px": 3000,
+        "height_px": 2000
+      },
+      "regions": "bands_touching",
+      "box": {
+        "x": 1460.0,
+        "y": 980.0,
+        "w": 40,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "dead_zone",
+        "outcome_code": 2,
+        "region_id": null,
+        "candidate_region_ids": [
+          1,
+          2
+        ],
+        "boundary_distance_px": -30
+      }
+    },
+    {
+      "name": "inside_one_band_of_other",
+      "why": "inside region 1 (d = 440) and in region 2's band (d = 460): assigned",
+      "frame": {
+        "width_px": 3000,
+        "height_px": 2000
+      },
+      "regions": "inside_and_band",
+      "box": {
+        "x": 1420.0,
+        "y": 980.0,
+        "w": 40,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "assigned",
+        "outcome_code": 0,
+        "region_id": 1,
+        "candidate_region_ids": [
+          1
+        ],
+        "boundary_distance_px": 10
+      }
+    },
+    {
+      "name": "region_order_in_input",
+      "why": "regions listed 2 before 1: candidates are still ascending",
+      "frame": {
+        "width_px": 3000,
+        "height_px": 2000
+      },
+      "regions": "overlapping_reversed",
+      "box": {
+        "x": 1280.0,
+        "y": 980.0,
+        "w": 40,
+        "h": 40
+      },
+      "expected": {
+        "outcome": "ambiguous",
+        "outcome_code": 3,
+        "region_id": null,
+        "candidate_region_ids": [
+          1,
+          2
+        ],
+        "boundary_distance_px": 200
+      }
+    }
+  ]
+}

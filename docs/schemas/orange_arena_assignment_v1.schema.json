@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orange.arena_assignment.v1",
+  "title": "Orange arena assignment of one detection (version 1 DRAFT)",
+  "description": "DRAFT 2026-12-20 (arena groups, design doc Phase 1); not written by Orange yet. The outcome of the stateless rule orange.arena_assignment v1 for one detector box against one arena-group fit (orange.arena_group v1). The rule: centroid = (x + w/2, y + h/2) in native source pixels, in double. invalid when any of x, y, w, h is not finite or the centroid is outside [0, width) x [0, height). Otherwise, per region, d = distance from the centroid to the fitted centre: inside when d <= radius - dead_zone_inset, in the region's dead zone when radius - dead_zone_inset < d <= radius. assigned when exactly one region has the centroid inside; ambiguous when two or more do; dead_zone when none does and at least one dead zone holds it; outside otherwise. A box is never forced into the nearest region. Outcome codes are Citrus's order: 0 assigned, 1 outside, 2 dead_zone, 3 ambiguous, 4 invalid. The rule version and the group-fit sha256 are recorded once per log (YOLO event v6 header), not per detection. Conformance cases: tools/fixtures/arena_assignment_v1/conformance_cases.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source_detection_index",
+    "outcome",
+    "outcome_code",
+    "region_id",
+    "candidate_region_ids",
+    "boundary_distance_px"
+  ],
+  "properties": {
+    "source_detection_index": {
+      "description": "The box's index in the detector's raw output for this frame, before the spatial mask.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "outcome": {
+      "enum": ["assigned", "outside", "dead_zone", "ambiguous", "invalid"]
+    },
+    "outcome_code": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "region_id": {
+      "description": "The region the box is assigned to; null for every other outcome.",
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "maximum": 16
+    },
+    "candidate_region_ids": {
+      "description": "Ascending: the assigned region; every region holding the centroid inside (ambiguous); every region whose dead zone holds it (dead_zone); empty for outside and invalid.",
+      "type": "array",
+      "maxItems": 16,
+      "items": {"type": "integer", "minimum": 1, "maximum": 16}
+    },
+    "boundary_distance_px": {
+      "description": "max over regions of (radius - dead_zone_inset - d): positive inside a region's valid circle, zero on its edge, negative outside every one. null for invalid.",
+      "type": ["number", "null"]
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"outcome": {"const": "assigned"}}},
+      "then": {"properties": {"outcome_code": {"const": 0}, "region_id": {"type": "integer"}, "boundary_distance_px": {"type": "number"}}}
+    },
+    {
+      "if": {"properties": {"outcome": {"const": "outside"}}},
+      "then": {"properties": {"outcome_code": {"const": 1}, "region_id": {"type": "null"}, "boundary_distance_px": {"type": "number"}}}
+    },
+    {
+      "if": {"properties": {"outcome": {"const": "dead_zone"}}},
+      "then": {"properties": {"outcome_code": {"const": 2}, "region_id": {"type": "null"}, "boundary_distance_px": {"type": "number"}}}
+    },
+    {
+      "if": {"properties": {"outcome": {"const": "ambiguous"}}},
+      "then": {"properties": {"outcome_code": {"const": 3}, "region_id": {"type": "null"}, "boundary_distance_px": {"type": "number"}}}
+    },
+    {
+      "if": {"properties": {"outcome": {"const": "invalid"}}},
+      "then": {"properties": {"outcome_code": {"const": 4}, "region_id": {"type": "null"}, "boundary_distance_px": {"type": "null"}}}
+    }
+  ]
+}

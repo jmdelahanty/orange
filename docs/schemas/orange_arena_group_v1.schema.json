@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orange.arena_group.v1",
+  "title": "Orange arena group fit (version 1 DRAFT)",
+  "description": "DRAFT 2026-12-20 (arena groups, design doc Phase 1); not written by Orange yet and not agreed with Palette or Citrus. One camera's arena-group fit: several dishes (wells) of one physical group part under one camera, each fitted from the same source frame of one daily registration and confirmed once. The file is immutable once written: its sha256 (raw bytes) is the group-fit digest that the recording, the YOLO event log header, the stream manifests and Citrus (handed path and sha256 at START) name. Per-recording facts (which subject is in which arena) are not here; they belong to the start declaration. Rules jsonschema cannot state, checked by the Orange writer and readers: region_id values are unique and run 1..N in the ordering rule's order; well_id values are unique and each names a well of the part; arena_id values are unique; every circle and stream_rect lies inside the source frame; dead_zone_inset_px is smaller than radius_px.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_id",
+    "schema_version",
+    "arena_group_id",
+    "camera_serial",
+    "registration_id",
+    "created_at_utc",
+    "source_frame",
+    "part",
+    "canvas",
+    "ordering",
+    "transform",
+    "limits",
+    "assignment_rule",
+    "confirmation",
+    "regions"
+  ],
+  "properties": {
+    "schema_id": {
+      "const": "orange.arena_group"
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "arena_group_id": {
+      "description": "Names the group under this camera; stable across sessions for the same part placement (Palette's identity key input together with the session, camera_serial and region_id).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9_]+(?![\\s\\S])"
+    },
+    "camera_serial": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[0-9]+(?![\\s\\S])"
+    },
+    "registration_id": {
+      "description": "The daily registration that produced this fit.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_.-]+(?![\\s\\S])"
+    },
+    "created_at_utc": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 40,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z(?![\\s\\S])"
+    },
+    "source_frame": {
+      "description": "The one frame every well was fitted from.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256", "width_px", "height_px"],
+      "properties": {
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "width_px": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "height_px": {"type": "integer", "minimum": 1, "maximum": 65535}
+      }
+    },
+    "part": {
+      "description": "The physical group part (pancakebatter hardware_library), the one authority for nominal well positions and diameters.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["part_id", "layout_sha256", "wells"],
+      "properties": {
+        "part_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_.-]+(?![\\s\\S])"
+        },
+        "layout_sha256": {"$ref": "#/$defs/sha256"},
+        "wells": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["well_id", "center_x_mm", "center_y_mm", "inner_diameter_mm"],
+            "properties": {
+              "well_id": {"$ref": "#/$defs/well_id"},
+              "center_x_mm": {"type": "number"},
+              "center_y_mm": {"type": "number"},
+              "inner_diameter_mm": {"type": "number", "minimum": 1}
+            }
+          }
+        }
+      }
+    },
+    "canvas": {
+      "description": "The Citrus canvas whose (camera serial, region_id) -> arena_id mapping the regions carry (region to arena is a canvas fact).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["canvas_id", "canvas_sha256"],
+      "properties": {
+        "canvas_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_.-]+(?![\\s\\S])"
+        },
+        "canvas_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "ordering": {
+      "description": "How region_id is assigned to the fitted wells.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule", "row_tolerance_px"],
+      "properties": {
+        "rule": {"const": "camera_row_major_v1"},
+        "row_tolerance_px": {"type": "number", "minimum": 0}
+      }
+    },
+    "transform": {
+      "description": "Similarity transform from the part's nominal layout (mm) to the fitted centres (source px): rotate, scale, then translate.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "scale_px_per_mm",
+        "rotation_deg",
+        "translation_x_px",
+        "translation_y_px",
+        "rms_residual_px",
+        "max_residual_px"
+      ],
+      "properties": {
+        "kind": {"const": "similarity_v1"},
+        "scale_px_per_mm": {"type": "number", "minimum": 0.001},
+        "rotation_deg": {"type": "number", "minimum": -180, "maximum": 180},
+        "translation_x_px": {"type": "number"},
+        "translation_y_px": {"type": "number"},
+        "rms_residual_px": {"type": "number", "minimum": 0},
+        "max_residual_px": {"type": "number", "minimum": 0}
+      }
+    },
+    "limits": {
+      "description": "The refusal limits the fit passed (a fit outside any of them is never written).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_abs_rotation_deg",
+        "max_scale_error_fraction",
+        "max_residual_px",
+        "min_rim_coverage"
+      ],
+      "properties": {
+        "max_abs_rotation_deg": {"type": "number", "minimum": 0},
+        "max_scale_error_fraction": {"type": "number", "minimum": 0},
+        "max_residual_px": {"type": "number", "minimum": 0},
+        "min_rim_coverage": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "assignment_rule": {
+      "description": "The box-to-region rule this fit is used with.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule_id", "rule_version"],
+      "properties": {
+        "rule_id": {"const": "orange.arena_assignment"},
+        "rule_version": {"type": "integer", "const": 1}
+      }
+    },
+    "confirmation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["confirmed_by", "confirmed_at_utc"],
+      "properties": {
+        "confirmed_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "confirmed_at_utc": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 40,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z(?![\\s\\S])"
+        }
+      }
+    },
+    "regions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {"$ref": "#/$defs/region"}
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "minLength": 71,
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "well_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[A-Za-z0-9_]+(?![\\s\\S])"
+    },
+    "region": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "region_id",
+        "well_id",
+        "arena_id",
+        "center_x_px",
+        "center_y_px",
+        "radius_px",
+        "rim_coverage",
+        "free_minus_known_radius_px",
+        "residual_px",
+        "dead_zone_inset_px",
+        "stream_rect"
+      ],
+      "properties": {
+        "region_id": {"type": "integer", "minimum": 1, "maximum": 16},
+        "well_id": {"$ref": "#/$defs/well_id"},
+        "arena_id": {
+          "description": "The Citrus canvas arena name (arena_1 .. arena_16).",
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 16,
+          "pattern": "^arena_[1-9][0-9]*(?![\\s\\S])"
+        },
+        "center_x_px": {"type": "number", "minimum": 0},
+        "center_y_px": {"type": "number", "minimum": 0},
+        "radius_px": {"type": "number", "minimum": 1},
+        "rim_coverage": {"type": "number", "minimum": 0, "maximum": 1},
+        "free_minus_known_radius_px": {"type": "number"},
+        "residual_px": {
+          "description": "Distance from the fitted centre to the transformed nominal centre.",
+          "type": "number",
+          "minimum": 0
+        },
+        "dead_zone_inset_px": {
+          "description": "Width of the band just inside the rim where a box is dead_zone, not inside (orange.arena_assignment v1).",
+          "type": "number",
+          "minimum": 0
+        },
+        "stream_rect": {
+          "description": "The whole-arena stream's fixed rectangle in source pixels (even sizes, as the encoder needs).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x_px", "y_px", "width_px", "height_px"],
+          "properties": {
+            "x_px": {"type": "integer", "minimum": 0},
+            "y_px": {"type": "integer", "minimum": 0},
+            "width_px": {"type": "integer", "minimum": 32, "maximum": 8192},
+            "height_px": {"type": "integer", "minimum": 32, "maximum": 8192}
+          }
+        }
+      }
+    }
+  }
+}

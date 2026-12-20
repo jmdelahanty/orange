@@ -228,6 +228,9 @@ set(ORANGE_GENERATED_SCHEMAS
     "orange_requester_v1:requester_v1"
     "orange_empty_background_capture_v2:empty_background_capture_v2"
     "orange_recording_empty_background_v2:recording_empty_background_v2"
+    # Arena groups v1 drafts (2026-12-20, design doc Phase 1); Orange writes neither yet.
+    "orange_arena_group_v1:arena_group_v1"
+    "orange_arena_assignment_v1:arena_assignment_v1"
 )
 set(ORANGE_CODEGEN "${CMAKE_SOURCE_DIR}/tools/schema_codegen/codegen.py")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ORANGE_CODEGEN}")
@@ -879,6 +882,25 @@ if(BUILD_TESTING)
              "${CMAKE_SOURCE_DIR}/tools/fixtures/empty_background_v2" 2)
     add_test(NAME empty_background_schema_fixture_jsonschema_tests
              COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/empty_background_schema_fixture_tests.py")
+    # Arena groups v1 drafts: fixtures against the generated readers and jsonschema, and the
+    # assignment rule's conformance cases in C++ (host flags) and in the Python reference.
+    add_executable(arena_groups_schema_fixture_tests "tools/arena_groups_schema_fixture_tests.cpp")
+    target_include_directories(arena_groups_schema_fixture_tests PRIVATE ${ORANGE_COMMON_INCLUDE_DIRS})
+    target_compile_features(arena_groups_schema_fixture_tests PRIVATE cxx_std_17)
+    add_test(NAME arena_groups_schema_fixture_tests COMMAND arena_groups_schema_fixture_tests
+             "${CMAKE_SOURCE_DIR}/tools/fixtures")
+    add_test(NAME arena_groups_schema_fixture_jsonschema_tests
+             COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/arena_groups_schema_fixture_tests.py")
+    add_executable(arena_assignment_tests "tools/arena_assignment_tests.cpp")
+    target_include_directories(arena_assignment_tests PRIVATE ${ORANGE_COMMON_INCLUDE_DIRS})
+    target_compile_features(arena_assignment_tests PRIVATE cxx_std_17)
+    # Host fast-math flags on purpose (orange and orange_client use them): the rule's finiteness
+    # test must survive -ffinite-math-only, as in decimal_rounding_tests.
+    target_compile_options(arena_assignment_tests PRIVATE -Ofast -ffast-math)
+    add_test(NAME arena_assignment_tests COMMAND arena_assignment_tests
+             "${CMAKE_SOURCE_DIR}/tools/fixtures/arena_assignment_v1/conformance_cases.json")
+    add_test(NAME arena_assignment_reference_tests
+             COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/arena_assignment_reference.py")
     add_executable(outputs_common_tests "tools/outputs_common_tests.cpp")
     target_include_directories(outputs_common_tests PRIVATE ${ORANGE_COMMON_INCLUDE_DIRS})
     target_link_libraries(outputs_common_tests PRIVATE Threads::Threads)
