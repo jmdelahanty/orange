@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "orange.calibration.dish_rim_gate_evaluation.v2",
   "title": "Orange dish-rim gate evaluation, gate orange_dish_rim_auto_accept_v2 (version 2 DRAFT)",
-  "description": "DRAFT 2026-12-20 (arena groups, design doc Phase 1); not written by Orange yet and not agreed with Jeremy, Palette, Citrus or pancake-batter. Design: docs/dish_rim_gate_v2_draft.md. One camera's evaluation of a physical rim fit by gate orange_dish_rim_auto_accept_v2: a single dish (one wells[] entry, well_id null) or the wells of one arena-group part (one entry per well). Version 1 (orange_dish_rim_auto_accept_v1, agent-contracts #133) fixed the 80 mm palm dish in the gate; version 2 takes every part-dependent value from the rig's own part files (pancakebatter /etc/pancakebatter/parts/<rig_id>/, pinned by parts.source) for the part (and, when identified, the physical copy) named for this camera, and records which files and values it used. The four checks and their constants are version 1's, except that the radius band has a floor in mm and the anchor limits are millimetres (limits). Rule: a changed constant is a new gate version; a changed part or sample file is the same gate version with new recorded inputs. Supersedes the unpublished local draft of the same name (Orange branch agent/gui/dish-rim-gate-eval-v2-20261115, 2026-11-15, calipered 80.15 mm as a gate constant). Rules jsonschema cannot state, checked by the writer and readers: failures lists exactly the observation-level codes that apply plus well_refused when any well is refused; each well's failures lists exactly its failing codes; a well is accepted exactly when its failures is empty, the observation exactly when failures is empty; wells_refused counts the refused wells; layout single_dish has exactly one wells[] entry with well_id null, layout arena_group one entry per well of the part with unique well_ids (part_layout_mismatch otherwise); with px_per_mm from inputs.fish_plane_scale by 1/s(z) = 1/s_floor - (z - p_floor - e)/k: z_low_mm = p_floor + wall_height (1 - 1/limits.water_refractive_index), z_high_mm = p_floor + wall_height, expected_low/high_px = inner_diameter/2 x px_per_mm_low/high, band_half_width_mm = max(radius_tolerance_fraction x inner_diameter/2, radius_tolerance_floor_mm), accept_low_px = (inner_diameter/2 - band_half_width_mm) x px_per_mm_low, accept_high_px = (inner_diameter/2 + band_half_width_mm) x px_per_mm_high, and the radius check passed exactly when radius_px lies in [accept_low_px, accept_high_px]; change px_per_mm is the mean of px_per_mm_low and px_per_mm_high, every _mm value is its _px value divided by it, max_center_shift_px = max_center_shift_mm x px_per_mm and max_radius_change_px = max_radius_change_mm x px_per_mm; center_shift_px is the distance between fit.center_px and anchor_circle.center_px, radius_change_px is fit.radius_px - anchor_circle.radius_px; each dimension follows limits.dimension_rule and its value, status and source equal the named file's; part.sha256 and sample.sha256 equal the parts sidecar's entries; inputs.part.part_id equals inputs.part_selection.part_id; drift.chain_depth counts the camera's gate acceptances since the anchor, this one included (null without an anchor).",
+  "description": "DRAFT 2026-12-20 (arena groups, design doc Phase 1); not written by Orange yet and not agreed with Palette, Citrus or pancake-batter. Jeremy's decisions (2026-12-20): this draft replaces the unpublished 2026-11-15 draft of the same name; the radius band max(2 %, 0.8 mm) is approved; one failing well refuses the whole observation (observation_rule every_well_must_pass); the signed run plan names the part and copy under each camera, and the operator names them only in GUI sessions. Design: docs/dish_rim_gate_v2_draft.md. One camera's evaluation of a physical rim fit by gate orange_dish_rim_auto_accept_v2: a single dish (one wells[] entry, well_id null) or the wells of one arena-group part (one entry per well). Version 1 (orange_dish_rim_auto_accept_v1, agent-contracts #133) fixed the 80 mm palm dish in the gate; version 2 takes every part-dependent value from the rig's own part files (pancakebatter /etc/pancakebatter/parts/<rig_id>/, pinned by parts.source) for the part (and, when identified, the physical copy) named for this camera, and records which files and values it used. The four checks and their constants are version 1's, except that the radius band has a floor in mm and the anchor limits are millimetres (limits). Rule: a changed constant is a new gate version; a changed part or sample file is the same gate version with new recorded inputs. Replaces the unpublished local draft of the same name (Orange branch agent/gui/dish-rim-gate-eval-v2-20261115, 2026-11-15, calipered 80.15 mm as a gate constant; never pushed or published), on Jeremy's word 2026-12-20: \"Lets replace it because it hasn't been done yet\". That branch is left as it is. Rules jsonschema cannot state, checked by the writer and readers: failures lists exactly the observation-level codes that apply plus well_refused when any well is refused; each well's failures lists exactly its failing codes; a well is accepted exactly when its failures is empty, the observation exactly when failures is empty; wells_refused counts the refused wells; layout single_dish has exactly one wells[] entry with well_id null, layout arena_group one entry per well of the part with unique well_ids (part_layout_mismatch otherwise); with px_per_mm from inputs.fish_plane_scale by 1/s(z) = 1/s_floor - (z - p_floor - e)/k: z_low_mm = p_floor + wall_height (1 - 1/limits.water_refractive_index), z_high_mm = p_floor + wall_height, expected_low/high_px = inner_diameter/2 x px_per_mm_low/high, band_half_width_mm = max(radius_tolerance_fraction x inner_diameter/2, radius_tolerance_floor_mm), accept_low_px = (inner_diameter/2 - band_half_width_mm) x px_per_mm_low, accept_high_px = (inner_diameter/2 + band_half_width_mm) x px_per_mm_high, and the radius check passed exactly when radius_px lies in [accept_low_px, accept_high_px]; change px_per_mm is the mean of px_per_mm_low and px_per_mm_high, every _mm value is its _px value divided by it, max_center_shift_px = max_center_shift_mm x px_per_mm and max_radius_change_px = max_radius_change_mm x px_per_mm; center_shift_px is the distance between fit.center_px and anchor_circle.center_px, radius_change_px is fit.radius_px - anchor_circle.radius_px; each dimension follows limits.dimension_rule and its value, status and source equal the named file's; part.sha256 and sample.sha256 equal the parts sidecar's entries; inputs.part.part_id equals inputs.part_selection.part_id; drift.chain_depth counts the camera's gate acceptances since the anchor, this one included (null without an anchor).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -141,7 +141,8 @@
           "const": 0.02
         },
         "radius_tolerance_floor_mm": {
-          "const": 0.8
+          "const": 0.8,
+          "description": "Approved by Jeremy 2026-12-20 (band max(2 %, 0.8 mm))."
         },
         "max_center_shift_mm": {
           "const": 2.53
@@ -176,7 +177,7 @@
           "const": "max_fraction_or_floor_mm_v1"
         },
         "observation_rule": {
-          "description": "The observation is accepted only when every well is accepted.",
+          "description": "The observation is accepted only when every well is accepted (Jeremy 2026-12-20: one failing well refuses the whole observation).",
           "const": "every_well_must_pass"
         }
       }
@@ -314,9 +315,8 @@
           ],
           "properties": {
             "source": {
-              "description": "Who named the part (and copy) under this camera: the register_dish_rims request, the signed run plan's declaration (orchard.run_plan per-arena dish_part), or the operator in the GUI. none: nobody did (part_not_selected). The rig file does not say which part is where: that is session data (rig.yml media_stack evidence, 2026-11-13).",
+              "description": "Who named the part (and copy) under this camera (Jeremy 2026-12-20: \"I agree with the runplan\"). run_plan_declaration: the signed run plan's per-arena dish_part (orchard.run_plan), for every scripted or run-plan-driven registration; a local-control register_dish_rims request carries the plan's selection and never names a part of its own. gui_operator: the operator in the GUI, in GUI sessions only. none: nobody did (part_not_selected). The rig file does not say which part is where: that is session data (rig.yml media_stack evidence, 2026-11-13).",
               "enum": [
-                "local_control_request",
                 "run_plan_declaration",
                 "gui_operator",
                 "none"
@@ -643,7 +643,6 @@
                 "properties": {
                   "source": {
                     "enum": [
-                      "local_control_request",
                       "run_plan_declaration",
                       "gui_operator"
                     ]

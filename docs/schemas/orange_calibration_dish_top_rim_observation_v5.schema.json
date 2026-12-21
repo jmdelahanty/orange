@@ -479,7 +479,7 @@
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z(?![\\s\\S])"
         },
         "gate": {
-          "description": "The group gate's evaluation of every well of this observation (outcome accepted only). The gate for wells is NOT designed yet: orange_dish_rim_auto_accept_v1 (orange.calibration.dish_rim_gate_evaluation v1) pins the 80 mm palm dish and cannot judge a 40 mm well. Only the identifying fields are constrained here; the evaluation's own schema (to come) constrains the rest. Orange writes no quality_gate v5 observation until that gate is agreed.",
+          "description": "The group gate's evaluation of every well of this observation (outcome accepted only). The gate for wells is gate v2 (orange_dish_rim_auto_accept_v2, orange.calibration.dish_rim_gate_evaluation v2 DRAFT, layout arena_group; Jeremy's decisions 2026-12-20): version 1 pins the 80 mm palm dish and cannot judge a 40 mm well. Only the identifying fields are constrained here; the evaluation's own schema constrains the rest. Orange writes no quality_gate v5 observation until gate v2 is agreed with Palette and Citrus.",
           "type": "object",
           "additionalProperties": true,
           "required": [

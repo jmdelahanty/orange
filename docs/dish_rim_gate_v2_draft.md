@@ -1,7 +1,19 @@
 # Dish-rim gate v2 (`orange_dish_rim_auto_accept_v2`): part values from the rig (DRAFT)
 
-Status: draft, 2026-12-20 (arena groups, design doc Phase 1). Orange does not write it. Nothing
-here is agreed with Jeremy, Palette, Citrus or pancake-batter, and nothing is committed.
+Status: draft, 2026-12-20 (arena groups, design doc Phase 1). Orange does not write it. Not yet
+agreed with Palette, Citrus or pancake-batter.
+
+**Jeremy's decisions (2026-12-20):**
+- **Name:** this draft replaces the unpublished 2026-11-15 gate-v2 draft ("Lets replace it
+  because it hasn't been done yet"). The names stay `orange_dish_rim_auto_accept_v2` and
+  evaluation v2. That branch is left as it is.
+- **Radius band:** `max(2 %, 0.8 mm)` is approved ("Yes").
+- **One failing well refuses the whole observation** ("Yes").
+- **Who names the part and copy:** the signed run plan ("I agree with the runplan"); the operator
+  names them only in GUI sessions.
+- **The group part** is one resin-printed part with 4 wells, still being designed and built by the
+  engineer. Its hardware_library shape (one part with a `wells[]` block) is rig-designer's to
+  draft once the design settles.
 
 Files:
 - schema: `docs/schemas/orange_calibration_dish_rim_gate_evaluation_v2.schema.json`;
@@ -26,8 +38,8 @@ part files, and the evaluation records which files and values it used.
 **Name clash.** An unpublished local draft already uses the names `orange_dish_rim_auto_accept_v2`
 and evaluation schema v2. It is on Orange branch `agent/gui/dish-rim-gate-eval-v2-20261115`
 (d425b5b0, 2026-11-15). That draft keeps the calipered 80.15 mm as a gate constant, so a new
-dish batch means a new gate version. It was never pushed or published. This draft replaces it, if
-Jeremy agrees; otherwise this one becomes v3.
+dish batch means a new gate version. It was never pushed or published. This draft replaces it
+(Jeremy, 2026-12-20).
 
 ## The rule: gate constants vs rig inputs
 
@@ -56,7 +68,7 @@ Physical constants that are not part properties (water n = 1.333) stay gate cons
 |---|---|---|
 | rig id, revision | `/etc/pancakebatter/rigs/<rig_id>.yml` (Orange's rig pin, as v1) | `inputs.rig_config` (status, rig_id, rig_geometry_revision, path, sha256) |
 | the set of parts the rig may use | `/etc/pancakebatter/parts/<rig_id>/parts.source` (pancakebatter `rig_parts.py`); its sha256 must equal the rig `.source` `parts_sidecar_sha256` | `inputs.rig_parts` (status, sidecar path, sha256, hardware_library commit) |
-| which part (and copy) is under this camera | **session data, not the rig file** (see below): the `register_dish_rims` request, the signed run plan's per-arena `dish_part`, or the GUI operator | `inputs.part_selection` (source, part_id, sample_id) |
+| which part (and copy) is under this camera | **session data, not the rig file** (see below): the signed run plan's per-arena `dish_part` (Jeremy 2026-12-20; a scripted `register_dish_rims` request carries the plan's selection), or the GUI operator in GUI sessions only | `inputs.part_selection` (source `run_plan_declaration`, `gui_operator` or `none`; part_id, sample_id) |
 | part file | `/etc/pancakebatter/parts/<rig_id>/<part_id>.yml`, bytes matching the sidecar's per-file sha256 | `inputs.part` (status, part_id, path, sha256, the part's own status) |
 | copy file | `/etc/pancakebatter/parts/<rig_id>/samples/<sample_id>.yml`, same check, and its `part_id` must be the part | `inputs.sample` (null when no copy is identified) |
 | inner diameter, wall height | the copy's `size` entry when it gives one, else the part's `dimensions` (rule `sample_then_part_v1`, pancakebatter's own fallback); usable statuses are `measured`, `datasheet` and `declared` | per well, `dimensions.<name>`: value_mm, status, `from` (sample, part or none), source text |
@@ -74,7 +86,7 @@ So gate v2 takes the part's **values** from the pinned rig parts, but the part's
 camera from the session. It refuses a part that is not in the pinned set. Citrus already selects
 `dish_part` per arena at START, from the GUI or the run plan (Citrus
 `docs/imaging_configurations_citrus_scope_2026-12-01.md` sections 3 and 6). One proposal, a
-question for Citrus: Orange's registration request names the part, and Citrus refuses START when
+question for Citrus: Orange's registration request carries the run plan's part, and Citrus refuses START when
 its `dish_part_id` for an arena differs from the part of that camera's accepted rim fit.
 
 **Never from Orange calibration.** The fish-plane scale file's `rim_fit_edge_diameter` (the
@@ -159,7 +171,7 @@ Per well: `hough_pass_index` must be 1.
 
 - One `wells[]` entry per well, each with its own dimensions, fit, four checks, outcome and
   failures. A single dish is one entry with `well_id: null` (`layout: single_dish`).
-- **Recommendation: one failing well refuses the whole observation** (`observation_rule:
+- **Decided (Jeremy 2026-12-20): one failing well refuses the whole observation** (`observation_rule:
   every_well_must_pass`; observation failure `well_refused`, with `wells_refused` counting them).
   - Observation v5 has one acceptance for all wells, and the group fit is one rigid placement. A
     bad well usually means a wrong fit, placement or part for the whole group.
@@ -226,9 +238,10 @@ These are recommendations; no file outside the new drafts was changed.
   file, the events ledger and the rig `.source`, but not `parts.source`. A rig_config v4 would add
   the parts sidecar (path, sha256, whether it matches the rig `.source`).
 - **Single dishes need an observation that admits evaluation v2.** Rim observation v4 (published,
-  agent-contracts #133) embeds evaluation v1 only, and v5 is for groups. Two ways: a v4 successor
-  for single dishes, or v5 for single dishes too (one well, with a part block). This is
-  Palette's call. Until then single dishes stay on gate v1, which is 80 mm only.
+  agent-contracts #133) embeds evaluation v1 only, and v5 is for groups. Palette chose a v4
+  successor (h5, 2026-12-20) and Jeremy gave the go: rim observation v6 (DRAFT,
+  `docs/schemas/orange_calibration_dish_top_rim_observation_v6.schema.json`). Until v6 is agreed,
+  single dishes stay on gate v1, which is 80 mm only.
 - **Observation v5's placeholder gate** (`orange.calibration.arena_group_rim_gate_evaluation`,
   `orange_arena_well_rim_auto_accept_v1`) would become this schema and gate. A v2 group
   evaluation already validates as v5's `acceptance.gate`. Contract v4 copies the gate verbatim and
@@ -250,37 +263,36 @@ These are recommendations; no file outside the new drafts was changed.
 - Nullable objects (`sample`, `fish_plane_scale`, `anchor`, `anchor_circle`) are
   `type: [object, null]`.
 
-## Questions
+## Open questions
+
+Answered by Jeremy on 2026-12-20, now in the decisions at the top: the name (replace), the radius
+band floor, one failing well, and who names the part (the run plan). Palette answered the
+single-dish observation (v6).
 
 **Jeremy**
-1. Replace the unpublished 2026-11-15 gate-v2 draft with this one (same names), or call this v3?
-2. The radius band floor of 0.8 mm: it is v1 at 80 mm and ±4 % on a 40 mm well. Is that
-   acceptable, or should it wait for real 40 mm well frames? Who confirms the well's nearest wrong
-   edges?
-3. Are the anchor limits absolute mm (2.53 / 0.66) for every size? And keep 2.53 mm on flat-rest
+1. Are the anchor limits absolute mm (2.53 / 0.66) for every size? And keep 2.53 mm on flat-rest
    configurations, or derive it from the configuration's `placement_tolerance_mm`?
-4. Does one failing well refuse the whole observation (recommended)?
-5. Are `declared` dimensions acceptable for automatic acceptance, as v1 accepted the declared
+2. Are `declared` dimensions acceptable for automatic acceptance, as v1 accepted the declared
    80 mm, or must a group part be `measured`?
-6. Who names the part and copy per camera for a scripted registration: the request, the run plan,
-   or both, cross-checked? Can copies be physically labelled? palm2-c1/c2 are "NOT YET MARKED", and
-   "copy N in arena N" exists only in a scale-file note.
+3. Can copies be physically labelled? palm2-c1/c2 are "NOT YET MARKED", and "copy N in arena N"
+   exists only in a scale-file note. Until then their copy is recorded as unknown (sample null)
+   and the part's value is used.
+4. The 0.8 mm floor was set from 80 mm dishes; confirm it on real frames of the resin part's wells
+   once they exist (who confirms the well's nearest wrong edges?).
 
 **pancake-batter / rig-designer**
-1. A multi-well part shape: wells with positions, diameters and depths in hardware_part, and
-   per-well sizes in hardware_sample.
-2. Should the per-arena placement of a part copy be a rig fact? For example, an events-ledger
-   placement event; today it is session data by the 2026-11-13 split. If it stays session data, is
-   the parts sidecar (via the rig `.source` `parts_sidecar_sha256`) the right pin for "the parts
-   this rig may use"?
+1. The multi-well part shape (one resin part with 4 wells, Jeremy 2026-12-20): wells with
+   positions, diameters and depths in hardware_part, and per-well sizes in hardware_sample.
+   rig-designer drafts it once the engineer's design settles.
+2. A rig.yml revision for a four-well configuration, and the part pin (pancake-batter).
 3. Re-caliper palm2-c1/c2 (inner diameter left out pending re-measure).
 
+Answered: copy placement stays session data (both, 2026-12-20).
+
 **Palette**
-1. Which observation carries a gate-v2 acceptance for a single dish: a v4 successor, or v5 with one
-   well?
-2. Is evaluation v2's record (part, copy and parts-sidecar digests, per-dimension status and
+1. Is evaluation v2's record (part, copy and parts-sidecar digests, per-dimension status and
    source, limits in mm) enough to recompute, as Palette's (b) asked of v1?
-3. arena_group `part`: is the part file digest acceptable as the layout identity?
+2. arena_group `part`: is the part file digest acceptable as the layout identity?
 
 **Citrus**
 1. A START cross-check: Citrus's per-arena `dish_part_id` must equal the part of the camera's

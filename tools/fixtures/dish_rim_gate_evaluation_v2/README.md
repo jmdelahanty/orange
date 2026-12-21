@@ -3,8 +3,23 @@
 Documents for the `orange.calibration.dish_rim_gate_evaluation` v2 draft
 (`docs/schemas/orange_calibration_dish_rim_gate_evaluation_v2.schema.json`, gate
 `orange_dish_rim_auto_accept_v2`, 2026-12-20). The design is
-`docs/dish_rim_gate_v2_draft.md`. Orange does not write v2. Jeremy, Palette, Citrus and
-pancake-batter have not agreed to it.
+`docs/dish_rim_gate_v2_draft.md`. Orange does not write v2. Palette, Citrus and pancake-batter
+have not agreed to it.
+
+Jeremy's decisions (2026-12-20):
+- this draft **replaces** the unpublished 2026-11-15 gate-v2 draft of the same name (branch
+  `agent/gui/dish-rim-gate-eval-v2-20261115`, d425b5b0, left as it is): "Lets replace it because
+  it hasn't been done yet";
+- the radius band `max(2 %, 0.8 mm)` is approved;
+- one failing well refuses the whole observation (`every_well_must_pass`);
+- the signed run plan names the part and copy under each camera ("I agree with the runplan"); the
+  operator names them only in GUI sessions. `part_selection.source` is `run_plan_declaration`,
+  `gui_operator` (GUI sessions only) or `none`; the former `local_control_request` source is gone
+  (a scripted request carries the run plan's selection). Every fixture that said
+  `local_control_request` now says `run_plan_declaration`.
+- the group part is one resin-printed part with 4 wells, still being designed by the engineer.
+  Its hardware_library shape is rig-designer's to draft; `tank.fish_imaging.four_well_40mm` here
+  is hypothetical.
 
 Everything under `valid/` must validate and everything under `invalid/` must fail. Checked with
 jsonschema `Draft202012Validator` and a `referencing.Registry` over `docs/schemas/*.schema.json`,
@@ -26,7 +41,7 @@ Every computed value (z, px/mm, expected and accepted bands, shifts, limits in p
 gate's arithmetic on the inputs below, rounded to 4 decimals. A reader comparing them should allow
 1e-3.
 
-## invalid/ (20)
+## invalid/ (21)
 
 - Identity: `schema_version_1`, `gate_id_v1`.
 - Constants: `limit_tolerance_fraction_changed`, `limit_floor_mm_changed`,
@@ -41,6 +56,8 @@ gate's arithmetic on the inputs below, rounded to 4 decimals. A reader comparing
 - Dimensions: `dimension_status_estimate` (estimate and unknown are not usable) and
   `dimension_from_scale_file` (an Orange calibration value is never a dimension source).
 - Shape: `part_id_not_hardware_library`, `wells_empty`, `requester_missing`.
+- Selection: `part_selection_from_request_not_run_plan` (source `local_control_request`, removed
+  2026-12-20).
 
 `part_id_not_hardware_library` uses the arena_group v1 fixtures' `four_dish_group_40mm_v1`. That
 id is not a hardware_library part id. It is set in both `part_selection` and `part`, so the

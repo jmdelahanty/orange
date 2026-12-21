@@ -58,7 +58,7 @@
       "hardware_library_commit": "ee4287dc3de14fd1ecfdf5db9f3159d16190d0cd"
     },
     "part_selection": {
-      "source": "local_control_request",
+      "source": "run_plan_declaration",
       "part_id": "tank.fish_imaging.palm2",
       "sample_id": "palm2-c1"
     },
