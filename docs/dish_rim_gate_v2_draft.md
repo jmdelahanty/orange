@@ -151,6 +151,10 @@ fit's own known radius may keep using it.
     Each well is compared with the anchor's well of the same `well_id`. A well the anchor lacks
     fails (`anchor_well_missing`). No such anchor means a person reviews (`anchor_fit_missing`).
   - The drift rule (`compare_to_last_operator_reviewed_fit`) and `chain_depth` are v1's.
+  - Orange reads each anchor with the reader of its own version (v3, v4, v5 or v6), never with
+    the v6 reader. v6 has a few limits tighter than v4's (they come from restating v4 in the codegen
+    subset), so a v4 anchor read by the v6 reader could be refused wrongly. Palette binds an anchor
+    by artifact id and sha256 only and never opens it (h5, 2026-12-20).
   - No group-level rigidity check is added: the arena_group fit's similarity transform and
     residual limits already refuse a non-rigid fit.
 
