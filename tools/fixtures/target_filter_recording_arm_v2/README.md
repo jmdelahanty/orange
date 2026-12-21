@@ -70,9 +70,9 @@ Both checks run in `tools/arena_groups_schema_fixture_tests.{py,cpp}` (ctest).
 ## Open questions
 
 - **Citrus:**
-  - Is "per-instance rule unchanged, parameters stay target_filter_version 1, scope per camera"
-    right? The alternative is `target_filter_version` 2, which would give group cameras a
-    different config digest and SHAMAN `target_filter_version`.
+  - Answered (citrus-agent, 2026-12-20): keep `target_filter_version` 1, since the per-instance
+    rule is unchanged. A reader never takes `config_digest` alone as a group camera's filter
+    identity; it keys on `config_digest` + `rule_version` + `region_count`.
   - The per-region SHAMAN target block (the revision after 5) is yours to scope.
 - **Palette:** admitting arm v2 is a reader change. For every single-dish recording v1 stays
   byte for byte.

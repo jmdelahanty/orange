@@ -83,4 +83,11 @@ Both checks run in `tools/arena_groups_schema_fixture_tests.{py,cpp}` (ctest).
 
 - `_verify_asset_manifest` reads `scope.arena_by_camera` for every camera. In v3 a group camera
   is not there, so a v3 reader must also read `arena_groups_by_camera`.
-- Should per-region rows be required to exist for every region, or stay optional?
+- Answered (h5, 2026-12-20): a row is required exactly when geometry v4 references its file.
+  - Unreferenced per-region files (review images, mask exports) stay optional, and a missing one
+    refuses nothing.
+  - A group camera's bound set is verified even when the selection is partial: the fit, the v5
+    rim observation, and the registration pointer and active pointer. Any one missing or differing
+    refuses the camera.
+  - A referenced per-region file that is missing or differs refuses only that region's recording.
+    A referenced camera-level file refuses the camera.
