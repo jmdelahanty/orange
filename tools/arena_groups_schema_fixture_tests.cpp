@@ -2,7 +2,7 @@
 // arena_assignment_v1 (record_* files), dish_top_rim_observation_v5, recording_geometry_contract_v4,
 // recording_start_declaration_v3, yolo_event_v6, stream_manifest_v1, pose_event_v4, crop_ledger_v2,
 // camera_delivery_v1, recording_subject_confirmation_v3, recording_subject_reference_v4 and
-// dish_rim_gate_evaluation_v2 under tools/fixtures.
+// dish_rim_gate_evaluation_v2 and dish_top_rim_observation_v6 under tools/fixtures.
 // Everything under valid/ must parse and round-trip (parse -> to_json gives back the same JSON
 // value); everything under invalid/ must be refused.
 // tools/arena_groups_schema_fixture_tests.py runs the same files through jsonschema.
@@ -17,6 +17,7 @@
 #include "orange_outputs/orange_recording_subject_confirmation_v3.h"
 #include "orange_outputs/orange_recording_subject_reference_v4.h"
 #include "orange_outputs/orange_calibration_dish_top_rim_observation_v5.h"
+#include "orange_outputs/orange_calibration_dish_top_rim_observation_v6.h"
 #include "orange_outputs/orange_recording_geometry_contract_v4.h"
 #include "orange_outputs/orange_recording_start_declaration_v3.h"
 #include "orange_outputs/orange_stream_manifest_v1.h"
@@ -42,6 +43,7 @@ namespace delivery = orange::outputs::gen::camera_delivery_v1;
 namespace confirmation = orange::outputs::gen::recording_subject_confirmation_v3;
 namespace reference = orange::outputs::gen::recording_subject_reference_v4;
 namespace gate = orange::outputs::gen::dish_rim_gate_evaluation_v2;
+namespace rim6 = orange::outputs::gen::dish_top_rim_observation_v6;
 namespace fs = std::filesystem;
 
 #define ORANGE_FIXTURE_SET(ns, type, folder, prefix, min_valid, min_invalid, ...)                          \
@@ -142,6 +144,7 @@ int main(int argc, char** argv)
     ORANGE_FIXTURE_SET(confirmation, OrangeRecordingSubjectConfirmationV3, "recording_subject_confirmation_v3", "", 8, 20);
     ORANGE_FIXTURE_SET(reference, OrangeRecordingSubjectReferenceV4, "recording_subject_reference_v4", "", 7, 19, true);
     ORANGE_FIXTURE_SET(gate, OrangeCalibrationDishRimGateEvaluationV2, "dish_rim_gate_evaluation_v2", "", 7, 20);
+    ORANGE_FIXTURE_SET(rim6, OrangeCalibrationDishTopRimObservationV6, "dish_top_rim_observation_v6", "", 3, 20);
     std::cout << (failures == 0 ? "all arena-group fixtures pass\n" : std::to_string(failures) + " failure(s)\n");
     return failures == 0 ? 0 : 1;
 }

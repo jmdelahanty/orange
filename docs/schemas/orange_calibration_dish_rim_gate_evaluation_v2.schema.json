@@ -558,10 +558,10 @@
           "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
         },
         "observation_schema_version": {
-          "description": "3/4: a single-dish observation; 5: a group observation.",
+          "description": "3, 4 or 6: a single-dish observation (v4 and v6 both, so the drift chain carries across the upgrade); 5: a group observation.",
           "type": "integer",
           "minimum": 3,
-          "maximum": 5
+          "maximum": 6
         },
         "created_utc": {
           "type": "string",
@@ -576,7 +576,7 @@
           ]
         },
         "part_id": {
-          "description": "The anchor's part (v5 part.part_id); null for a v3/v4 single-dish observation, which names no part.",
+          "description": "The anchor's part (v5 part.part_id); null for a v3, v4 or v6 single-dish observation, which names no part at the top level (an operator-reviewed v6 carries no gate, so no part either).",
           "type": [
             "string",
             "null"

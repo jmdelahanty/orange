@@ -240,19 +240,25 @@ Validated with jsonschema `Draft202012Validator`, with `$ref`s resolved through 
 `referencing.Registry` over `docs/schemas/*.schema.json` by `$id`. Each invalid file breaks exactly
 one rule, which its name states.
 
-- `valid/` (4):
+- `valid/` (5):
   - `four_dish_group_camera` (operator_review);
   - `four_dish_group_quality_gate`;
   - `mixed_group_and_single_dish`: 2010093 as a four-well group, plus 2010094 as a plain v3-shape
     camera with a v4 quality-gate entry. 2010093 carries a v3 (per-region) daily entry, and 2010094
     a v2 daily entry;
+  - `mixed_group_and_v6_single_dish`: `mixed_group_and_single_dish` with 2010094's entries from a
+    rim observation v6 (DRAFT): `artifact_schema_version` 6 and the gate v2 single-dish evaluation
+    of `tools/fixtures/dish_top_rim_observation_v6/valid/quality_gate_palm2f_c1_measured_copy.json`
+    (camera serial set to 2010094). `registeredDishMask` admits 3, 4 and 6 (2026-12-20);
   - `single_dish_v3_observation`: the v3 operator fixture with `schema_version` 4 (never written
     by Orange, see version gating).
 
   The three group fixtures each carry a v3 daily entry for 2010093.
-- `invalid/` (45): the 28 earlier files, 11 that each break one daily-registration rule, 5
-  added with the h5 review (2026-12-20), and `well_group_one_well_refused` (a well group has at
-  least two wells; Jeremy, 2026-12-20). The h5 additions:
+- `invalid/` (46): the 28 earlier files, 11 that each break one daily-registration rule, 5
+  added with the h5 review (2026-12-20), `well_group_one_well_refused` (a well group has at
+  least two wells; Jeremy, 2026-12-20) and `single_dish_v6_entry_without_acceptance` (a v6 entry,
+  like a v4 one, carries the observation's acceptance). `region_centroid_gate_outset_missing` was
+  `region_dead_zone_inset_missing` before the wall rule changed. The h5 additions:
   - `daily_resolver_missing`: no top-level `daily_registration_geometry`;
   - `daily_resolver_schema_version_2`;
   - `daily_resolver_group_camera_with_arena_id`: a group resolver record with a camera-level

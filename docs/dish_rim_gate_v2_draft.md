@@ -145,7 +145,8 @@ fit's own known radius may keep using it.
   make it a rig input, and it is a question for Jeremy.
 - **Anchor.**
   - Single dish: v1's rule. The anchor is any operator-reviewed single-dish fit of the camera
-    (v3/v4 observations have no part_id). The radius-change limit covers a change of copy.
+    (v3, v4 and v6 observations have no part_id; v4 and v6 are both admitted as anchors, so the
+    chain carries across the upgrade). The radius-change limit covers a change of copy.
   - Group: the newest operator-reviewed v5 observation of the camera with the **same part_id**.
     Each well is compared with the anchor's well of the same `well_id`. A well the anchor lacks
     fails (`anchor_well_missing`). No such anchor means a person reviews (`anchor_fit_missing`).

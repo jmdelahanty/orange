@@ -767,7 +767,8 @@
                         "artifact_schema_version": {
                           "enum": [
                             3,
-                            4
+                            4,
+                            6
                           ]
                         }
                       }
@@ -1019,7 +1020,8 @@
           "type": "integer",
           "enum": [
             3,
-            4
+            4,
+            6
           ]
         },
         "camera_serial": {
@@ -1132,7 +1134,7 @@
               "$ref": "#/$defs/qualityGateAcceptance"
             }
           ],
-          "description": "Copied from a version 4 observation; absent for version 3."
+          "description": "Copied from a version 4 or 6 observation; absent for version 3."
         }
       },
       "additionalProperties": true,
@@ -1141,7 +1143,10 @@
           "if": {
             "properties": {
               "artifact_schema_version": {
-                "const": 4
+                "enum": [
+                  4,
+                  6
+                ]
               }
             }
           },
@@ -1319,7 +1324,7 @@
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z(?![\\s\\S])"
         },
         "gate": {
-          "description": "The gate's evaluation, copied verbatim from the observation: for a version 4 entry the full orange.calibration.dish_rim_gate_evaluation v1 (gate orange_dish_rim_auto_accept_v1); for a version 5 entry the well gate's evaluation (not designed yet; Orange writes no quality_gate v5 until it is). Only the identifying fields are constrained here: contract v3 $ref'd evaluation v1 whole, but that schema is not in Orange's docs/schemas yet (it is on the unpushed dish-registration branch and in agent-contracts); readers validate it against its own schema.",
+          "description": "The gate's evaluation, copied verbatim from the observation: for a version 4 entry the full orange.calibration.dish_rim_gate_evaluation v1 (gate orange_dish_rim_auto_accept_v1); for a version 6 entry the full evaluation v2 (gate orange_dish_rim_auto_accept_v2, layout single_dish, one well with well_id null; rim observation v6 DRAFT); for a version 5 entry the well gate's evaluation (not designed yet; Orange writes no quality_gate v5 until it is). Only the identifying fields are constrained here: contract v3 $ref'd evaluation v1 whole, but that schema is not in Orange's docs/schemas yet (it is on the unpushed dish-registration branch and in agent-contracts); readers validate it against its own schema.",
           "type": "object",
           "additionalProperties": true,
           "required": [
@@ -1628,7 +1633,7 @@
       "additionalProperties": true
     },
     "rimSnapshotEntry": {
-      "description": "A physical-registration snapshot entry: version 3/4 single dish (registeredDishMask) or version 5 arena group (registeredWellGroup); artifact_schema_version tells them apart.",
+      "description": "A physical-registration snapshot entry: version 3, 4 or 6 single dish (registeredDishMask) or version 5 arena group (registeredWellGroup); artifact_schema_version tells them apart.",
       "oneOf": [
         {
           "$ref": "#/$defs/registeredDishMask"

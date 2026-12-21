@@ -1,0 +1,715 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orange.calibration.dish_top_rim_observation.v6",
+  "title": "Orange physical dish top-rim observation (version 6 DRAFT)",
+  "description": "DRAFT 2026-12-20 (arena groups, design doc Phase 1); not written by Orange yet and not agreed with Palette or Citrus. The single-dish successor of version 4 (agent-contracts orange-palette/dish_rim_registration_v4, Palette's choice (a), h5 2026-12-20; Jeremy's go 2026-12-20). Every version 4 field and rule is unchanged, including circle_detection, accepted_inner_rim_boundary, accepted_mask and valid_detection_region (the single-dish detection gate bounding_box_centroid_inside_valid_detection_region reads them), with one difference: a quality_gate acceptance embeds gate v2 (orange.calibration.dish_rim_gate_evaluation v2, gate orange_dish_rim_auto_accept_v2) with layout single_dish and exactly one wells[] entry whose well_id is null, instead of gate v1. Gate v2 takes the dish's inner diameter and wall height from the rig's pinned part files (the part and, when identified, the copy named for this camera by the signed run plan or, in a GUI session, the operator), so a single dish of any size can be gate-accepted; v1 pins the 80 mm palm dish. schema_version alone still tells a reader the layout: 3, 4 and 6 are a single dish, 5 is an arena group. Restated in the code generator's subset: exclusiveMinimum 0 is written minimum 1 (as version 5); the requester transport rules move from allOf-with-$ref into the top-level allOf; objects carry additionalProperties true explicitly (version 4's default); accepted_mask.center_px and valid_detection_region.offset_direction get the property definitions version 4 left implicit; the embedded gate is constrained by the fields this observation depends on, and readers validate it whole against its own schema. When Orange writes version 6 instead of version 4: for a single-dish observation accepted by gate v2 (quality_gate), and for every operator-reviewed single-dish observation from the same release on, once Palette admits version 6 (geometry contract v4 registeredDishMask artifact_schema_version 6) and gate v2 is agreed; until then Orange keeps writing version 4 with gate v1. Consumer checks JSON Schema cannot express: for quality_gate, accepted_inner_rim_boundary.geometry equals circle_detection.detected_circle and acceptance.gate.wells[0].fit, and acceptance.gate.camera_serial equals camera.serial; the gate's anchor is the camera's newest operator-reviewed single-dish observation (version 3, 4 or 6), so the drift chain carries across the upgrade.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_id",
+    "schema_version",
+    "artifact_id",
+    "created_utc",
+    "camera",
+    "physical_target",
+    "registration_products",
+    "circle_detection",
+    "accepted_inner_rim_boundary",
+    "accepted_mask",
+    "valid_detection_region",
+    "quality",
+    "acceptance"
+  ],
+  "properties": {
+    "schema_id": {
+      "const": "orange.calibration.dish_top_rim_observation"
+    },
+    "schema_version": {
+      "const": 6
+    },
+    "artifact_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "created_utc": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 40,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z(?![\\s\\S])"
+    },
+    "camera": {
+      "type": "object",
+      "required": [
+        "serial",
+        "width",
+        "height",
+        "pixel_format"
+      ],
+      "properties": {
+        "serial": {
+          "type": "string",
+          "pattern": "^[0-9]{1,20}(?![\\s\\S])"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pixel_format": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "physical_target": {
+      "const": "dish_top_rim"
+    },
+    "registration_products": {
+      "type": "object",
+      "required": [
+        "physical_registration"
+      ],
+      "properties": {
+        "physical_registration": {
+          "type": "object",
+          "required": [
+            "product_id",
+            "authority",
+            "status",
+            "coordinate_space"
+          ],
+          "properties": {
+            "product_id": {
+              "const": "daily_physical_dish_registration"
+            },
+            "authority": {
+              "const": "orange"
+            },
+            "status": {
+              "const": "accepted"
+            },
+            "coordinate_space": {
+              "const": "camera_native_pixels"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "circle_detection": {
+      "type": "object",
+      "required": [
+        "detected_circle"
+      ],
+      "properties": {
+        "detected_circle": {
+          "type": "object",
+          "required": [
+            "center_px",
+            "radius_px"
+          ],
+          "properties": {
+            "center_px": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": true
+            },
+            "radius_px": {
+              "type": "number",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "accepted_inner_rim_boundary": {
+      "type": "object",
+      "required": [
+        "coordinate_space",
+        "target_plane",
+        "geometry",
+        "operator_confirmed",
+        "accepted_by_operator"
+      ],
+      "properties": {
+        "coordinate_space": {
+          "const": "camera_native_pixels"
+        },
+        "target_plane": {
+          "const": "dish_top_rim"
+        },
+        "geometry": {
+          "type": "object",
+          "required": [
+            "type",
+            "center_px",
+            "radius_px"
+          ],
+          "properties": {
+            "type": {
+              "const": "circle"
+            },
+            "center_px": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": true
+            },
+            "radius_px": {
+              "type": "number",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": true
+        },
+        "operator_confirmed": {
+          "type": "boolean"
+        },
+        "accepted_by_operator": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "accepted_mask": {
+      "type": "object",
+      "required": [
+        "shape",
+        "coordinate_space",
+        "center_px",
+        "radius_px",
+        "operator_confirmed",
+        "accepted_by_operator"
+      ],
+      "properties": {
+        "shape": {
+          "const": "circle"
+        },
+        "coordinate_space": {
+          "const": "camera_native_pixels"
+        },
+        "radius_px": {
+          "type": "number",
+          "minimum": 1
+        },
+        "operator_confirmed": {
+          "type": "boolean"
+        },
+        "accepted_by_operator": {
+          "type": "boolean"
+        },
+        "center_px": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "valid_detection_region": {
+      "type": "object",
+      "required": [
+        "coordinate_space",
+        "purpose",
+        "offset_direction",
+        "geometry"
+      ],
+      "properties": {
+        "coordinate_space": {
+          "const": "camera_native_pixels"
+        },
+        "purpose": {
+          "const": "bounding_box_centroid_detection_gating"
+        },
+        "geometry": {
+          "type": "object",
+          "required": [
+            "type",
+            "center_px",
+            "radius_px"
+          ],
+          "properties": {
+            "type": {
+              "const": "circle"
+            },
+            "center_px": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": true
+            },
+            "radius_px": {
+              "type": "number",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": true
+        },
+        "offset_direction": {
+          "description": "outward (centroid-gate outset), none, or the legacy inward erosion; as version 4 (which required the key without constraining it; restated as a string for the code generator).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        }
+      },
+      "additionalProperties": true
+    },
+    "quality": {
+      "type": "object",
+      "required": [
+        "detector",
+        "operator_confirmed",
+        "quality_flags"
+      ],
+      "properties": {
+        "detector": {
+          "const": "hough_circle"
+        },
+        "operator_confirmed": {
+          "type": "boolean"
+        },
+        "quality_flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "operator_review": {
+      "description": "The v3 operator confirmation block (required with accepted true for operator_review, absent for quality_gate), as version 4.",
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "accepted": {
+          "type": "boolean"
+        }
+      }
+    },
+    "acceptance": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/operator_review_acceptance"
+        },
+        {
+          "$ref": "#/$defs/quality_gate_acceptance"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "operator_review_acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "basis",
+        "accepted_at_utc",
+        "requester"
+      ],
+      "properties": {
+        "basis": {
+          "const": "operator_review"
+        },
+        "accepted_at_utc": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 40,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z(?![\\s\\S])"
+        },
+        "requester": {
+          "$ref": "orange.requester.v1",
+          "description": "The GUI that the operator confirmed the rim in (transport gui_panel; checked by the enclosing object's allOf)."
+        }
+      }
+    },
+    "quality_gate_acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "basis",
+        "accepted_at_utc",
+        "gate"
+      ],
+      "properties": {
+        "basis": {
+          "const": "quality_gate"
+        },
+        "accepted_at_utc": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 40,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z(?![\\s\\S])"
+        },
+        "gate": {
+          "description": "Gate v2's full evaluation of this single dish (orange.calibration.dish_rim_gate_evaluation v2, gate orange_dish_rim_auto_accept_v2), outcome accepted, layout single_dish, exactly one wells[] entry with well_id null. Readers validate it against its own schema (docs/schemas/orange_calibration_dish_rim_gate_evaluation_v2.schema.json); the fields a reader of this observation depends on are restated here because the code generator follows whole-file references only without added constraints. Its inputs.part, inputs.part_selection and inputs.sample name the single dish's part file and, when identified, its physical copy (pancakebatter parts pinned by parts.source).",
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "schema_id",
+            "schema_version",
+            "gate_id",
+            "gate_version",
+            "outcome",
+            "camera_serial",
+            "requester",
+            "layout",
+            "inputs",
+            "wells",
+            "anchor"
+          ],
+          "properties": {
+            "schema_id": {
+              "const": "orange.calibration.dish_rim_gate_evaluation"
+            },
+            "schema_version": {
+              "const": 2
+            },
+            "gate_id": {
+              "const": "orange_dish_rim_auto_accept_v2"
+            },
+            "gate_version": {
+              "const": 2
+            },
+            "outcome": {
+              "const": "accepted"
+            },
+            "camera_serial": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "pattern": "^[0-9]{1,20}(?![\\s\\S])"
+            },
+            "requester": {
+              "$ref": "orange.requester.v1",
+              "description": "The local-control request that ran the gate (transport local_control_socket; checked by the enclosing object's allOf)."
+            },
+            "layout": {
+              "const": "single_dish"
+            },
+            "inputs": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": [
+                "part_selection",
+                "part"
+              ],
+              "properties": {
+                "part_selection": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "required": [
+                    "source",
+                    "part_id"
+                  ],
+                  "properties": {
+                    "source": {
+                      "description": "The signed run plan, or the operator in a GUI session (Jeremy 2026-12-20).",
+                      "enum": [
+                        "run_plan_declaration",
+                        "gui_operator"
+                      ]
+                    },
+                    "part_id": {
+                      "type": "string",
+                      "minLength": 3,
+                      "maxLength": 128,
+                      "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+(?![\\s\\S])"
+                    }
+                  }
+                },
+                "part": {
+                  "description": "The single dish's hardware_part file, pinned.",
+                  "type": "object",
+                  "additionalProperties": true,
+                  "required": [
+                    "status",
+                    "part_id",
+                    "sha256"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "pinned"
+                    },
+                    "part_id": {
+                      "type": "string",
+                      "minLength": 3,
+                      "maxLength": 128,
+                      "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+(?![\\s\\S])"
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "minLength": 71,
+                      "maxLength": 71,
+                      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+                    }
+                  }
+                }
+              }
+            },
+            "anchor": {
+              "description": "The camera's newest operator-reviewed single-dish observation, version 4 or 6 (or 3), so the drift chain carries across the upgrade.",
+              "type": "object",
+              "additionalProperties": true,
+              "required": [
+                "observation_schema_version",
+                "acceptance_basis"
+              ],
+              "properties": {
+                "observation_schema_version": {
+                  "type": "integer",
+                  "enum": [
+                    3,
+                    4,
+                    6
+                  ]
+                },
+                "acceptance_basis": {
+                  "const": "operator_review"
+                }
+              }
+            },
+            "wells": {
+              "description": "Exactly one entry: the single dish (well_id null). Its fit is this observation's accepted_inner_rim_boundary circle.",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "required": [
+                  "well_id",
+                  "outcome",
+                  "fit"
+                ],
+                "properties": {
+                  "well_id": {
+                    "description": "null: the single dish (gate v2 layout single_dish).",
+                    "type": [
+                      "null"
+                    ]
+                  },
+                  "outcome": {
+                    "const": "accepted"
+                  },
+                  "fit": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "required": [
+                      "center_px",
+                      "radius_px"
+                    ],
+                    "properties": {
+                      "center_px": {
+                        "type": "object",
+                        "additionalProperties": true,
+                        "required": [
+                          "x",
+                          "y"
+                        ],
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "radius_px": {
+                        "type": "number",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "acceptance": {
+            "properties": {
+              "basis": {
+                "const": "operator_review"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "operator_review"
+        ],
+        "properties": {
+          "operator_review": {
+            "required": [
+              "accepted"
+            ],
+            "properties": {
+              "accepted": {
+                "const": true
+              }
+            }
+          },
+          "accepted_inner_rim_boundary": {
+            "properties": {
+              "operator_confirmed": {
+                "const": true
+              },
+              "accepted_by_operator": {
+                "const": true
+              }
+            }
+          },
+          "accepted_mask": {
+            "properties": {
+              "operator_confirmed": {
+                "const": true
+              },
+              "accepted_by_operator": {
+                "const": true
+              }
+            }
+          },
+          "quality": {
+            "properties": {
+              "operator_confirmed": {
+                "const": true
+              }
+            }
+          },
+          "acceptance": {
+            "properties": {
+              "requester": {
+                "properties": {
+                  "transport": {
+                    "const": "gui_panel"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "acceptance": {
+            "properties": {
+              "basis": {
+                "const": "quality_gate"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "operator_review"
+          ]
+        },
+        "properties": {
+          "accepted_inner_rim_boundary": {
+            "properties": {
+              "operator_confirmed": {
+                "const": false
+              },
+              "accepted_by_operator": {
+                "const": false
+              }
+            }
+          },
+          "accepted_mask": {
+            "properties": {
+              "operator_confirmed": {
+                "const": false
+              },
+              "accepted_by_operator": {
+                "const": false
+              }
+            }
+          },
+          "quality": {
+            "properties": {
+              "operator_confirmed": {
+                "const": false
+              }
+            }
+          },
+          "acceptance": {
+            "properties": {
+              "gate": {
+                "properties": {
+                  "requester": {
+                    "properties": {
+                      "transport": {
+                        "const": "local_control_socket"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

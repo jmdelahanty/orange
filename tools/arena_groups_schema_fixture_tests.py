@@ -41,6 +41,7 @@ SETS = [
     ("recording_subject_confirmation_v3", "orange_recording_subject_confirmation_v3.schema.json", 8, 20),
     ("recording_subject_reference_v4", "orange_recording_subject_reference_v4.schema.json", 7, 19),
     ("dish_rim_gate_evaluation_v2", "orange_calibration_dish_rim_gate_evaluation_v2.schema.json", 7, 20),
+    ("dish_top_rim_observation_v6", "orange_calibration_dish_top_rim_observation_v6.schema.json", 3, 20),
 ]
 # Fixtures that are a block keyed by camera serial, each value one document (the schema describes
 # one camera's entry): valid when every value validates, invalid when at least one fails.
