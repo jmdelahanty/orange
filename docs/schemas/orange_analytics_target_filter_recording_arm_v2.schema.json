@@ -1,0 +1,386 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orange.analytics.target_filter_recording_arm.v2",
+  "title": "Orange target filter recording arm (version 2 DRAFT)",
+  "description": "DRAFT 2026-12-20 (arena groups, design doc Phase 1; Jeremy's go to draft 2026-12-20); not written by Orange yet and not agreed with Citrus or Palette. recording_geometry_contract.json analytics_runtime.target_filter when the recording's geometry contract is version 4 (at least one camera has arena_layout arena_group). Version gating: a recording with no group camera keeps writing version 1 byte for byte, so Palette's version 1 pin (rule_version 1, region_count 1) keeps admitting single-dish sessions. Version 2 adds per-region filtering for arena-group cameras (contract section 1.1 says per-region filtering is a future version: this is it). What stays version 1's: the per-frame rule (steps 1-4), the states, the parameter object and its identity. parameters is version 1's parameter object unchanged (target_filter_version 1 names the per-instance rule), so config_digest and config_hash_hex are computed exactly as in version 1 (sha256 of its canonical_json_utf8_sort_keys_compact_v1 bytes; the first 8 bytes) and the same parameters give the same digest on single-dish and group cameras. What changes: the scope, which moves from the record to each camera: cameras.<serial> is a single_dish entry (rule_version 1, one instance, version 1's camera object) or an arena_group entry (rule_version 2, one instance per region). orange.yolo_event v6's target_filter_policy block is this record's camera entry for its camera (rule_version 2, region_count, registration_id, pixels_per_mm, applied values equal). Rules jsonschema cannot state, checked by the writer and readers: cameras holds exactly the participating cameras with a resolved spatial mask policy; a camera's arena_layout equals geometry contract v4 cameras.<serial>.arena_layout; an arena_group entry's arena_group_id, group_fit_sha256 and regions (region_id, arena_id, in order) equal geometry contract v4 cameras.<serial>.arena_group's and the fit's, region_count equals the number of regions and the fit's region count, and pixels_per_mm equals the fit's transform.scale_px_per_mm; the applied values are version 1's formulas on pixels_per_mm (src/target_filter.h apply); arena_id values are unique across the record. Enforce: mode enforce on a group camera needs a SHAMAN v2 revision that carries one target block per region; revision 5 carries one per camera. Until that revision exists (not drafted; Citrus asked for the field table), arming refuses enforce when any camera is arena_group (status failed, with error), and audit runs and logs per region in orange.yolo_event v6 regions[].target_filter. Closed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_id",
+    "schema_version",
+    "status",
+    "mode"
+  ],
+  "properties": {
+    "schema_id": {
+      "const": "orange.analytics.target_filter_recording_arm"
+    },
+    "schema_version": {
+      "const": 2
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "off",
+        "armed",
+        "armed_before_worker_start",
+        "failed"
+      ],
+      "description": "off: the filter is not running. armed: every YOLO worker applied it before recording (GUI). armed_before_worker_start: requested before the workers started (headless). failed: arming failed and the start was refused."
+    },
+    "error": {
+      "type": "string",
+      "description": "Why arming failed (status failed)."
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "off",
+        "audit",
+        "enforce"
+      ],
+      "description": "off: not running. audit: decisions computed and logged, crop, pose and SHAMAN output unchanged. enforce: crop, pose and SHAMAN follow the filter (needs SHAMAN v2 revision 5)."
+    },
+    "configuration_source": {
+      "type": "string",
+      "enum": [
+        "default_off",
+        "environment"
+      ],
+      "description": "default_off: nothing requested a mode. environment: ORANGE_TARGET_FILTER_MODE (the GUI exports analytics.target_filter from the app config as these variables; session.effective_configuration records the app config as their source)."
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_filter_version",
+        "gate_min_mm",
+        "max_speed_mm_per_s",
+        "relocate_persist_ms",
+        "relocate_cluster_mm",
+        "candidate_gap_ms",
+        "acquire_persist_ms",
+        "hold_ms"
+      ],
+      "properties": {
+        "target_filter_version": {
+          "const": 1
+        },
+        "gate_min_mm": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_speed_mm_per_s": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "relocate_persist_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "relocate_cluster_mm": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "candidate_gap_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "acquire_persist_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hold_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "config_digest": {
+      "type": "string",
+      "minLength": 71,
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "config_hash_hex": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 16,
+      "pattern": "^[0-9a-f]{16}(?![\\s\\S])"
+    },
+    "cameras": {
+      "type": "object",
+      "description": "Camera serial -> what that camera applied: a single_dish entry (rule_version 1) or an arena_group entry (rule_version 2).",
+      "propertyNames": {
+        "pattern": "^[0-9]{1,16}(?![\\s\\S])"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/single_dish_camera"
+          },
+          {
+            "$ref": "#/$defs/arena_group_camera"
+          }
+        ]
+      }
+    }
+  },
+  "allOf": [
+    {
+      "description": "An armed filter says how and for which cameras.",
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "armed",
+              "armed_before_worker_start"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "configuration_source",
+          "parameters",
+          "config_digest",
+          "config_hash_hex",
+          "cameras"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "failed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "error"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "single_dish_camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A single-dish camera inside a version 2 record (a recording where some other camera has a group): exactly version 1's camera object plus arena_layout and rule_version 1. The rule is version 1's, one instance per camera, unchanged.",
+      "required": [
+        "arena_layout",
+        "rule_version",
+        "registration_id",
+        "pixels_per_mm",
+        "region_count",
+        "gate_min_px",
+        "max_speed_px_per_ms",
+        "cluster_px",
+        "candidate_gap_ns",
+        "relocate_persist_ns",
+        "acquire_persist_ns",
+        "hold_ns"
+      ],
+      "properties": {
+        "arena_layout": {
+          "const": "single_dish"
+        },
+        "rule_version": {
+          "const": 1,
+          "description": "One filter instance per camera (agent-contracts citrus-orange/target_filter_v1 section 1.1)."
+        },
+        "registration_id": {
+          "type": "string",
+          "description": "The registration the spatial mask policy resolved (same as analytics_runtime.yolo_spatial_mask.cameras.<serial>.registration_id)."
+        },
+        "pixels_per_mm": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The registration's accepted_inner_rim_boundary.camera_scale.pixels_per_mm (dish_top_rim plane)."
+        },
+        "region_count": {
+          "const": 1,
+          "description": "Version 1 scope: one target per camera."
+        },
+        "gate_min_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_speed_px_per_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cluster_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "candidate_gap_ns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "relocate_persist_ns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "acquire_persist_ns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hold_ns": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "arena_group_camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "An arena-group camera: one independent filter instance per region (rule_version 2). Every instance runs version 1's per-frame rule (contract section 1, steps 1-4) with the same parameters and the same applied values, on its own state (reset at arm), fed only that region's selected box: among the detections assigned to the region by orange.arena_assignment v1 (outcome assigned) and kept by the camera spatial mask, the one with the highest confidence, ties to the lowest raw detection index (selection_rule highest_confidence_lowest_index_v1, as orange.yolo_event v6 arena_group.selection_rule). A frame on which the region has no selected box is step 1 (no box) for that instance. Instances never share state, and a box never feeds an instance of another region. Instances are keyed (camera_serial, region_id): per region, not per subject; a later version may add a subject index to the key (several larvae in one well), and nothing in this version rules that out.",
+      "required": [
+        "arena_layout",
+        "rule_version",
+        "registration_id",
+        "pixels_per_mm",
+        "arena_group_id",
+        "group_fit_sha256",
+        "region_count",
+        "assignment_rule",
+        "selection_rule",
+        "instance_key",
+        "regions",
+        "gate_min_px",
+        "max_speed_px_per_ms",
+        "cluster_px",
+        "candidate_gap_ns",
+        "relocate_persist_ns",
+        "acquire_persist_ns",
+        "hold_ns"
+      ],
+      "properties": {
+        "arena_layout": {
+          "const": "arena_group"
+        },
+        "rule_version": {
+          "const": 2,
+          "description": "One filter instance per region."
+        },
+        "registration_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_.-]+(?![\\s\\S])",
+          "description": "The daily registration the group fit came from (orange.arena_group v1 registration_id; the same as analytics_runtime.yolo_spatial_mask.cameras.<serial>.registration_id)."
+        },
+        "pixels_per_mm": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The group fit's transform.scale_px_per_mm (the scale the part was placed at, well plane); converts the mm parameters for every region."
+        },
+        "arena_group_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_]+(?![\\s\\S])",
+          "description": "Equals recording geometry contract v4 cameras.<serial>.arena_group.arena_group_id."
+        },
+        "group_fit_sha256": {
+          "type": "string",
+          "minLength": 71,
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])",
+          "description": "Equals recording geometry contract v4 cameras.<serial>.arena_group.sha256 (the group-fit digest)."
+        },
+        "region_count": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 16,
+          "description": "The number of instances: the group's region count (a group has at least two regions; a single dish is single_dish)."
+        },
+        "assignment_rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rule_id",
+            "rule_version"
+          ],
+          "properties": {
+            "rule_id": {
+              "const": "orange.arena_assignment"
+            },
+            "rule_version": {
+              "const": 1
+            }
+          }
+        },
+        "selection_rule": {
+          "const": "highest_confidence_lowest_index_v1"
+        },
+        "instance_key": {
+          "const": "camera_serial_region_id_v1",
+          "description": "An instance is identified by (camera_serial, region_id). A future version adding a subject index names a new key."
+        },
+        "regions": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 16,
+          "description": "One entry per instance, ascending region_id, exactly the group fit's regions.",
+          "items": {
+            "$ref": "#/$defs/region"
+          }
+        },
+        "gate_min_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_speed_px_per_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cluster_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "candidate_gap_ns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "relocate_persist_ns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "acquire_persist_ns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hold_ns": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "region": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "region_id",
+        "arena_id"
+      ],
+      "properties": {
+        "region_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "arena_id": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 16,
+          "pattern": "^arena_[1-9][0-9]*(?![\\s\\S])",
+          "description": "The region's Citrus canvas arena (the fit's arena_id)."
+        }
+      }
+    }
+  }
+}

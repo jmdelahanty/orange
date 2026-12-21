@@ -22,6 +22,8 @@
 #include "orange_outputs/orange_recording_start_declaration_v3.h"
 #include "orange_outputs/orange_stream_manifest_v1.h"
 #include "orange_outputs/orange_yolo_event_v6.h"
+#include "orange_outputs/orange_recording_geometry_assets_v3.h"
+#include "orange_outputs/orange_analytics_target_filter_recording_arm_v2.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -44,6 +46,8 @@ namespace confirmation = orange::outputs::gen::recording_subject_confirmation_v3
 namespace reference = orange::outputs::gen::recording_subject_reference_v4;
 namespace gate = orange::outputs::gen::dish_rim_gate_evaluation_v2;
 namespace rim6 = orange::outputs::gen::dish_top_rim_observation_v6;
+namespace assets = orange::outputs::gen::recording_geometry_assets_v3;
+namespace tfarm = orange::outputs::gen::target_filter_recording_arm_v2;
 namespace fs = std::filesystem;
 
 #define ORANGE_FIXTURE_SET(ns, type, folder, prefix, min_valid, min_invalid, ...)                          \
@@ -145,6 +149,8 @@ int main(int argc, char** argv)
     ORANGE_FIXTURE_SET(reference, OrangeRecordingSubjectReferenceV4, "recording_subject_reference_v4", "", 7, 19, true);
     ORANGE_FIXTURE_SET(gate, OrangeCalibrationDishRimGateEvaluationV2, "dish_rim_gate_evaluation_v2", "", 7, 20);
     ORANGE_FIXTURE_SET(rim6, OrangeCalibrationDishTopRimObservationV6, "dish_top_rim_observation_v6", "", 3, 20);
+    ORANGE_FIXTURE_SET(assets, OrangeRecordingGeometryAssetsV3, "recording_geometry_assets_v3", "", 4, 21);
+    ORANGE_FIXTURE_SET(tfarm, OrangeAnalyticsTargetFilterRecordingArmV2, "target_filter_recording_arm_v2", "", 5, 20);
     std::cout << (failures == 0 ? "all arena-group fixtures pass\n" : std::to_string(failures) + " failure(s)\n");
     return failures == 0 ? 0 : 1;
 }

@@ -1,0 +1,7 @@
+{
+  "schema_id": "orange.analytics.target_filter_recording_arm",
+  "schema_version": 2,
+  "status": "failed",
+  "mode": "enforce",
+  "error": "enforce refused: camera 2010093 is arena_group and SHAMAN v2 revision 5 carries one target per camera"
+}

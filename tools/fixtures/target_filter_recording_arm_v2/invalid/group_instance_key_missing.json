@@ -1,0 +1,60 @@
+{
+  "schema_id": "orange.analytics.target_filter_recording_arm",
+  "schema_version": 2,
+  "status": "armed",
+  "mode": "audit",
+  "configuration_source": "environment",
+  "parameters": {
+    "target_filter_version": 1,
+    "gate_min_mm": 3,
+    "max_speed_mm_per_s": 300,
+    "relocate_persist_ms": 500,
+    "relocate_cluster_mm": 2,
+    "candidate_gap_ms": 100,
+    "acquire_persist_ms": 100,
+    "hold_ms": 1000
+  },
+  "config_digest": "sha256:1eec23ede6cb958c0b375398d9d1d38bbc00ca061579d463bfbd36864bd6217b",
+  "config_hash_hex": "1eec23ede6cb958c",
+  "cameras": {
+    "2010093": {
+      "arena_layout": "arena_group",
+      "rule_version": 2,
+      "registration_id": "daily_2026_12_20T150000Z_2010093",
+      "pixels_per_mm": 53.7119,
+      "arena_group_id": "group_1",
+      "group_fit_sha256": "sha256:8fa076e6707474ae8b8bb502161894593a28d167f09c79238640ca9cab5eaa84",
+      "region_count": 4,
+      "assignment_rule": {
+        "rule_id": "orange.arena_assignment",
+        "rule_version": 1
+      },
+      "selection_rule": "highest_confidence_lowest_index_v1",
+      "regions": [
+        {
+          "region_id": 1,
+          "arena_id": "arena_1"
+        },
+        {
+          "region_id": 2,
+          "arena_id": "arena_2"
+        },
+        {
+          "region_id": 3,
+          "arena_id": "arena_3"
+        },
+        {
+          "region_id": 4,
+          "arena_id": "arena_4"
+        }
+      ],
+      "gate_min_px": 161.135696,
+      "max_speed_px_per_ms": 16.113569,
+      "cluster_px": 107.423798,
+      "candidate_gap_ns": 100000000,
+      "relocate_persist_ns": 500000000,
+      "acquire_persist_ns": 100000000,
+      "hold_ns": 1000000000
+    }
+  }
+}

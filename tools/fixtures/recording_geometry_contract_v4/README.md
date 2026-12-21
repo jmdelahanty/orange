@@ -29,8 +29,11 @@ groups.
   - `arena_group_id`;
   - `relative_path`, the sealed copy of the fit relative to the recording root (the bundle root).
     It is always `recording_geometry_assets/arena_groups/Cam<serial>_<arena_group_id>.json` (the
-    schema's pattern), and the file is listed in `recording_geometry_assets/manifest.json` with
-    role `arena_group_fit` and `required: true`, so Palette's asset-manifest check covers it.
+    schema's pattern), and the file is listed in `recording_geometry_assets/manifest.json`
+    (`orange.recording.geometry_assets` v3, draft, written only beside contract v4) with role
+    `arena_group_fit` and `required: true`, so Palette's asset-manifest check covers it. Manifest
+    rows are relative to the asset bundle root, so the row's `relative_path` is
+    `arena_groups/Cam<serial>_<arena_group_id>.json`. `materialized_assets.schema_version` is 3.
     Citrus, 2026-12-20: sessions move, so no absolute host path in a sealed record; the absolute
     path is only in the START handoff to Citrus;
   - `sha256` of the file's raw bytes. This is the group-fit digest;
@@ -307,9 +310,11 @@ CMake generates the reader, and `arena_groups_schema_fixture_tests` (C++) and
 **Palette:**
 
 - Answered (h5, 2026-12-20): the fit is materialized under `recording_geometry_assets/` and
-  listed in the assets manifest; the copy in this contract stays. The assets manifest's
-  `scope.arena_by_camera` maps one arena per camera and has no group form yet (an assets manifest
-  v3 question).
+  listed in the assets manifest; the copy in this contract stays. The group form of the assets
+  manifest is drafted as `orange.recording.geometry_assets` v3
+  (`tools/fixtures/recording_geometry_assets_v3/`): group cameras leave `scope.arena_by_camera`
+  and get `scope.arena_groups_by_camera`, and every row of a group camera carries
+  `context.arena_group_id` and `context.region_id`.
 - Should the four live-pipeline fields on a `registeredWellGroup` mean the union of the wells'
   masks (as drafted), or should a group entry drop them? Group detections are assigned by
   `orange.arena_assignment` v1, not gated by a circle.

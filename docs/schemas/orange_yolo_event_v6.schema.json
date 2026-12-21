@@ -675,7 +675,7 @@
     "target_filter_policy_block": {
       "type": "object",
       "additionalProperties": false,
-      "description": "The target filter as armed for this camera (orange.analytics.target_filter_recording_arm v1 values), with the spatial mask policy_generation it rides on. For an arena-group camera region_count equals arena_group.region_count: one independent filter instance per region, same parameters, each fed only its region's selected box.",
+      "description": "The target filter as armed for this camera: this camera's entry of the recording's orange.analytics.target_filter_recording_arm v2 (DRAFT) record, with the spatial mask policy_generation it rides on. For an arena-group camera (arm v2 arena_layout arena_group, rule_version 2) region_count equals arena_group.region_count and the arm entry's region_count: one independent filter instance per region, same parameters, each fed only its region's selected box; registration_id, pixels_per_mm and applied equal the arm entry's, and parameters, config_digest and config_hash_hex equal the arm record's.",
       "required": [
         "mode",
         "rule_version",
@@ -696,7 +696,7 @@
           ]
         },
         "rule_version": {
-          "description": "2: one filter instance per region (Citrus, 2026-12-20: v1 keeps its one-region meaning, enforce refused above one region). Depends on a target_filter contract v2 (orange.analytics.target_filter_recording_arm v2) that is NOT drafted yet: Palette pins arm v1 only (rule_version and region_count const 1), so a v6 log with the filter on cannot be admitted until that contract exists.",
+          "description": "2: one filter instance per region, defined by orange.analytics.target_filter_recording_arm v2 (DRAFT, docs/schemas/orange_analytics_target_filter_recording_arm_v2.schema.json; Citrus, 2026-12-20: v1 keeps its one-region meaning). The parameters stay version 1's (target_filter_version 1 names the per-instance rule), so the config digest is computed as in version 1. Palette pins arm v1 today, so a v6 log with the filter on is admitted only once Palette admits arm v2.",
           "const": 2
         },
         "policy_generation": {

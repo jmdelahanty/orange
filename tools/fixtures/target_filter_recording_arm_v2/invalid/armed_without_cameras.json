@@ -1,0 +1,19 @@
+{
+  "schema_id": "orange.analytics.target_filter_recording_arm",
+  "schema_version": 2,
+  "status": "armed",
+  "mode": "audit",
+  "configuration_source": "environment",
+  "parameters": {
+    "target_filter_version": 1,
+    "gate_min_mm": 3,
+    "max_speed_mm_per_s": 300,
+    "relocate_persist_ms": 500,
+    "relocate_cluster_mm": 2,
+    "candidate_gap_ms": 100,
+    "acquire_persist_ms": 100,
+    "hold_ms": 1000
+  },
+  "config_digest": "sha256:1eec23ede6cb958c0b375398d9d1d38bbc00ca061579d463bfbd36864bd6217b",
+  "config_hash_hex": "1eec23ede6cb958c"
+}

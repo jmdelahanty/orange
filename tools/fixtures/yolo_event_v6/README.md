@@ -138,7 +138,7 @@ Citrus:
 - Answered by Citrus (2026-12-20): Citrus never reads this log; live it reads SHAMAN revision 5
   (every box with region_id, outcome code and the selected-for-region flag) and uses
   highest_confidence_lowest_index_v1 in the shadow phase. The per-region target filter is
-  rule_version 2 (v1 keeps its one-region meaning), which needs a target_filter contract v2. The
+  rule_version 2 (v1 keeps its one-region meaning), now drafted as target filter arm v2. The
   fit path in any sealed record is relative to the recording root.
 
 Orange (not partners):
@@ -153,11 +153,14 @@ Orange (not partners):
 
 ## Pending work this draft depends on
 
-- **Target filter contract v2** (`orange.analytics.target_filter_recording_arm` v2): NOT drafted.
-  The header's `target_filter.rule_version` 2 (one filter instance per region) has no contract
-  behind it; Palette pins arm v1 only (`rule_version` and `region_count` const 1). Until v2
-  exists, a v6 log with the filter on cannot be admitted. Fixtures `target_filter_policy` and
-  `session_header` use it as a draft value only.
+- **Target filter arm v2** (`orange.analytics.target_filter_recording_arm` v2): drafted
+  2026-12-20 (`docs/schemas/orange_analytics_target_filter_recording_arm_v2.schema.json`,
+  fixtures in `tools/fixtures/target_filter_recording_arm_v2/`). It defines `rule_version` 2:
+  one instance per region, version 1's per-frame rule and parameters, scope per camera. The
+  header's `target_filter` block is this camera's arm v2 entry. Palette pins arm v1 only
+  (`rule_version` and `region_count` const 1), so a v6 log with the filter on is admitted only
+  once Palette admits arm v2. Enforce on a group camera also needs a SHAMAN revision with one
+  target per region (not drafted); until then the arm refuses enforce on a group camera.
 
 ## Per region, not per subject
 

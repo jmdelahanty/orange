@@ -243,6 +243,8 @@ set(ORANGE_GENERATED_SCHEMAS
     "orange_recording_subject_reference_v4:recording_subject_reference_v4"
     "orange_calibration_dish_rim_gate_evaluation_v2:dish_rim_gate_evaluation_v2"
     "orange_calibration_dish_top_rim_observation_v6:dish_top_rim_observation_v6"
+    "orange_recording_geometry_assets_v3:recording_geometry_assets_v3"
+    "orange_analytics_target_filter_recording_arm_v2:target_filter_recording_arm_v2"
 )
 set(ORANGE_CODEGEN "${CMAKE_SOURCE_DIR}/tools/schema_codegen/codegen.py")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ORANGE_CODEGEN}")
