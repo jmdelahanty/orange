@@ -486,6 +486,13 @@ class Emitter:
             elif t.kind == "double":
                 out.append(f"if (!{src}.is_number()) {fail('expected a number')}")
                 out.append(f"{dst} = {src}.get<double>();")
+            if t.kind in ("uint64", "int64") and t.enum is not None:
+                # An integer enum (e.g. retired outcome codes): the value must be one of them.
+                if not all(isinstance(v, int) and not isinstance(v, bool) for v in t.enum):
+                    raise SchemaError(f"an integer enum with a non-integer value: {t.enum}")
+                suffix = "u" if t.kind == "uint64" else ""
+                allowed = " || ".join(f"{dst} == {v}{suffix}" for v in t.enum)
+                out.append(f"if (!({allowed})) {fail('value not in enum')}")
             if t.kind in ("uint64", "int64", "double"):
                 if t.minimum is not None:
                     out.append(f"if (static_cast<double>({dst}) < {float(t.minimum)!r}) {fail('below minimum')}")
