@@ -165,7 +165,7 @@ passes `tools/schema_codegen/codegen.py` with
 header compiles (`g++ -fsyntax-only`). No repo test or CMake entry runs these files yet: they
 come with the go to build v3.
 
-## At least two regions (pending Jeremy)
+## At least two regions (decided by Jeremy, 2026-12-20)
 
 A group camera's `regions` has at least two entries. A single dish uses the v2 shape
 (`arena_layout` `single_dish`); a one-region group is refused, so the same dish never gets a

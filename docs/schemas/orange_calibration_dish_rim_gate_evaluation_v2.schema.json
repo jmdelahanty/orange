@@ -522,7 +522,7 @@
       }
     },
     "wells": {
-      "description": "One entry per well of the part (arena_group) or one entry (single_dish).",
+      "description": "One entry per well of the part (arena_group) or one entry (single_dish). layout single_dish: exactly one entry, well_id null; layout arena_group: at least two (a one-region group is refused, Jeremy 2026-12-20). The layout-dependent count is checked by the writer and readers (the codegen subset has no conditional minItems).",
       "type": "array",
       "minItems": 1,
       "maxItems": 16,

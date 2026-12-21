@@ -358,7 +358,7 @@
         },
         "regions": {
           "type": "array",
-          "minItems": 1,
+          "minItems": 2,
           "maxItems": 16,
           "description": "One entry per region of the arena group on every frame line, ascending region_id 1..region_count (the same order as orange.yolo_event v6 regions).",
           "items": {
@@ -736,7 +736,7 @@
         },
         "region_count": {
           "type": "integer",
-          "minimum": 1,
+          "minimum": 2,
           "maximum": 16
         },
         "assignment_rule": {

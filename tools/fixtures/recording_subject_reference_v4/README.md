@@ -161,7 +161,8 @@ are the declaration v3 regions.
 
   Each block is derived from the matching `recording_subject_confirmation_v3` valid file by rule
   V4.
-- `invalid/` (19): one entry of the block breaks the one schema rule the file name states:
+- `invalid/` (20; `group_camera_one_region_refused` added 2026-12-20: a group entry's `regions`
+  has at least two keys): one entry of the block breaks the one schema rule the file name states:
   - missing or unknown `arena_layout`;
   - a camera-level status on a group entry;
   - a missing or malformed pin;

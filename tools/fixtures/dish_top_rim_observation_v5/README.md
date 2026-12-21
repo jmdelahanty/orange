@@ -96,11 +96,13 @@ Everything under `valid/` must validate and everything under `invalid/` must fai
 jsonschema `Draft202012Validator`, with a `referencing.Registry` over `docs/schemas` by `$id`. Each
 invalid file breaks exactly one rule, which its name states.
 
-- `valid/` (3):
+- `valid/` (2):
   - `four_wells_operator_review`;
-  - `four_wells_quality_gate`;
-  - `one_well_operator_review`.
-- `invalid/` (25).
+  - `four_wells_quality_gate`.
+- `invalid/` (26). `one_well_group_refused` was `valid/one_well_operator_review` until
+  2026-12-20: a group has at least two wells (Jeremy decided that a one-region group is refused;
+  a single dish is a v4 or v6 single-dish observation). `wells` and `acceptance.gate.wells` have
+  `minItems: 2`.
 
 Where the values come from:
 

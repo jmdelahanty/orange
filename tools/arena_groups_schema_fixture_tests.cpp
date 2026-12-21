@@ -131,7 +131,7 @@ int main(int argc, char** argv)
         root / "arena_assignment_v1", "record_", 5, 11,
         [](const nlohmann::json& j, auto* v, std::string* e) { return assignment::parse(j, v, e); },
         [](const auto& v) { return assignment::to_json(v); });
-    ORANGE_FIXTURE_SET(rim, OrangeCalibrationDishTopRimObservationV5, "dish_top_rim_observation_v5", "", 3, 25);
+    ORANGE_FIXTURE_SET(rim, OrangeCalibrationDishTopRimObservationV5, "dish_top_rim_observation_v5", "", 2, 25);
     ORANGE_FIXTURE_SET(geometry, OrangeRecordingGeometryContractV4, "recording_geometry_contract_v4", "", 4, 33);
     ORANGE_FIXTURE_SET(declaration, OrangeRecordingStartDeclarationV3, "recording_start_declaration_v3", "", 8, 20);
     ORANGE_FIXTURE_SET(yolo, OrangeYoloEventV6, "yolo_event_v6", "", 10, 20);

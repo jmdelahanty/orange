@@ -30,7 +30,7 @@ FIXTURES = REPO / "tools" / "fixtures"
 SETS = [
     ("arena_group_v1", "orange_arena_group_v1.schema.json", 1, 25),
     ("arena_assignment_v1", "orange_arena_assignment_v1.schema.json", 5, 11),
-    ("dish_top_rim_observation_v5", "orange_calibration_dish_top_rim_observation_v5.schema.json", 3, 25),
+    ("dish_top_rim_observation_v5", "orange_calibration_dish_top_rim_observation_v5.schema.json", 2, 25),
     ("recording_geometry_contract_v4", "orange_recording_geometry_contract_v4.schema.json", 4, 33),
     ("recording_start_declaration_v3", "orange_recording_start_declaration_v3.schema.json", 8, 20),
     ("yolo_event_v6", "orange_yolo_event_v6.schema.json", 10, 20),

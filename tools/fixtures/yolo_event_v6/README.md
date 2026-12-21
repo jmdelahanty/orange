@@ -108,7 +108,10 @@ drift.
   off the frame),
   `frame_no_detections.json`, `frame_two_boxes_one_region.json` (the higher confidence is
   selected), `frame_spatial_mask_rejected_box.json`, `frame_target_filter_off.json`.
-- `invalid/` (20): each breaks exactly one rule, named in the file name.
+- `invalid/` (23): each breaks exactly one rule, named in the file name. Three refuse a group of
+  one (Jeremy, 2026-12-20): `header_region_count_1_group_refused`,
+  `target_filter_policy_region_count_1` and `frame_regions_one_entry` (`region_count` minimum 2,
+  frame `regions` minItems 2).
 
 Assignment records were computed with `tools/arena_assignment_reference.py` against
 `tools/fixtures/arena_group_v1/valid/four_dishes.json`. The valid frame lines also satisfy rules

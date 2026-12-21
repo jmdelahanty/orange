@@ -1,0 +1,825 @@
+{
+  "cameras": {
+    "2010093": {
+      "camera_serial": "2010093",
+      "status": "resolved",
+      "arena_layout": "arena_group",
+      "arena_group": {
+        "arena_group_id": "group_1",
+        "relative_path": "recording_geometry_assets/arena_groups/Cam2010093_group_1.json",
+        "sha256": "sha256:8fa076e6707474ae8b8bb502161894593a28d167f09c79238640ca9cab5eaa84",
+        "registration_id": "daily_2026_12_20T150000Z_2010093",
+        "part": {
+          "part_id": "four_dish_group_40mm_v1",
+          "layout_sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "canvas": {
+          "canvas_id": "omnifin0_arena_groups_16",
+          "canvas_sha256": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "assignment_rule": {
+          "rule_id": "orange.arena_assignment",
+          "rule_version": 1
+        },
+        "region_background": "camera_full_frame_median",
+        "regions": {
+          "1": {
+            "region_id": 1,
+            "well_id": "W1",
+            "arena_id": "arena_1",
+            "center_x_px": 1128.4,
+            "center_y_px": 1127.9,
+            "radius_px": 1069.8,
+            "centroid_gate_outset_px": 25.0,
+            "stream_rect": {
+              "x_px": 0,
+              "y_px": 0,
+              "width_px": 2256,
+              "height_px": 2256
+            }
+          },
+          "2": {
+            "region_id": 2,
+            "well_id": "W2",
+            "arena_id": "arena_2",
+            "center_x_px": 3384.1,
+            "center_y_px": 1128.6,
+            "radius_px": 1069.8,
+            "centroid_gate_outset_px": 25.0,
+            "stream_rect": {
+              "x_px": 2256,
+              "y_px": 0,
+              "width_px": 2256,
+              "height_px": 2256
+            }
+          },
+          "3": {
+            "region_id": 3,
+            "well_id": "W3",
+            "arena_id": "arena_3",
+            "center_x_px": 1127.6,
+            "center_y_px": 3383.8,
+            "radius_px": 1069.8,
+            "centroid_gate_outset_px": 25.0,
+            "stream_rect": {
+              "x_px": 0,
+              "y_px": 2256,
+              "width_px": 2256,
+              "height_px": 2256
+            }
+          },
+          "4": {
+            "region_id": 4,
+            "well_id": "W4",
+            "arena_id": "arena_4",
+            "center_x_px": 3383.9,
+            "center_y_px": 3384.3,
+            "radius_px": 1069.8,
+            "centroid_gate_outset_px": 25.0,
+            "stream_rect": {
+              "x_px": 2256,
+              "y_px": 2256,
+              "width_px": 2256,
+              "height_px": 2256
+            }
+          }
+        }
+      },
+      "daily_registration_geometry": {
+        "schema_id": "orange.recording.daily_registration_camera_geometry",
+        "schema_version": 3,
+        "status": "resolved",
+        "mode": "selected_daily_registration",
+        "registration_id": "dailyreg_dailyregtxn_2026_12_20T14_58_00Z_kenji_1",
+        "registration": {
+          "relative_path": "recording_geometry_assets/daily_registration/registration.json",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "recording_snapshot_entry": {
+          "artifact_id": "dishrim_2026-12-20T15_00_12Z_2010093",
+          "artifact_schema_id": "orange.calibration.dish_top_rim_observation",
+          "artifact_schema_version": 5,
+          "camera_serial": "2010093",
+          "registration_id": "daily_2026_12_20T150000Z_2010093",
+          "coordinate_space": "camera_native_pixels",
+          "wells": [
+            {
+              "well_id": "W1",
+              "accepted_inner_rim_boundary": {
+                "coordinate_space": "camera_native_pixels",
+                "target_plane": "dish_top_rim",
+                "target_feature": "dish_inner_rim_water_side_edge",
+                "geometry": {
+                  "type": "circle",
+                  "center_px": {
+                    "x": 1128.4,
+                    "y": 1127.9
+                  },
+                  "radius_px": 1069.8
+                }
+              },
+              "accepted_mask": {
+                "shape": "circle",
+                "coordinate_space": "camera_native_pixels",
+                "center_px": {
+                  "x": 1128.4,
+                  "y": 1127.9
+                },
+                "radius_px": 1069.8
+              },
+              "rim_coverage": 0.94,
+              "free_minus_known_radius_px": -0.6
+            }
+          ],
+          "source": {
+            "path": "/home/jeremy/orange_data/calibrations/sessions/calsess_2026_12_20T14_58_00Z_kenji/artifacts/Cam2010093_group_1/top_rim_observations/dishrim_2026-12-20T15_00_12Z_2010093/observation.json",
+            "sha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "intended_recording_relative_path": "recording_geometry_assets/cameras/Cam2010093/daily_registration/rim_observation/observation.json"
+          },
+          "acceptance": {
+            "basis": "operator_review",
+            "accepted_at_utc": "2026-12-20T15:01:03Z",
+            "requester": {
+              "transport": "gui_panel",
+              "user": "delahantyj"
+            }
+          },
+          "available_for_downstream_detection_gating": true,
+          "active_in_orange_live_detection_pipeline": false,
+          "active_in_orange_neural_input_mask": false,
+          "gating_semantics": "orange_arena_assignment_v1_against_arena_group"
+        },
+        "regions": {
+          "1": {
+            "region_id": 1,
+            "well_id": "W1",
+            "arena_id": "arena_1",
+            "rim_center_camera_px": {
+              "x": 1128.326,
+              "y": 1127.925
+            },
+            "rim_center_rule": "orange_arena_group_transform_at_nominal_well_center_v1",
+            "observed_rim_radius_camera_px": 1069.8,
+            "rim_observation": {
+              "artifact_id": "dishrim_2026-12-20T15_00_12Z_2010093",
+              "artifact_schema_id": "orange.calibration.dish_top_rim_observation",
+              "artifact_schema_version": 5,
+              "relative_path": "recording_geometry_assets/cameras/Cam2010093/daily_registration/rim_observation/observation.json",
+              "sha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+            }
+          },
+          "2": {
+            "region_id": 2,
+            "well_id": "W2",
+            "arena_id": "arena_2",
+            "rim_center_camera_px": {
+              "x": 3384.225,
+              "y": 1128.476
+            },
+            "rim_center_rule": "orange_arena_group_transform_at_nominal_well_center_v1",
+            "observed_rim_radius_camera_px": 1069.8,
+            "rim_observation": {
+              "artifact_id": "dishrim_2026-12-20T15_00_12Z_2010093",
+              "artifact_schema_id": "orange.calibration.dish_top_rim_observation",
+              "artifact_schema_version": 5,
+              "relative_path": "recording_geometry_assets/cameras/Cam2010093/daily_registration/rim_observation/observation.json",
+              "sha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+            }
+          },
+          "3": {
+            "region_id": 3,
+            "well_id": "W3",
+            "arena_id": "arena_3",
+            "rim_center_camera_px": {
+              "x": 1127.775,
+              "y": 3383.824
+            },
+            "rim_center_rule": "orange_arena_group_transform_at_nominal_well_center_v1",
+            "observed_rim_radius_camera_px": 1069.8,
+            "rim_observation": {
+              "artifact_id": "dishrim_2026-12-20T15_00_12Z_2010093",
+              "artifact_schema_id": "orange.calibration.dish_top_rim_observation",
+              "artifact_schema_version": 5,
+              "relative_path": "recording_geometry_assets/cameras/Cam2010093/daily_registration/rim_observation/observation.json",
+              "sha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+            }
+          },
+          "4": {
+            "region_id": 4,
+            "well_id": "W4",
+            "arena_id": "arena_4",
+            "rim_center_camera_px": {
+              "x": 3383.674,
+              "y": 3384.375
+            },
+            "rim_center_rule": "orange_arena_group_transform_at_nominal_well_center_v1",
+            "observed_rim_radius_camera_px": 1069.8,
+            "rim_observation": {
+              "artifact_id": "dishrim_2026-12-20T15_00_12Z_2010093",
+              "artifact_schema_id": "orange.calibration.dish_top_rim_observation",
+              "artifact_schema_version": 5,
+              "relative_path": "recording_geometry_assets/cameras/Cam2010093/daily_registration/rim_observation/observation.json",
+              "sha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+            }
+          }
+        }
+      },
+      "physical_registration": {
+        "active_pointer": {
+          "sha256": "sha256:7f08672980e3eeba9cd9c42ee1b93a67f11b51ea0259975bc5af788bbf8eb454",
+          "snapshot": {
+            "note": "fixture",
+            "schema_version": 2
+          },
+          "source_path": "/home/jeremy/orange_data/calibrations/active/physical_dish_registration/Cam2010093.json"
+        },
+        "artifact_id": "dishrim_2026-12-20T15_00_12Z_2010093",
+        "camera_serial": "2010093",
+        "compact_artifacts": {},
+        "freshness": {
+          "evaluated_at_utc": "2026-12-20T15:20:00Z",
+          "fit_created_utc": "2026-12-20T15:00:12Z",
+          "rule": "orange_physical_registration_freshness_24h_v1",
+          "selection_policy": "accepted_with_group_fit",
+          "state": "fresh",
+          "valid_from_utc": "2026-12-20T15:00:12Z",
+          "valid_until_utc": "2026-12-21T15:00:12Z"
+        },
+        "manifest": {
+          "sha256": "sha256:2824dcdfbe2a249f2247a02f5c051baa859db09934e4821892437a174eb10f66",
+          "source_path": "/home/jeremy/orange_data/calibrations/sessions/calsess_2026_12_20T14_58_00Z_kenji/artifacts/Cam2010093_group_1/top_rim_observations/dishrim_2026-12-20T15_00_12Z_2010093/manifest.json"
+        },
+        "mode": "selected_physical_registration",
+        "observation": {
+          "source_path": "/home/jeremy/orange_data/calibrations/sessions/calsess_2026_12_20T14_58_00Z_kenji/artifacts/Cam2010093_group_1/top_rim_observations/dishrim_2026-12-20T15_00_12Z_2010093/observation.json",
+          "sha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "snapshot": {
+            "note": "fixture: the full observation is tools/fixtures/dish_top_rim_observation_v5/valid/four_wells_operator_review.json",
+            "schema_version": 5
+          }
+        },
+        "optional_evidence": {},
+        "recording_blocked": false,
+        "recording_snapshot_entry": {
+          "artifact_id": "dishrim_2026-12-20T15_00_12Z_2010093",
+          "artifact_schema_id": "orange.calibration.dish_top_rim_observation",
+          "artifact_schema_version": 5,
+          "camera_serial": "2010093",
+          "registration_id": "daily_2026_12_20T150000Z_2010093",
+          "coordinate_space": "camera_native_pixels",
+          "wells": [
+            {
+              "well_id": "W1",
+              "accepted_inner_rim_boundary": {
+                "coordinate_space": "camera_native_pixels",
+                "target_plane": "dish_top_rim",
+                "target_feature": "dish_inner_rim_water_side_edge",
+                "geometry": {
+                  "type": "circle",
+                  "center_px": {
+                    "x": 1128.4,
+                    "y": 1127.9
+                  },
+                  "radius_px": 1069.8
+                }
+              },
+              "accepted_mask": {
+                "shape": "circle",
+                "coordinate_space": "camera_native_pixels",
+                "center_px": {
+                  "x": 1128.4,
+                  "y": 1127.9
+                },
+                "radius_px": 1069.8
+              },
+              "rim_coverage": 0.94,
+              "free_minus_known_radius_px": -0.6
+            },
+            {
+              "well_id": "W2",
+              "accepted_inner_rim_boundary": {
+                "coordinate_space": "camera_native_pixels",
+                "target_plane": "dish_top_rim",
+                "target_feature": "dish_inner_rim_water_side_edge",
+                "geometry": {
+                  "type": "circle",
+                  "center_px": {
+                    "x": 3384.1,
+                    "y": 1128.6
+                  },
+                  "radius_px": 1069.8
+                }
+              },
+              "accepted_mask": {
+                "shape": "circle",
+                "coordinate_space": "camera_native_pixels",
+                "center_px": {
+                  "x": 3384.1,
+                  "y": 1128.6
+                },
+                "radius_px": 1069.8
+              },
+              "rim_coverage": 0.94,
+              "free_minus_known_radius_px": -0.6
+            },
+            {
+              "well_id": "W3",
+              "accepted_inner_rim_boundary": {
+                "coordinate_space": "camera_native_pixels",
+                "target_plane": "dish_top_rim",
+                "target_feature": "dish_inner_rim_water_side_edge",
+                "geometry": {
+                  "type": "circle",
+                  "center_px": {
+                    "x": 1127.6,
+                    "y": 3383.8
+                  },
+                  "radius_px": 1069.8
+                }
+              },
+              "accepted_mask": {
+                "shape": "circle",
+                "coordinate_space": "camera_native_pixels",
+                "center_px": {
+                  "x": 1127.6,
+                  "y": 3383.8
+                },
+                "radius_px": 1069.8
+              },
+              "rim_coverage": 0.94,
+              "free_minus_known_radius_px": -0.6
+            },
+            {
+              "well_id": "W4",
+              "accepted_inner_rim_boundary": {
+                "coordinate_space": "camera_native_pixels",
+                "target_plane": "dish_top_rim",
+                "target_feature": "dish_inner_rim_water_side_edge",
+                "geometry": {
+                  "type": "circle",
+                  "center_px": {
+                    "x": 3383.9,
+                    "y": 3384.3
+                  },
+                  "radius_px": 1069.8
+                }
+              },
+              "accepted_mask": {
+                "shape": "circle",
+                "coordinate_space": "camera_native_pixels",
+                "center_px": {
+                  "x": 3383.9,
+                  "y": 3384.3
+                },
+                "radius_px": 1069.8
+              },
+              "rim_coverage": 0.94,
+              "free_minus_known_radius_px": -0.6
+            }
+          ],
+          "source": {
+            "path": "/home/jeremy/orange_data/calibrations/sessions/calsess_2026_12_20T14_58_00Z_kenji/artifacts/Cam2010093_group_1/top_rim_observations/dishrim_2026-12-20T15_00_12Z_2010093/observation.json",
+            "sha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "intended_recording_relative_path": "recording_geometry_assets/cameras/Cam2010093/physical_registration/observation.json"
+          },
+          "acceptance": {
+            "basis": "operator_review",
+            "accepted_at_utc": "2026-12-20T15:01:03Z",
+            "requester": {
+              "transport": "gui_panel",
+              "user": "delahantyj"
+            }
+          },
+          "available_for_downstream_detection_gating": true,
+          "active_in_orange_live_detection_pipeline": false,
+          "active_in_orange_neural_input_mask": false,
+          "gating_semantics": "orange_arena_assignment_v1_against_arena_group"
+        },
+        "status": "selected_resolved"
+      }
+    }
+  },
+  "captured_at_utc": "2026-12-20T15:20:00Z",
+  "errors": [],
+  "daily_registration_geometry": {
+    "schema_id": "orange.recording.daily_registration_geometry",
+    "schema_version": 3,
+    "status": "selected_resolved",
+    "mode": "selected_daily_registration",
+    "recording_blocked": false,
+    "participating_cameras_only": true,
+    "registration_id": "dailyreg_dailyregtxn_2026_12_20T14_58_00Z_kenji_1",
+    "runtime_selection": {
+      "source_path": "/home/jeremy/citrus/targets/rigs/omnifin0/daily_registration_runtime_selection.json",
+      "sha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "snapshot": {}
+    },
+    "registration": {
+      "source_path": "/home/jeremy/citrus/targets/rigs/omnifin0/daily_registration/registration.json",
+      "sha256": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "snapshot": {}
+    },
+    "requested_camera_count": 1,
+    "resolved_camera_count": 1,
+    "cameras": {
+      "2010093": {
+        "camera_serial": "2010093",
+        "status": "resolved",
+        "arena_layout": "arena_group",
+        "arena_group_id": "group_1",
+        "arena_group_sha256": "sha256:8fa076e6707474ae8b8bb502161894593a28d167f09c79238640ca9cab5eaa84",
+        "regions": {
+          "1": {
+            "region_id": 1,
+            "well_id": "W1",
+            "arena_id": "arena_1",
+            "status": "resolved",
+            "registration_target": {},
+            "errors": []
+          },
+          "2": {
+            "region_id": 2,
+            "well_id": "W2",
+            "arena_id": "arena_2",
+            "status": "resolved",
+            "registration_target": {},
+            "errors": []
+          },
+          "3": {
+            "region_id": 3,
+            "well_id": "W3",
+            "arena_id": "arena_3",
+            "status": "resolved",
+            "registration_target": {},
+            "errors": []
+          },
+          "4": {
+            "region_id": 4,
+            "well_id": "W4",
+            "arena_id": "arena_4",
+            "status": "resolved",
+            "registration_target": {},
+            "errors": []
+          }
+        },
+        "rim_observation": {
+          "source_path": "/home/jeremy/orange_data/calibrations/daily/Cam2010093/observation.json",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "snapshot": {}
+        },
+        "compact_artifacts": {},
+        "recording_snapshot_group_entry": {
+          "artifact_id": "dishrim_2026-12-20T15_00_12Z_2010093",
+          "artifact_schema_id": "orange.calibration.dish_top_rim_observation",
+          "artifact_schema_version": 5,
+          "camera_serial": "2010093",
+          "registration_id": "daily_2026_12_20T150000Z_2010093",
+          "coordinate_space": "camera_native_pixels",
+          "wells": [
+            {
+              "well_id": "W1",
+              "accepted_inner_rim_boundary": {
+                "coordinate_space": "camera_native_pixels",
+                "target_plane": "dish_top_rim",
+                "target_feature": "dish_inner_rim_water_side_edge",
+                "geometry": {
+                  "type": "circle",
+                  "center_px": {
+                    "x": 1128.4,
+                    "y": 1127.9
+                  },
+                  "radius_px": 1069.8
+                }
+              },
+              "accepted_mask": {
+                "shape": "circle",
+                "coordinate_space": "camera_native_pixels",
+                "center_px": {
+                  "x": 1128.4,
+                  "y": 1127.9
+                },
+                "radius_px": 1069.8
+              },
+              "rim_coverage": 0.94,
+              "free_minus_known_radius_px": -0.6
+            },
+            {
+              "well_id": "W2",
+              "accepted_inner_rim_boundary": {
+                "coordinate_space": "camera_native_pixels",
+                "target_plane": "dish_top_rim",
+                "target_feature": "dish_inner_rim_water_side_edge",
+                "geometry": {
+                  "type": "circle",
+                  "center_px": {
+                    "x": 3384.1,
+                    "y": 1128.6
+                  },
+                  "radius_px": 1069.8
+                }
+              },
+              "accepted_mask": {
+                "shape": "circle",
+                "coordinate_space": "camera_native_pixels",
+                "center_px": {
+                  "x": 3384.1,
+                  "y": 1128.6
+                },
+                "radius_px": 1069.8
+              },
+              "rim_coverage": 0.94,
+              "free_minus_known_radius_px": -0.6
+            },
+            {
+              "well_id": "W3",
+              "accepted_inner_rim_boundary": {
+                "coordinate_space": "camera_native_pixels",
+                "target_plane": "dish_top_rim",
+                "target_feature": "dish_inner_rim_water_side_edge",
+                "geometry": {
+                  "type": "circle",
+                  "center_px": {
+                    "x": 1127.6,
+                    "y": 3383.8
+                  },
+                  "radius_px": 1069.8
+                }
+              },
+              "accepted_mask": {
+                "shape": "circle",
+                "coordinate_space": "camera_native_pixels",
+                "center_px": {
+                  "x": 1127.6,
+                  "y": 3383.8
+                },
+                "radius_px": 1069.8
+              },
+              "rim_coverage": 0.94,
+              "free_minus_known_radius_px": -0.6
+            },
+            {
+              "well_id": "W4",
+              "accepted_inner_rim_boundary": {
+                "coordinate_space": "camera_native_pixels",
+                "target_plane": "dish_top_rim",
+                "target_feature": "dish_inner_rim_water_side_edge",
+                "geometry": {
+                  "type": "circle",
+                  "center_px": {
+                    "x": 3383.9,
+                    "y": 3384.3
+                  },
+                  "radius_px": 1069.8
+                }
+              },
+              "accepted_mask": {
+                "shape": "circle",
+                "coordinate_space": "camera_native_pixels",
+                "center_px": {
+                  "x": 3383.9,
+                  "y": 3384.3
+                },
+                "radius_px": 1069.8
+              },
+              "rim_coverage": 0.94,
+              "free_minus_known_radius_px": -0.6
+            }
+          ],
+          "source": {
+            "path": "/home/jeremy/orange_data/calibrations/sessions/calsess_2026_12_20T14_58_00Z_kenji/artifacts/Cam2010093_group_1/top_rim_observations/dishrim_2026-12-20T15_00_12Z_2010093/observation.json",
+            "sha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "intended_recording_relative_path": "recording_geometry_assets/cameras/Cam2010093/daily_registration/rim_observation/observation.json"
+          },
+          "acceptance": {
+            "basis": "operator_review",
+            "accepted_at_utc": "2026-12-20T15:01:03Z",
+            "requester": {
+              "transport": "gui_panel",
+              "user": "delahantyj"
+            }
+          },
+          "available_for_downstream_detection_gating": true,
+          "active_in_orange_live_detection_pipeline": false,
+          "active_in_orange_neural_input_mask": false,
+          "gating_semantics": "orange_arena_assignment_v1_against_arena_group"
+        },
+        "errors": []
+      }
+    },
+    "warnings": [],
+    "errors": []
+  },
+  "physical_registration_geometry": {
+    "available_not_selected_camera_count": 0,
+    "cameras": {
+      "2010093": {
+        "active_pointer": {
+          "sha256": "sha256:7f08672980e3eeba9cd9c42ee1b93a67f11b51ea0259975bc5af788bbf8eb454",
+          "snapshot": {
+            "note": "fixture",
+            "schema_version": 2
+          },
+          "source_path": "/home/jeremy/orange_data/calibrations/active/physical_dish_registration/Cam2010093.json"
+        },
+        "artifact_id": "dishrim_2026-12-20T15_00_12Z_2010093",
+        "camera_serial": "2010093",
+        "compact_artifacts": {},
+        "freshness": {
+          "evaluated_at_utc": "2026-12-20T15:20:00Z",
+          "fit_created_utc": "2026-12-20T15:00:12Z",
+          "rule": "orange_physical_registration_freshness_24h_v1",
+          "selection_policy": "accepted_with_group_fit",
+          "state": "fresh",
+          "valid_from_utc": "2026-12-20T15:00:12Z",
+          "valid_until_utc": "2026-12-21T15:00:12Z"
+        },
+        "manifest": {
+          "sha256": "sha256:2824dcdfbe2a249f2247a02f5c051baa859db09934e4821892437a174eb10f66",
+          "source_path": "/home/jeremy/orange_data/calibrations/sessions/calsess_2026_12_20T14_58_00Z_kenji/artifacts/Cam2010093_group_1/top_rim_observations/dishrim_2026-12-20T15_00_12Z_2010093/manifest.json"
+        },
+        "mode": "selected_physical_registration",
+        "observation": {
+          "source_path": "/home/jeremy/orange_data/calibrations/sessions/calsess_2026_12_20T14_58_00Z_kenji/artifacts/Cam2010093_group_1/top_rim_observations/dishrim_2026-12-20T15_00_12Z_2010093/observation.json",
+          "sha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "snapshot": {
+            "note": "fixture: the full observation is tools/fixtures/dish_top_rim_observation_v5/valid/four_wells_operator_review.json",
+            "schema_version": 5
+          }
+        },
+        "optional_evidence": {},
+        "recording_blocked": false,
+        "recording_snapshot_entry": {
+          "artifact_id": "dishrim_2026-12-20T15_00_12Z_2010093",
+          "artifact_schema_id": "orange.calibration.dish_top_rim_observation",
+          "artifact_schema_version": 5,
+          "camera_serial": "2010093",
+          "registration_id": "daily_2026_12_20T150000Z_2010093",
+          "coordinate_space": "camera_native_pixels",
+          "wells": [
+            {
+              "well_id": "W1",
+              "accepted_inner_rim_boundary": {
+                "coordinate_space": "camera_native_pixels",
+                "target_plane": "dish_top_rim",
+                "target_feature": "dish_inner_rim_water_side_edge",
+                "geometry": {
+                  "type": "circle",
+                  "center_px": {
+                    "x": 1128.4,
+                    "y": 1127.9
+                  },
+                  "radius_px": 1069.8
+                }
+              },
+              "accepted_mask": {
+                "shape": "circle",
+                "coordinate_space": "camera_native_pixels",
+                "center_px": {
+                  "x": 1128.4,
+                  "y": 1127.9
+                },
+                "radius_px": 1069.8
+              },
+              "rim_coverage": 0.94,
+              "free_minus_known_radius_px": -0.6
+            },
+            {
+              "well_id": "W2",
+              "accepted_inner_rim_boundary": {
+                "coordinate_space": "camera_native_pixels",
+                "target_plane": "dish_top_rim",
+                "target_feature": "dish_inner_rim_water_side_edge",
+                "geometry": {
+                  "type": "circle",
+                  "center_px": {
+                    "x": 3384.1,
+                    "y": 1128.6
+                  },
+                  "radius_px": 1069.8
+                }
+              },
+              "accepted_mask": {
+                "shape": "circle",
+                "coordinate_space": "camera_native_pixels",
+                "center_px": {
+                  "x": 3384.1,
+                  "y": 1128.6
+                },
+                "radius_px": 1069.8
+              },
+              "rim_coverage": 0.94,
+              "free_minus_known_radius_px": -0.6
+            },
+            {
+              "well_id": "W3",
+              "accepted_inner_rim_boundary": {
+                "coordinate_space": "camera_native_pixels",
+                "target_plane": "dish_top_rim",
+                "target_feature": "dish_inner_rim_water_side_edge",
+                "geometry": {
+                  "type": "circle",
+                  "center_px": {
+                    "x": 1127.6,
+                    "y": 3383.8
+                  },
+                  "radius_px": 1069.8
+                }
+              },
+              "accepted_mask": {
+                "shape": "circle",
+                "coordinate_space": "camera_native_pixels",
+                "center_px": {
+                  "x": 1127.6,
+                  "y": 3383.8
+                },
+                "radius_px": 1069.8
+              },
+              "rim_coverage": 0.94,
+              "free_minus_known_radius_px": -0.6
+            },
+            {
+              "well_id": "W4",
+              "accepted_inner_rim_boundary": {
+                "coordinate_space": "camera_native_pixels",
+                "target_plane": "dish_top_rim",
+                "target_feature": "dish_inner_rim_water_side_edge",
+                "geometry": {
+                  "type": "circle",
+                  "center_px": {
+                    "x": 3383.9,
+                    "y": 3384.3
+                  },
+                  "radius_px": 1069.8
+                }
+              },
+              "accepted_mask": {
+                "shape": "circle",
+                "coordinate_space": "camera_native_pixels",
+                "center_px": {
+                  "x": 3383.9,
+                  "y": 3384.3
+                },
+                "radius_px": 1069.8
+              },
+              "rim_coverage": 0.94,
+              "free_minus_known_radius_px": -0.6
+            }
+          ],
+          "source": {
+            "path": "/home/jeremy/orange_data/calibrations/sessions/calsess_2026_12_20T14_58_00Z_kenji/artifacts/Cam2010093_group_1/top_rim_observations/dishrim_2026-12-20T15_00_12Z_2010093/observation.json",
+            "sha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "intended_recording_relative_path": "recording_geometry_assets/cameras/Cam2010093/physical_registration/observation.json"
+          },
+          "acceptance": {
+            "basis": "operator_review",
+            "accepted_at_utc": "2026-12-20T15:01:03Z",
+            "requester": {
+              "transport": "gui_panel",
+              "user": "delahantyj"
+            }
+          },
+          "available_for_downstream_detection_gating": true,
+          "active_in_orange_live_detection_pipeline": false,
+          "active_in_orange_neural_input_mask": false,
+          "gating_semantics": "orange_arena_assignment_v1_against_arena_group"
+        },
+        "status": "selected_resolved"
+      }
+    },
+    "captured_at_utc": "2026-12-20T15:20:00Z",
+    "errors": [],
+    "invalid_selected_camera_count": 0,
+    "participating_cameras_only": true,
+    "recording_blocked": false,
+    "schema_id": "orange.recording.physical_registration_geometry",
+    "schema_version": 2,
+    "selected_camera_count": 1,
+    "selection_authority": "orange_active_physical_registration_pointer",
+    "selection_policy": "exact_per_camera_pointer_revalidated_at_recording_prearm",
+    "status": "selected_resolved",
+    "warnings": []
+  },
+  "recording_policy": {
+    "citrus_metadata_optional": true,
+    "citrus_runtime_optional": true,
+    "missing_or_invalid_metadata_action": "record_status_and_continue",
+    "recording_blocked": false
+  },
+  "runtime_participation": {},
+  "schema_id": "orange.recording.geometry_contract",
+  "schema_version": 4,
+  "selection": {
+    "configured": true,
+    "experimental_area_owner": "selected_canvas",
+    "projection_geometry_authority_canvas_name": "omnifin0_arena_groups_16",
+    "projection_geometry_authority_mode": "local_canvas",
+    "rig_id": "omnifin0",
+    "selected_canvas_config_path": "/home/jeremy/citrus/targets/rigs/omnifin0/omnifin0_arena_groups_16/omnifin0_arena_groups_16.json",
+    "selected_canvas_name": "omnifin0_arena_groups_16",
+    "source": "explicit_recording_environment"
+  },
+  "sources": {},
+  "status": "resolved",
+  "tank_designs": {},
+  "warnings": []
+}

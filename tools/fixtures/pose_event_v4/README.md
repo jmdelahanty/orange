@@ -116,7 +116,9 @@ subject crop video it is at (`pose_crop.x_px + kx - subject_crop.x_px`,
     (x 4128);
   - `frame_no_selection.json`: R 1400, the yolo_event v6 `frame_no_detections`; all four
     regions `no_selection`, latencies still present because the frame went through the pose stage.
-- `invalid/` (20): each breaks exactly one rule, which its file name states.
+- `invalid/` (22): each breaks exactly one rule, which its file name states. Two refuse a group
+  of one (Jeremy, 2026-12-20): `header_region_count_1_group_refused` and
+  `frame_regions_one_entry`.
 
 Crop windows were computed from the yolo_event v6 fixture boxes and the `stream_rect`s of
 `tools/fixtures/arena_group_v1/valid/four_dishes.json`. Keypoints, latencies, model identity and

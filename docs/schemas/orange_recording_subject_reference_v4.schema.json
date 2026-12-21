@@ -612,7 +612,7 @@
           "propertyNames": {
             "pattern": "^(?:[1-9]|1[0-6])(?![\\s\\S])"
           },
-          "minProperties": 1,
+          "minProperties": 2,
           "maxProperties": 16,
           "additionalProperties": {
             "$ref": "#/$defs/region_reference"

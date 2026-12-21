@@ -188,7 +188,7 @@ transform and the limits. It is in the file and in the rim observation v5.
     `cameras.<serial>.arena_group`'s, and its `recording_snapshot_group_entry` equals the
     per-camera daily entry's `recording_snapshot_entry`;
   - the file at `relative_path` is the one the assets manifest lists, with the same sha256.
-- **At least two regions (pending Jeremy).** A single dish uses `arena_layout` `single_dish`; a
+- **At least two regions (decided by Jeremy, 2026-12-20).** A well group's `wells` also has at least two entries (`invalid/well_group_one_well_refused.json`). A single dish uses `arena_layout` `single_dish`; a
   one-region group is refused (`minProperties: 2`), so a group of one never mints a different
   Palette id from the same dish recorded as single-dish (Palette's Q4 choice, 2026-12-20).
 - **Region values and keys:**
@@ -250,8 +250,9 @@ one rule, which its name states.
     by Orange, see version gating).
 
   The three group fixtures each carry a v3 daily entry for 2010093.
-- `invalid/` (44): the 28 earlier files, 11 that each break one daily-registration rule, and 5
-  added with the h5 review (2026-12-20):
+- `invalid/` (45): the 28 earlier files, 11 that each break one daily-registration rule, 5
+  added with the h5 review (2026-12-20), and `well_group_one_well_refused` (a well group has at
+  least two wells; Jeremy, 2026-12-20). The h5 additions:
   - `daily_resolver_missing`: no top-level `daily_registration_geometry`;
   - `daily_resolver_schema_version_2`;
   - `daily_resolver_group_camera_with_arena_id`: a group resolver record with a camera-level

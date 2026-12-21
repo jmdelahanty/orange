@@ -62,7 +62,7 @@ v2 is `agent-contracts` `orange-palette/recording_start_declaration_v2/` (Orange
   are all v2-shape is written as v2, because the subject confirmation's version follows the
   declaration's (confirmation W1) and Palette compares a run spec's `fixed.declaration` with the
   confirmation's copy byte for byte.
-- **Two regions or more (pending Jeremy).** `regions` has at least two entries (`minItems: 2`).
+- **Two regions or more (decided by Jeremy, 2026-12-20).** `regions` has at least two entries (`minItems: 2`).
   A single dish is declared with a v2-shape entry; a one-region group is refused (Palette's Q4
   choice, 2026-12-20).
 - **G4** `default` applies field by field to every region, as it does to a v2-shape camera; the

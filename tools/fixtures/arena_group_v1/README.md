@@ -16,7 +16,8 @@ have not agreed to it.
   `minItems: 2`. A single dish uses `arena_layout` `single_dish` and keeps Palette's v2
   identity; a one-region group is refused, so the same dish never mints a different id depending
   on how it was recorded. The former `valid/one_dish.json` is now
-  `invalid/one_region_group_refused.json`.
+  `invalid/one_region_group_refused.json`. The part's `wells` also has at least two entries
+  (`invalid/part_one_well_refused.json`).
 - Checked by the writer and readers, not by jsonschema: region_id values unique and 1..N in
   `camera_row_major_v1` order; well_id values unique and present in `part.wells`; arena_id values
   unique; circles, detection circles and stream rectangles inside the source frame, and each

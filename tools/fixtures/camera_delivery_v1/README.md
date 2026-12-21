@@ -149,7 +149,10 @@ The schema itself enforces the following:
   - `single_dish_camera_rolling_clips`: Cam2010094 without a group. YOLO v5, pose v3, crop
     ledger v1, two rolling clips with full-frame and crop media under `other_files`, and
     `arena_group`, `regions` and `children` null.
-- `invalid/` (21 files): each breaks exactly one rule, which its name states. Each gives exactly
+- `invalid/` (23 files): each breaks exactly one rule, which its name states. Two refuse a
+  group of one (Jeremy, 2026-12-20): `region_count_1_group_refused` and
+  `regions_one_entry_group_refused` (`region_count` minimum 2, `region_ids` and `regions`
+  minItems 2, `children` minItems 4). Each gives exactly
   one jsonschema error.
 
 Everything under `valid/` validates and everything under `invalid/` fails, both in jsonschema
