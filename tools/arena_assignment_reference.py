@@ -16,7 +16,8 @@ import struct
 import sys
 from pathlib import Path
 
-OUTCOME_CODES = {"assigned": 0, "outside": 1, "dead_zone": 2, "ambiguous": 3, "invalid": 4}
+# Code 2 (the former dead_zone) is retired and never emitted (2026-12-20).
+OUTCOME_CODES = {"assigned": 0, "outside": 1, "ambiguous": 3, "invalid": 4}
 DEFAULT_CASES = Path(__file__).resolve().parent / "fixtures" / "arena_assignment_v1" / "conformance_cases.json"
 
 
@@ -37,23 +38,21 @@ def assign(box: dict, width_px: int, height_px: int, regions: list[dict]) -> dic
     cy = y + h / 2.0
     if not (math.isfinite(cx) and math.isfinite(cy) and 0.0 <= cx < width_px and 0.0 <= cy < height_px):
         return invalid
-    inside, dead_zone, best = [], [], -math.inf
+    # Detection circle: radius + centroid_gate_outset (>= 0), concentric with the fitted rim, as the
+    # single-dish gate bounding_box_centroid_inside_valid_detection_region (Jeremy 2026-12-20).
+    inside, best = [], -math.inf
     for region in regions:
         dx = cx - float(region["center_x_px"])
         dy = cy - float(region["center_y_px"])
         d = math.sqrt(dx * dx + dy * dy)
-        valid_radius = float(region["radius_px"]) - float(region["dead_zone_inset_px"])
-        if d <= valid_radius:
+        detection_radius = float(region["radius_px"]) + float(region["centroid_gate_outset_px"])
+        if d <= detection_radius:
             inside.append(region["region_id"])
-        elif d <= float(region["radius_px"]):
-            dead_zone.append(region["region_id"])
-        best = max(best, valid_radius - d)
+        best = max(best, detection_radius - d)
     if len(inside) == 1:
         outcome, region_id, candidates = "assigned", inside[0], inside
     elif len(inside) > 1:
         outcome, region_id, candidates = "ambiguous", None, sorted(inside)
-    elif dead_zone:
-        outcome, region_id, candidates = "dead_zone", None, sorted(dead_zone)
     else:
         outcome, region_id, candidates = "outside", None, []
     return {"outcome": outcome, "outcome_code": OUTCOME_CODES[outcome], "region_id": region_id,
@@ -76,7 +75,7 @@ def check(path: Path) -> int:
     failures = 0
     for set_name, regions in doc["region_sets"].items():
         for region in regions:
-            for key in ("center_x_px", "center_y_px", "radius_px", "dead_zone_inset_px"):
+            for key in ("center_x_px", "center_y_px", "radius_px", "centroid_gate_outset_px"):
                 if not float32_exact(region[key]):
                     print(f"[FAIL] region set {set_name}: {key} {region[key]} is not exact in float32")
                     failures += 1

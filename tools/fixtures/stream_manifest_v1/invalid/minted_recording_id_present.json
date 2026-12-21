@@ -20,7 +20,7 @@
   },
   "arena_group": {
     "fit_relative_path": "recording_geometry_assets/arena_groups/Cam2010093_group_1.json",
-    "fit_sha256": "sha256:04c0db7be78486c08454b31c7216b68969aa40d6c476cc7675662f600dc659ae",
+    "fit_sha256": "sha256:8fa076e6707474ae8b8bb502161894593a28d167f09c79238640ca9cab5eaa84",
     "canvas_id": "omnifin0_arena_groups_16",
     "canvas_sha256": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
     "assignment_rule": {
@@ -37,7 +37,7 @@
       "rim_coverage": 0.94,
       "free_minus_known_radius_px": -0.6,
       "residual_px": 0.24,
-      "dead_zone_inset_px": 40.0,
+      "centroid_gate_outset_px": 25.0,
       "stream_rect": {
         "x_px": 2256,
         "y_px": 2256,

@@ -59,7 +59,9 @@ drift.
 ## Choices
 
 - **Every box is kept, masked or unassigned.** Palette: "a box with no single region (outside,
-  dead zone, ambiguous, invalid) belongs to the camera parent, never to an arena recording". The
+  ambiguous, invalid) belongs to the camera parent, never to an arena recording". (The first
+  draft's dead zone is gone since 2026-12-20: a box past the fitted rim but inside the region's
+  outward centroid-gate band is assigned, as for a single dish.) The
   log keeps every raw box with its assignment, so the parent's boxes are on the same line as the
   arena boxes. The alternative, v5's downstream list plus assignments on `outside_detections`,
   would split one frame's boxes over two lists and, in audit mode, list a box twice.
@@ -100,8 +102,10 @@ drift.
 
 - `valid/` (10): `session_header.json` (filter on, region_count 4),
   `session_header_target_filter_off.json`, `spatial_mask_policy.json`, `target_filter_policy.json`,
-  `frame_four_larvae_assigned.json` (one larva per region), `frame_outside_dead_zone_invalid.json`
-  (two assigned boxes plus an outside, a dead-zone and an invalid box: centroid off the frame),
+  `frame_four_larvae_assigned.json` (one larva per region), `frame_outside_wall_band_invalid.json`
+  (three assigned boxes, one of them 20 px past region 1's fitted rim and inside its 25 px
+  outward band, so region 1 has two eligible boxes; plus an outside and an invalid box: centroid
+  off the frame),
   `frame_no_detections.json`, `frame_two_boxes_one_region.json` (the higher confidence is
   selected), `frame_spatial_mask_rejected_box.json`, `frame_target_filter_off.json`.
 - `invalid/` (20): each breaks exactly one rule, named in the file name.

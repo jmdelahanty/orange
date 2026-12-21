@@ -82,7 +82,7 @@
       "rim_coverage": 0.94,
       "free_minus_known_radius_px": -0.6,
       "residual_px": 0.08,
-      "dead_zone_inset_px": 40.0,
+      "centroid_gate_outset_px": 25.0,
       "stream_rect": {
         "x_px": 0.5,
         "y_px": 0,
@@ -100,7 +100,7 @@
       "rim_coverage": 0.94,
       "free_minus_known_radius_px": -0.6,
       "residual_px": 0.18,
-      "dead_zone_inset_px": 40.0,
+      "centroid_gate_outset_px": 25.0,
       "stream_rect": {
         "x_px": 2256,
         "y_px": 0,
@@ -118,7 +118,7 @@
       "rim_coverage": 0.94,
       "free_minus_known_radius_px": -0.6,
       "residual_px": 0.18,
-      "dead_zone_inset_px": 40.0,
+      "centroid_gate_outset_px": 25.0,
       "stream_rect": {
         "x_px": 0,
         "y_px": 2256,
@@ -136,7 +136,7 @@
       "rim_coverage": 0.94,
       "free_minus_known_radius_px": -0.6,
       "residual_px": 0.24,
-      "dead_zone_inset_px": 40.0,
+      "centroid_gate_outset_px": 25.0,
       "stream_rect": {
         "x_px": 2256,
         "y_px": 2256,

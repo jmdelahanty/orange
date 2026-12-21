@@ -54,7 +54,7 @@ int main(int argc, char** argv)
         for (const auto& r : doc.at("region_sets").at(c.at("regions").get<std::string>())) {
             regions.push_back({r.at("region_id").get<int>(), r.at("center_x_px").get<double>(),
                                r.at("center_y_px").get<double>(), r.at("radius_px").get<double>(),
-                               r.at("dead_zone_inset_px").get<double>()});
+                               r.at("centroid_gate_outset_px").get<double>()});
         }
         const auto& b = c.at("box");
         const aa::Result got = aa::Assign({number(b.at("x")), number(b.at("y")), number(b.at("w")), number(b.at("h"))},

@@ -162,7 +162,7 @@ are restated. The documents they admit are the same, except where noted.
 ## Copy, not reference, for region values
 
 Every region's `well_id`, `arena_id`, fitted circle (`center_x_px`, `center_y_px`, `radius_px`),
-`dead_zone_inset_px` and `stream_rect` are **copied** from `arena_group.json`, with the same field
+`centroid_gate_outset_px` and `stream_rect` are **copied** from `arena_group.json`, with the same field
 names and values, and the file's `sha256` is pinned beside them.
 
 Why copy:
@@ -201,7 +201,7 @@ transform and the limits. It is in the file and in the rim observation v5.
   - `arena_id` is unique across the recording's cameras and regions.
 - **Region geometry:**
   - `stream_rect` width and height are even, and the rectangle lies inside the frame;
-  - `dead_zone_inset_px` < `radius_px`.
+  - no two regions' detection circles (`radius_px` + `centroid_gate_outset_px`) touch or overlap.
 - **The group and the v5 entry agree:**
   - `arena_group.registration_id` equals the v5 entry's `registration_id`;
   - the v5 entry's `wells[].well_id` are exactly the regions' `well_id`s;
@@ -277,7 +277,7 @@ one rule, which its name states.
 Where the values come from:
 
 - **The group camera:** from `tools/fixtures/arena_group_v1/valid/four_dishes.json`.
-  - `arena_group.sha256` is that file's real sha256 (`sha256:04c0db7b…`). If the file changes,
+  - `arena_group.sha256` is that file's real sha256 (`sha256:8fa076e6…`). If the file changes,
     the fixtures must be regenerated.
   - The path is the canonical `recording_geometry_assets/arena_groups/Cam2010093_group_1.json`.
 - **The single-dish camera and the shared top-level blocks:** from the agent-contracts v3 fixtures

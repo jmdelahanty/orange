@@ -9,7 +9,7 @@
   "arena_layout": "arena_group",
   "arena_group": {
     "arena_group_id": "group_1",
-    "fit_sha256": "sha256:04c0db7be78486c08454b31c7216b68969aa40d6c476cc7675662f600dc659ae",
+    "fit_sha256": "sha256:8fa076e6707474ae8b8bb502161894593a28d167f09c79238640ca9cab5eaa84",
     "region_count": 17,
     "region_ids": [
       1,
@@ -61,8 +61,8 @@
     "arena_group_fit": {
       "relative_path": "recording_geometry_assets/arena_groups/Cam2010093_group_1.json",
       "exists": true,
-      "size_bytes": 3646,
-      "sha256": "sha256:04c0db7be78486c08454b31c7216b68969aa40d6c476cc7675662f600dc659ae",
+      "size_bytes": 3670,
+      "sha256": "sha256:8fa076e6707474ae8b8bb502161894593a28d167f09c79238640ca9cab5eaa84",
       "content_schema": {
         "schema_id": "orange.arena_group",
         "schema_version": 1
@@ -281,7 +281,7 @@
       "stream_kind": "arena_region",
       "stream_id": "Cam2010093_arena_r4",
       "manifest_relative_path": "arena_streams/Cam2010093_group_1_r4/Cam2010093_arena_r4_stream_manifest.json",
-      "manifest_sha256": "sha256:ae599cc1c6d165e6ef61efc877d0e8a427c8f0dc04211a4e7dc22f284fb5966a",
+      "manifest_sha256": "sha256:50322a57e55a68bd111189990ab5d75b391ac3960d09cf51d2800fe8eecacbc6",
       "declared_outcome": "finalized",
       "failure": null
     },
@@ -291,7 +291,7 @@
       "stream_kind": "subject_crop",
       "stream_id": "Cam2010093_subject_r4",
       "manifest_relative_path": "arena_streams/Cam2010093_group_1_r4/Cam2010093_subject_r4_stream_manifest.json",
-      "manifest_sha256": "sha256:90998d6c335a1df457e4a514245951e6b03e3d110afc11e5a399f8bcbff8e924",
+      "manifest_sha256": "sha256:841a00c65ddc7892c7fd4fa2be5e461c9ae7e1db546716a5230e1cb0ed440733",
       "declared_outcome": "finalized",
       "failure": null
     }

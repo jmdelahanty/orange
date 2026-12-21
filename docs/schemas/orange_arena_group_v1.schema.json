@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "orange.arena_group.v1",
   "title": "Orange arena group fit (version 1 DRAFT)",
-  "description": "DRAFT 2026-12-20 (arena groups, design doc Phase 1); not written by Orange yet and not agreed with Palette or Citrus. One camera's arena-group fit: several dishes (wells) of one physical group part under one camera, each fitted from the same source frame of one daily registration and confirmed once. The file is immutable once written: its sha256 (raw bytes) is the group-fit digest that the recording, the YOLO event log header, the stream manifests and Citrus (handed path and sha256 at START) name. Per-recording facts (which subject is in which arena) are not here; they belong to the start declaration. Rules jsonschema cannot state, checked by the Orange writer and readers: region_id values are unique and run 1..N in the ordering rule's order; well_id values are unique and each names a well of the part; arena_id values are unique; every circle and stream_rect lies inside the source frame; dead_zone_inset_px is smaller than radius_px; no two circles overlap (centre distance at least the sum of the radii: wells of one part cannot overlap, so an overlapping fit is wrong and refused). The assignment rule's ambiguous outcome therefore never happens with a written fit; it is kept for safety and tested in the conformance cases. A group has at least two regions (pending Jeremy, Palette's Q4 choice 2026-12-20): a single dish uses arena_layout single_dish and keeps Palette's v2 identity; a one-region group is refused, so a group of one never mints a different id from the same dish recorded as single_dish.",
+  "description": "DRAFT 2026-12-20 (arena groups, design doc Phase 1); not written by Orange yet and not agreed with Palette or Citrus. One camera's arena-group fit: several dishes (wells) of one physical group part under one camera, each fitted from the same source frame of one daily registration and confirmed once. The file is immutable once written: its sha256 (raw bytes) is the group-fit digest that the recording, the YOLO event log header, the stream manifests and Citrus (handed path and sha256 at START) name. Per-recording facts (which subject is in which arena) are not here; they belong to the start declaration. Rules jsonschema cannot state, checked by the Orange writer and readers: region_id values are unique and run 1..N in the ordering rule's order; well_id values are unique and each names a well of the part; arena_id values are unique; every circle and stream_rect lies inside the source frame; no two detection circles touch or overlap: for every pair of regions the centre distance is greater than the sum of their detection radii (radius_px + centroid_gate_outset_px); wells of one part cannot overlap, so such a fit is wrong and refused. The assignment rule's ambiguous outcome therefore never happens with a written fit; it is kept for safety and tested in the conformance cases. Every detection circle lies inside the source frame and inside the region's stream_rect. A group has at least two regions (pending Jeremy, Palette's Q4 choice 2026-12-20): a single dish uses arena_layout single_dish and keeps Palette's v2 identity; a one-region group is refused, so a group of one never mints a different id from the same dish recorded as single_dish.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -316,7 +316,7 @@
         "rim_coverage",
         "free_minus_known_radius_px",
         "residual_px",
-        "dead_zone_inset_px",
+        "centroid_gate_outset_px",
         "stream_rect"
       ],
       "properties": {
@@ -360,10 +360,11 @@
           "type": "number",
           "minimum": 0
         },
-        "dead_zone_inset_px": {
-          "description": "Width of the band just inside the rim where a box is dead_zone, not inside (orange.arena_assignment v1).",
+        "centroid_gate_outset_px": {
+          "description": "Outward offset of the region's detection circle past the fitted rim (orange.arena_assignment v1: inside when d <= radius_px + centroid_gate_outset_px). The single-dish centroid-gate outset, same value and source: src/yolo_spatial_mask.h kDefaultCentroidGateOutsetPx = 25 px (Jeremy 2026-11-23; override ORANGE_YOLO_SPATIAL_MASK_GATE_OUTSET_PX), recorded per region at fit time so readers never depend on the runtime default. Replaces the first draft's inward dead_zone_inset_px (Jeremy 2026-12-20: wall behaviour matters).",
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 500
         },
         "stream_rect": {
           "description": "The whole-arena stream's fixed rectangle in source pixels (even sizes, as the encoder needs).",

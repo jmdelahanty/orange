@@ -70,7 +70,7 @@
         "candidate_region_ids": [
           3
         ],
-        "boundary_distance_px": 129.8
+        "boundary_distance_px": 194.8
       }
     },
     {
@@ -90,7 +90,7 @@
         "candidate_region_ids": [
           4
         ],
-        "boundary_distance_px": 929.8
+        "boundary_distance_px": 994.8
       }
     }
   ],

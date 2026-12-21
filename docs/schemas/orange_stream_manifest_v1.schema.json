@@ -457,7 +457,7 @@
         "rim_coverage",
         "free_minus_known_radius_px",
         "residual_px",
-        "dead_zone_inset_px",
+        "centroid_gate_outset_px",
         "stream_rect"
       ],
       "properties": {
@@ -503,9 +503,10 @@
           "type": "number",
           "minimum": 0
         },
-        "dead_zone_inset_px": {
+        "centroid_gate_outset_px": {
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "description": "Copied from the fit's region (orange.arena_group v1 centroid_gate_outset_px): outward offset of the region's detection circle past the fitted rim, the single-dish centroid-gate outset (25 px by default)."
         },
         "stream_rect": {
           "$ref": "#/$defs/rect"

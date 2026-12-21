@@ -51,7 +51,7 @@
         "candidate_region_ids": [
           1
         ],
-        "boundary_distance_px": 806.193
+        "boundary_distance_px": 871.193
       }
     },
     {
@@ -69,7 +69,7 @@
         "outcome_code": 1,
         "region_id": 1,
         "candidate_region_ids": [],
-        "boundary_distance_px": -565.079
+        "boundary_distance_px": -500.079
       }
     },
     {
@@ -83,13 +83,13 @@
       "spatial_mask_kept": true,
       "arena_assignment": {
         "source_detection_index": 2,
-        "outcome": "dead_zone",
-        "outcome_code": 2,
-        "region_id": null,
+        "outcome": "assigned",
+        "outcome_code": 0,
+        "region_id": 1,
         "candidate_region_ids": [
           1
         ],
-        "boundary_distance_px": -20.2
+        "boundary_distance_px": 44.8
       }
     },
     {
@@ -127,7 +127,7 @@
         "candidate_region_ids": [
           2
         ],
-        "boundary_distance_px": 605.536
+        "boundary_distance_px": 670.536
       }
     }
   ],
@@ -139,7 +139,7 @@
   "regions": [
     {
       "region_id": 1,
-      "eligible_detection_count": 1,
+      "eligible_detection_count": 2,
       "selected_source_detection_index": 0,
       "target_filter": {
         "policy_generation": 1,

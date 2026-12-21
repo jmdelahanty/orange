@@ -7,7 +7,7 @@
       "arena_group": {
         "arena_group_id": "group_1",
         "relative_path": "recording_geometry_assets/arena_groups/Cam2010093_group_1.json",
-        "sha256": "04c0db7be78486c08454b31c7216b68969aa40d6c476cc7675662f600dc659ae",
+        "sha256": "8fa076e6707474ae8b8bb502161894593a28d167f09c79238640ca9cab5eaa84",
         "registration_id": "daily_2026_12_20T150000Z_2010093",
         "part": {
           "part_id": "four_dish_group_40mm_v1",
@@ -30,7 +30,7 @@
             "center_x_px": 1128.4,
             "center_y_px": 1127.9,
             "radius_px": 1069.8,
-            "dead_zone_inset_px": 40.0,
+            "centroid_gate_outset_px": 25.0,
             "stream_rect": {
               "x_px": 0,
               "y_px": 0,
@@ -45,7 +45,7 @@
             "center_x_px": 3384.1,
             "center_y_px": 1128.6,
             "radius_px": 1069.8,
-            "dead_zone_inset_px": 40.0,
+            "centroid_gate_outset_px": 25.0,
             "stream_rect": {
               "x_px": 2256,
               "y_px": 0,
@@ -60,7 +60,7 @@
             "center_x_px": 1127.6,
             "center_y_px": 3383.8,
             "radius_px": 1069.8,
-            "dead_zone_inset_px": 40.0,
+            "centroid_gate_outset_px": 25.0,
             "stream_rect": {
               "x_px": 0,
               "y_px": 2256,
@@ -75,7 +75,7 @@
             "center_x_px": 3383.9,
             "center_y_px": 3384.3,
             "radius_px": 1069.8,
-            "dead_zone_inset_px": 40.0,
+            "centroid_gate_outset_px": 25.0,
             "stream_rect": {
               "x_px": 2256,
               "y_px": 2256,

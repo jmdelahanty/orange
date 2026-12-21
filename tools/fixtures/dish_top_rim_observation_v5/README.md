@@ -38,9 +38,10 @@ A camera that is not fitted as a group part keeps writing v3/v4.
 - **Moved into the wells.** The single-dish top-level blocks `circle_detection`,
   `accepted_inner_rim_boundary`, `accepted_mask` and `valid_detection_region` are forbidden at the
   top level.
-- **No `valid_detection_region`.** Groups have none: detections are assigned by
-  `orange.arena_assignment` v1, using each region's inward `dead_zone_inset_px`, not gated by an
-  outward centroid circle.
+- **No top-level `valid_detection_region`.** Detections are assigned by
+  `orange.arena_assignment` v1: each region's detection circle is its fitted rim widened by the
+  region's `centroid_gate_outset_px`, the single-dish outward centroid-gate convention (Jeremy
+  2026-12-20; the first draft's inward dead zone is gone).
 - **Not written for groups:** `compatibility_exports` (the single-dish Palette mask v2) and
   `arena_context`.
 - **Unchanged and not restated** (the top level stays open, as in v4): `artifacts`,
