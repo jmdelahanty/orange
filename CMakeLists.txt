@@ -1498,6 +1498,19 @@ if(BUILD_TESTING)
     add_test(NAME worker_entry_handoff_tsan_hammer
         COMMAND ${ORANGE_TSAN_TEST_LAUNCHER} $<TARGET_FILE:worker_entry_handoff_tsan_hammer>)
 
+    # The real recording_ingress.cpp; the test defines the CUDA/SDK/encoder
+    # symbols it needs, so no GPU or camera library is linked.
+    add_executable(recording_ingress_drain_tests
+        "tools/recording_ingress_drain_tests.cpp"
+        "${SRC_DIR}/recording_ingress.cpp"
+        "${SRC_DIR}/offthreadmachine.cpp"
+    )
+    target_include_directories(recording_ingress_drain_tests PRIVATE ${ORANGE_COMMON_INCLUDE_DIRS})
+    target_compile_features(recording_ingress_drain_tests PRIVATE cxx_std_17)
+    target_link_libraries(recording_ingress_drain_tests PRIVATE Threads::Threads)
+    add_test(NAME recording_ingress_drain_tests
+        COMMAND ${ORANGE_TSAN_TEST_LAUNCHER} $<TARGET_FILE:recording_ingress_drain_tests>)
+
     if(ORANGE_ENABLE_TSAN)
         # Host-only targets that exercise cross-thread code paths. CUDA and
         # SDK-linked targets are deliberately excluded: TSan cannot instrument
@@ -1508,7 +1521,8 @@ if(BUILD_TESTING)
                 synthetic_pipeline_tests
                 worker_entry_ownership_core_host_tests
                 worker_entry_ownership_tsan_hammer
-                worker_entry_handoff_tsan_hammer)
+                worker_entry_handoff_tsan_hammer
+                recording_ingress_drain_tests)
             target_compile_options(${_tsan_target} PRIVATE -fsanitize=thread -g -O1)
             target_link_options(${_tsan_target} PRIVATE -fsanitize=thread)
         endforeach()

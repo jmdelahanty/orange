@@ -238,12 +238,11 @@ public:
     }
 
     double fps() const { return current_fps_.load(std::memory_order_relaxed); }
-    bool IsDrained()
+    // Called from the main and acquisition threads: reads counters only. The
+    // socket and receive_buffer_ belong to the worker thread, whose loop polls
+    // for RELEASE lines every pass while any entry is pending.
+    bool IsDrained() const
     {
-        if (in_flight_.load(std::memory_order_relaxed) == 0 &&
-            pending_release_count() > 0) {
-            poll_protocol_lines(false);
-        }
         return in_flight_.load(std::memory_order_relaxed) == 0 &&
                GetCountQueueIn() == 0 &&
                pending_release_count() == 0;
