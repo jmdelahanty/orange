@@ -35,6 +35,81 @@ inline bool EnvFlag(const char* name, bool default_on)
            normalized != "no";
 }
 
+// How YOLOv8::make_pipe creates the detector's CUDA stream.
+struct DetectorStreamFlags {
+    // ORANGE_YOLO_STREAM_PRIORITY: "high", "low" or an integer. Unset or not
+    // recognised: "0", which is the least priority on NVIDIA devices.
+    std::string priority = "0";
+    bool nonblocking = false;
+    // True when only the fused frame graph made the stream non-blocking.
+    bool nonblocking_forced_by_fused_frame = false;
+};
+
+inline DetectorStreamFlags ResolveDetectorStream()
+{
+    // Only "0" means off for these two reads (not EnvFlag's "off" and "no").
+    const auto set_and_not_zero = [](const char* name) {
+        const char* env = std::getenv(name);
+        return env && *env && std::strcmp(env, "0") != 0;
+    };
+    DetectorStreamFlags stream;
+    if (const char* env = std::getenv("ORANGE_YOLO_STREAM_PRIORITY"); env && *env) {
+        if (std::strcmp(env, "high") == 0 || std::strcmp(env, "low") == 0) {
+            stream.priority = env;
+        } else {
+            char* end = nullptr;
+            const long parsed = std::strtol(env, &end, 10);
+            if (end != env && *end == '\0') {
+                stream.priority = std::to_string(parsed);
+            }
+        }
+    }
+    stream.nonblocking = set_and_not_zero("ORANGE_YOLO_STREAM_NONBLOCKING");
+    // The fused frame graph (step 3) is captured on this stream. A
+    // legacy-blocking stream inherits an implicit dependency on any
+    // other thread's null-stream work during capture, which invalidates
+    // it (seen as TensorRT "previous error during capture"), so the
+    // stream must be non-blocking on that path.
+    if (!stream.nonblocking && set_and_not_zero("ORANGE_ANALYTICS_FUSED_FRAME")) {
+        stream.nonblocking = true;
+        stream.nonblocking_forced_by_fused_frame = true;
+    }
+    return stream;
+}
+
+// The CUDA priority for DetectorStreamFlags::priority, limited to the device's
+// range (greatest is the most negative number, least is 0).
+inline int DetectorStreamPriorityValue(const std::string& priority, int least, int greatest)
+{
+    if (priority == "high") {
+        return greatest;
+    }
+    if (priority == "low") {
+        return least;
+    }
+    const long value = std::strtol(priority.c_str(), nullptr, 10);
+    return static_cast<int>(std::max<long>(greatest, std::min<long>(least, value)));
+}
+
+// Whether YoloWorker writes Cam*_yolo_perf.csv, and every how many frames.
+struct PerfLogFlags {
+    bool enabled = true;
+    int sample_rate = 1;
+};
+
+inline PerfLogFlags ResolvePerfLog()
+{
+    PerfLogFlags perf;
+    // Parsed as a number: "0" and any text that is not a number turn it off.
+    if (const char* env = std::getenv("ORANGE_YOLO_PERF_LOG")) {
+        perf.enabled = std::atoi(env) != 0;
+    }
+    if (const char* env = std::getenv("ORANGE_YOLO_PERF_SAMPLE")) {
+        perf.sample_rate = std::max(1, std::atoi(env));
+    }
+    return perf;
+}
+
 struct ResolvedFlags {
     // ORANGE_YOLO_SYNC_EVENT: wait for inference with cudaEventSynchronize
     // instead of polling cudaStreamQuery with usleep(100). Default on since
@@ -78,9 +153,8 @@ struct ResolvedFlags {
     // analytics stream then never waits for the copy, which runs slow while
     // the die's encoder reads the pool (the recorder-on tail, 2026-09-18).
     bool copy_stream = false;
-    // ORANGE_YOLO_STREAM_PRIORITY: "high" (default), "low", or an integer.
-    std::string stream_priority = "high";
-    // ORANGE_YOLO_STREAM_NONBLOCKING: create the YOLO stream non-blocking.
+    // The detector's stream, from ResolveDetectorStream().
+    std::string stream_priority = "0";
     bool stream_nonblocking = false;
     // ORANGE_YOLO_GPU_TIMING: record CUDA events around the ingress wait,
     // preprocess, and the TensorRT graph on the YOLO stream, and around the
@@ -90,9 +164,9 @@ struct ResolvedFlags {
     // happen after the completion wait the worker already does, so the cost
     // is six event records per frame.
     bool gpu_timing = true;
-    // ORANGE_YOLO_PERF_LOG / ORANGE_YOLO_PERF_SAMPLE.
-    bool perf_log = false;
-    int perf_sample = 0;
+    // ORANGE_YOLO_PERF_LOG / ORANGE_YOLO_PERF_SAMPLE, from ResolvePerfLog().
+    bool perf_log = true;
+    int perf_sample = 1;
 };
 
 inline ResolvedFlags Resolve()
@@ -108,15 +182,13 @@ inline ResolvedFlags Resolve()
     flags.copy_after_pose = EnvFlag("ORANGE_ANALYTICS_COPY_AFTER_POSE", true);
     flags.fused_frame = EnvFlag("ORANGE_ANALYTICS_FUSED_FRAME", false);
     flags.copy_stream = EnvFlag("ORANGE_ANALYTICS_COPY_STREAM", false);
-    if (const char* env = std::getenv("ORANGE_YOLO_STREAM_PRIORITY"); env && *env) {
-        flags.stream_priority = env;
-    }
-    flags.stream_nonblocking = EnvFlag("ORANGE_YOLO_STREAM_NONBLOCKING", false);
+    const DetectorStreamFlags stream = ResolveDetectorStream();
+    flags.stream_priority = stream.priority;
+    flags.stream_nonblocking = stream.nonblocking;
     flags.gpu_timing = EnvFlag("ORANGE_YOLO_GPU_TIMING", true);
-    flags.perf_log = EnvFlag("ORANGE_YOLO_PERF_LOG", false);
-    if (const char* env = std::getenv("ORANGE_YOLO_PERF_SAMPLE"); env && *env) {
-        flags.perf_sample = std::atoi(env);
-    }
+    const PerfLogFlags perf = ResolvePerfLog();
+    flags.perf_log = perf.enabled;
+    flags.perf_sample = perf.sample_rate;
     return flags;
 }
 

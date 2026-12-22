@@ -1,5 +1,6 @@
 // src/yolov8_det.cpp
 #include "yolov8_det.h"
+#include "yolo_runtime_flags.h"
     #include <cstdlib>
 #include <cstring>
 #include <mutex>
@@ -141,46 +142,14 @@ void YOLOv8::make_pipe(bool warmup, int /*max_width*/, int /*max_height*/)
         int least_priority = 0;
         int greatest_priority = 0;
         CHECK(cudaDeviceGetStreamPriorityRange(&least_priority, &greatest_priority));
-        int priority = 0;
-        unsigned int stream_flags = 0;
-        const char* priority_env = std::getenv("ORANGE_YOLO_STREAM_PRIORITY");
-        if (priority_env && *priority_env) {
-            if (std::strcmp(priority_env, "high") == 0) {
-                priority = greatest_priority;
-            } else if (std::strcmp(priority_env, "low") == 0) {
-                priority = least_priority;
-            } else {
-                char* end = nullptr;
-                long parsed = std::strtol(priority_env, &end, 10);
-                if (end != priority_env && *end == '\0') {
-                    if (parsed < greatest_priority) {
-                        parsed = greatest_priority;
-                    } else if (parsed > least_priority) {
-                        parsed = least_priority;
-                    }
-                    priority = static_cast<int>(parsed);
-                }
-            }
-        }
-        const char* nonblocking_env = std::getenv("ORANGE_YOLO_STREAM_NONBLOCKING");
-        if (nonblocking_env && *nonblocking_env && std::strcmp(nonblocking_env, "0") != 0) {
-            stream_flags = cudaStreamNonBlocking;
-        }
-        // The fused frame graph (step 3) is captured on this stream. A
-        // legacy-blocking stream inherits an implicit dependency on any
-        // other thread's null-stream work during capture, which invalidates
-        // it (seen as TensorRT "previous error during capture"), so the
-        // stream must be non-blocking on that path.
-        const char* fused_env = std::getenv("ORANGE_ANALYTICS_FUSED_FRAME");
-        if (fused_env && *fused_env && std::strcmp(fused_env, "0") != 0 &&
-            stream_flags != cudaStreamNonBlocking) {
-            stream_flags = cudaStreamNonBlocking;
+        // The start snapshot seals the same resolved values (yolo_runtime_flags.h).
+        const orange::yolo_flags::DetectorStreamFlags resolved =
+            orange::yolo_flags::ResolveDetectorStream();
+        const int priority = orange::yolo_flags::DetectorStreamPriorityValue(
+            resolved.priority, least_priority, greatest_priority);
+        const unsigned int stream_flags = resolved.nonblocking ? cudaStreamNonBlocking : 0;
+        if (resolved.nonblocking_forced_by_fused_frame) {
             std::cout << "[YOLOv8] Stream created non-blocking for the fused frame graph." << std::endl;
-        }
-        if (priority < greatest_priority) {
-            priority = greatest_priority;
-        } else if (priority > least_priority) {
-            priority = least_priority;
         }
         CHECK(cudaStreamCreateWithPriority(&this->stream, stream_flags, priority));
         std::cout << "[YOLOv8] Stream priority " << priority

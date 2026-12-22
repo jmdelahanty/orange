@@ -11,6 +11,7 @@
 #include "project.h"
 #include "session/recording_observation_identity.h"
 #include "video_capture.h"
+#include "yolo_runtime_flags.h"
 
 #include <cstdlib>
 #include <filesystem>
@@ -1278,6 +1279,123 @@ void test_recording_snapshot_source_streams_follow_record_selection()
     std::filesystem::remove_all(recording_folder);
 }
 
+// session.yolo_worker.runtime_flags must state what the detector runs with:
+// the detector stream (YOLOv8::make_pipe) and the perf log (YoloWorker).
+void test_yolo_runtime_flags_match_detector()
+{
+    ScopedEnv priority_env("ORANGE_YOLO_STREAM_PRIORITY");
+    ScopedEnv nonblocking_env("ORANGE_YOLO_STREAM_NONBLOCKING");
+    ScopedEnv fused_env("ORANGE_ANALYTICS_FUSED_FRAME");
+    ScopedEnv perf_log_env("ORANGE_YOLO_PERF_LOG");
+    ScopedEnv perf_sample_env("ORANGE_YOLO_PERF_SAMPLE");
+
+    const std::filesystem::path recording_folder =
+        std::filesystem::temp_directory_path() /
+        ("orange_yolo_runtime_flags_" +
+         std::to_string(static_cast<long long>(getpid())));
+    const auto sealed_flags = [&]() {
+        std::filesystem::remove_all(recording_folder);
+        std::filesystem::create_directories(recording_folder);
+        CameraParams camera{};
+        camera.camera_serial = "2010095";
+        camera.width = 4512;
+        camera.height = 4512;
+        camera.frame_rate = 100;
+        CameraEachSelect selection{};
+        selection.record = true;
+        require(write_recording_snapshot(
+                    recording_folder.string(), "yolo_runtime_flags", &camera, 1,
+                    recording_folder.parent_path().string(), false, false,
+                    nullptr, "external_ipc", nullptr, 0, &selection),
+                "recording snapshot should write");
+        const nlohmann::json snapshot = nlohmann::json::parse(
+            read_exact_fixture(recording_folder / "recording_snapshot.json"));
+        std::filesystem::remove_all(recording_folder);
+        return snapshot.at("session").at("yolo_worker").at("runtime_flags");
+    };
+    const auto apply = [](ScopedEnv& env, const char* value) {
+        if (value) env.Set(value); else env.Unset();
+    };
+    const auto text = [](const char* value) {
+        return value ? "'" + std::string(value) + "'" : std::string("unset");
+    };
+
+    struct StreamCase {
+        const char* priority;     // nullptr = unset
+        const char* nonblocking;
+        const char* fused;
+        const char* sealed_priority;
+        bool sealed_nonblocking;
+        int stream_priority;      // on a device with range -5 (greatest) .. 0
+    };
+    const StreamCase stream_cases[] = {
+        {nullptr, nullptr, "1", "0", true, 0},  // production, GUI and headless
+        {nullptr, nullptr, nullptr, "0", false, 0},
+        {nullptr, nullptr, "0", "0", false, 0},
+        {nullptr, "1", "0", "0", true, 0},
+        {nullptr, "0", "0", "0", false, 0},
+        {nullptr, "0", "1", "0", true, 0},  // the fused graph forces it on
+        {nullptr, "off", "0", "0", true, 0},  // only "0" is off here
+        {"", "", "", "0", false, 0},
+        {"high", nullptr, "1", "high", true, -5},
+        {"low", nullptr, "1", "low", true, 0},
+        {"-3", nullptr, "1", "-3", true, -3},
+        {"-99", nullptr, "1", "-99", true, -5},
+        {"7", nullptr, "1", "7", true, 0},
+        {"HIGH", nullptr, "1", "0", true, 0},  // not recognised
+        {"3x", nullptr, "1", "0", true, 0},
+    };
+    for (const StreamCase& c : stream_cases) {
+        apply(priority_env, c.priority);
+        apply(nonblocking_env, c.nonblocking);
+        apply(fused_env, c.fused);
+        const std::string label = "priority " + text(c.priority) + ", nonblocking " +
+            text(c.nonblocking) + ", fused " + text(c.fused);
+        const nlohmann::json flags = sealed_flags();
+        require(flags.at("stream_priority") == c.sealed_priority,
+                label + ": sealed stream_priority is " + flags.at("stream_priority").dump());
+        require(flags.at("stream_nonblocking") == c.sealed_nonblocking,
+                label + ": sealed stream_nonblocking is " + flags.at("stream_nonblocking").dump());
+        // What YOLOv8::make_pipe creates the stream with.
+        const auto stream = orange::yolo_flags::ResolveDetectorStream();
+        require(stream.priority == flags.at("stream_priority") &&
+                    stream.nonblocking == flags.at("stream_nonblocking"),
+                label + ": the detector and the snapshot disagree");
+        require(orange::yolo_flags::DetectorStreamPriorityValue(stream.priority, 0, -5) ==
+                    c.stream_priority,
+                label + ": wrong CUDA stream priority");
+    }
+
+    struct PerfCase {
+        const char* log;
+        const char* sample;
+        bool enabled;
+        int rate;
+    };
+    const PerfCase perf_cases[] = {
+        {"1", "1", true, 1},  // production, GUI and headless
+        {nullptr, nullptr, true, 1},
+        {"0", nullptr, false, 1},
+        {"on", nullptr, false, 1},  // parsed as a number
+        {"1", "5", true, 5},
+        {"1", "-2", true, 1},
+    };
+    for (const PerfCase& c : perf_cases) {
+        apply(perf_log_env, c.log);
+        apply(perf_sample_env, c.sample);
+        const std::string label = "perf log " + text(c.log) + ", sample " + text(c.sample);
+        const nlohmann::json flags = sealed_flags();
+        require(flags.at("perf_log") == c.enabled,
+                label + ": sealed perf_log is " + flags.at("perf_log").dump());
+        require(flags.at("perf_sample") == c.rate,
+                label + ": sealed perf_sample is " + flags.at("perf_sample").dump());
+        const auto perf = orange::yolo_flags::ResolvePerfLog();
+        require(perf.enabled == flags.at("perf_log") &&
+                    perf.sample_rate == flags.at("perf_sample"),
+                label + ": the worker and the snapshot disagree");
+    }
+}
+
 }  // namespace
 
 int main()
@@ -1313,6 +1431,7 @@ int main()
          &test_immutable_recording_start_snapshot_is_exact_and_create_once},
         {"recording_snapshot_source_streams_follow_record_selection",
          &test_recording_snapshot_source_streams_follow_record_selection},
+        {"yolo_runtime_flags_match_detector", &test_yolo_runtime_flags_match_detector},
     };
 
     for (const auto& test : tests) {

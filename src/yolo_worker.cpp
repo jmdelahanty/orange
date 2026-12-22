@@ -985,29 +985,6 @@ private:
     std::shared_ptr<orange::timing::LogChannel<YoloPerfRecord>> channel_;
 };
 
-struct YoloPerfConfig {
-    bool enabled = true;
-    int sample_rate = 1;
-};
-
-YoloPerfConfig GetYoloPerfConfig() {
-    static YoloPerfConfig config = []() {
-        YoloPerfConfig cfg;
-        if (const char* env = std::getenv("ORANGE_YOLO_PERF_LOG")) {
-            if (std::atoi(env) == 0) {
-                cfg.enabled = false;
-            }
-        }
-        if (const char* env = std::getenv("ORANGE_YOLO_PERF_SAMPLE")) {
-            int sample = std::atoi(env);
-            if (sample > 1) {
-                cfg.sample_rate = sample;
-            }
-        }
-        return cfg;
-    }();
-    return config;
-}
 } // namespace yolo_perf
 
 YoloWorker::YoloWorker(const char* name,
@@ -1065,7 +1042,7 @@ YoloWorker::YoloWorker(const char* name,
             threadName
         );
 
-        const yolo_perf::YoloPerfConfig perf_cfg = yolo_perf::GetYoloPerfConfig();
+        const orange::yolo_flags::PerfLogFlags perf_cfg = orange::yolo_flags::ResolvePerfLog();
         if (perf_cfg.enabled) {
             perf_logger_ = std::make_unique<yolo_perf::YoloPerfLogger>(
                 associated_camera_params_->camera_serial,
