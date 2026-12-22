@@ -140,6 +140,7 @@ const std::vector<FeatureSpec>& feature_specs()
         {"DecimationVertical", "image_geometry", "SFNC decimation, if exposed; `unsupported` means no subsampling stage exists."},
         {"FrameRate", "exposure_timing", "Applied camera frame rate."},
         {"Exposure", "exposure_timing", "Applied exposure time in the camera node's units."},
+        {"LineTime", "exposure_timing", "Sensor row time in counts of 2.5 ns (camera XML: frame period = LineTime x (Height + 240) / 400 us). Sets readout time and so the camera-to-host delay. Orange reads it and never writes it."},
         {"Gain", "gain", "Emergent digital gain; linear multiplier is Gain/256."},
         {"AutoGain", "gain", "Automatic digital-gain enable state."},
         {"AutoGainSet", "gain", "Automatic-gain target, if supported."},

@@ -2,6 +2,13 @@
 
 Status: measurement and explanation, docs only. Nothing changed.
 
+Corrected 2026-12-22: the camera-to-host stage is sensor readout, not link
+transfer. The original text said the 9.2 ms was set by frame size and link
+speed and left 2.6 ms unexplained. Recordings at 1792 rows showed the delay
+follows the number of rows at the sensor's row time. The measurements in the
+table are unchanged. Evidence and figures: problem-tree node sw-4k1e
+(`~/phd-projects/software`).
+
 ## Summary
 
 A fish's bounding box is available to Citrus about **11.0 ms after the camera
@@ -48,33 +55,52 @@ exposure start and end differ by 0.1 ms. It doesn't stamp at the end of readout.
 
 ## Why camera to host takes 9.2 ms
 
-The frame is 4512 × 4512 Mono8, 20,358,144 bytes. It crosses one 25 Gbit/s
+The frame is 4512 x 4512 Mono8, 20,358,144 bytes. It crosses one 25 Gbit/s
 link per camera (MTU 9000, the camera's maximum packet size,
 `src/camera.cpp:1777`; Orange sets no inter-packet delay).
 
-- **Moving 20.4 MB at 25 Gbit/s takes about 6.6 ms**, including packet and
-  Ethernet overhead (~0.8% at 9000-byte packets). Nothing faster is possible on
-  this link.
-- **The other ~2.6 ms** is sensor readout not overlapped with sending, buffering
-  in the camera, and the NIC and SDK finishing the frame into the GPUDirect
-  ring. The split between these hasn't been measured. Only Emergent could say
-  how much of the readout overlaps the transfer.
+**The sensor reads out one row after another, and that sets the time.**
+
+- The camera's own description file (GenICam XML, dumped 2026-07-24 under
+  `~/orange_data/calibrations/rig_characterization/sensor_pipeline/`) gives
+  the highest frame rate as `400e6 / (782 * (Height + 240))`. That is a row
+  time of 782 / 400 = 1.955 us plus 240 rows' worth (0.47 ms) per frame. 782
+  is the smallest `LineTime` the camera accepts for 8-bit unbinned images. The
+  formula reproduces the three ceilings measured on the rig: 107 fps at 4512
+  rows, 244 at 1856, 251 at 1792.
+- 4512 rows x 1.955 us = 8.82 ms; with the 240 extra rows 9.29 ms. Measured:
+  9.17 ms here, 9.09-9.33 ms on 2026-12-19.
+- **The link is not the limit.** Sending 20.4 MB at 25 Gbit/s would take
+  6.6 ms with packet overhead (~0.8 %). The camera sends each row as it is
+  read, so the two overlap and the slower one sets the total. The sensor
+  produces 18.6 Gbit/s; the link is 74 % busy during a frame.
+- The test that separates the two: at 4512 x 1792 (250 fps) the link alone
+  predicts 2.61 ms and readout predicts 3.97 ms. Measured: 3.86-3.96 ms
+  (recordings `2026_11_15_12_15_15`, `2026_12_07_20_43_29`,
+  `2026_12_10_18_33_52`). A line through 16 per-camera medians at the two
+  heights rises 1.93 us per row and starts at 0.45 ms.
+- The 0.45 ms constant holds the exposure, the camera's fixed per-frame
+  overhead and the NIC and SDK finishing the frame into the GPUDirect ring.
+  It has not been split.
 - The stage is very steady: p50 to p99 is only 0.3 ms.
+- `LineTime` has never been read from the cameras (it is recorded in the
+  start snapshot's `sensor_pipeline` block from the next release on). The
+  slope fits 782. At 100 fps full frame the camera allows 782 to 841, so the
+  register can lengthen readout and cannot shorten it.
 
 ## Is it tied to the frame rate?
 
-**Not directly.** The 9.2 ms is set by frame size and link speed, not by the
-10 ms frame period.
+**Not directly.** The 9.2 ms is set by the number of rows and the sensor's
+row time, not by the 10 ms frame period.
 
-- **What the frame rate does limit:** each frame's transfer must fit inside one
-  frame period, or the link falls behind. At 100 fps, 6.6 ms of a 10 ms period
-  is 66% link utilisation. Full frames couldn't go much above ~150 fps on 25G.
-- **At a lower frame rate** the per-frame transfer would stay about 9.2 ms
-  unless the camera spreads packets out. Not measured: every recording since
-  2026-10-11 ran at 100 fps. To confirm, one 60 s headless run at 50 fps, with
-  the same table computed, would settle it.
+- **What the frame rate does limit:** readout of one frame must fit inside
+  one frame period. The camera refuses more than 107 fps at 4512 rows.
+- **At a lower frame rate** the per-frame delay stays about 9.2 ms unless
+  `LineTime` is raised (it may go up to the value that fills the frame
+  period, for example 1402 at 60 fps), which slows readout and spreads the
+  packets out. Orange never sets it.
 - **The frame rate does add sampling delay.** An event that happens between
-  two exposures isn't seen until the next one: 0–10 ms later at 100 fps, 5 ms
+  two exposures isn't seen until the next one: 0-10 ms later at 100 fps, 5 ms
   on average.
 
 So "how far behind real time":
@@ -90,11 +116,15 @@ So "how far behind real time":
 These are options, not plans. Each needs its own measurement and Jeremy's
 decision.
 
-- **Fewer bytes per frame** (camera ROI or binning): transfer time scales with
-  frame size, e.g. a 2256 × 2256 ROI is ¼ of the bytes, ~1.6 ms on the wire.
-  Recordings would then cover less of the arena or at lower resolution.
+- **Fewer rows per frame** (camera ROI): the delay falls by 1.93 us per row
+  removed, e.g. 2256 rows give about 4.9 ms and 1792 rows 3.9 ms (measured).
+  Width does not matter. Recordings would then cover less of the arena.
+- **Binning:** the description file gives a smaller minimum row time for
+  binned 8-bit images (406 against 782) and half the rows. Not tried; it
+  halves the resolution.
 - **Higher frame rate:** cuts the sampling wait (0–10 ms) but not the 9.2 ms
-  transfer, and full frames are near the link limit already.
+  readout, and full frames are already at 100 of the 107 fps the sensor
+  allows.
 - **Orange's part** (1.8 ms) is already small. Halving it would save < 1 ms of
   the 11.
 

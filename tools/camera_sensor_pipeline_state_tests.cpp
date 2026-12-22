@@ -42,7 +42,7 @@ void test_required_inventory_nodes_and_semantics()
     for (const std::string required : {
              "Gain", "HCG", "PGAGain", "Offset", "OffsetSigned",
              "LUTEnable", "Gamma", "ADC", "DualADC", "PixelFormat",
-             "Exposure", "OffsetX", "OffsetY", "Bin", "X_RES", "Y_RES",
+             "Exposure", "LineTime", "OffsetX", "OffsetY", "Bin", "X_RES", "Y_RES",
              "ReverseX", "ReverseY"}) {
         require(names.count(required) == 1, "inventory contains " + required);
     }
