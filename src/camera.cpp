@@ -2379,15 +2379,18 @@ unsigned long long get_current_PTP_time(Emergent::CEmergentCamera *camera)
 
     char ptp_status[100];
     unsigned long ptp_status_sz_ret;
-    unsigned int ptp_time_high, ptp_time_low;
+    unsigned int ptp_time_high = 0, ptp_time_low = 0;
     // need to open the camera to get ptp time?
     EVT_CameraGetEnumParam(camera, "PtpStatus", ptp_status, sizeof(ptp_status), &ptp_status_sz_ret);
     printf("PTP Status: %s\n", ptp_status);
 
     // Get and print current time.
     EVT_CameraExecuteCommand(camera, "GevTimestampControlLatch");
-    EVT_CameraGetUInt32Param(camera, "GevTimestampValueHigh", &ptp_time_high);
-    EVT_CameraGetUInt32Param(camera, "GevTimestampValueLow", &ptp_time_low);
+    // 0 means the time could not be read; the PTP start fails on it.
+    if (EVT_CameraGetUInt32Param(camera, "GevTimestampValueHigh", &ptp_time_high) != EVT_SUCCESS ||
+        EVT_CameraGetUInt32Param(camera, "GevTimestampValueLow", &ptp_time_low) != EVT_SUCCESS) {
+        return 0;
+    }
     unsigned long long ptp_time = (((unsigned long long)(ptp_time_high)) << 32) | ((unsigned long long)(ptp_time_low));
     return ptp_time;
 }

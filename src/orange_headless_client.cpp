@@ -77,6 +77,7 @@
 #include "headless_recording_profile.h"
 #include "fsuid_guard.h"
 #include "nic_thermal_monitor.h"
+#include "ptp_start_barrier.h"
 #include "yolov8_det.h"
 #include "yolo_worker.h"
 #include "spatial_mask_arm_record.h"
@@ -793,6 +794,27 @@ struct HeadlessThreadFailureState {
         return first_error;
     }
 };
+
+// Backstop for the wait on every camera thread's arrival at the PTP start. A
+// camera thread gives up by itself after at most 10 s without a PTP lock plus
+// 30 s at the barrier (video_capture.cpp); the other 20 s are for thread setup.
+constexpr auto kHeadlessPtpArrivalTimeout = std::chrono::seconds(60);
+
+bool headless_ptp_start_aborted(const PTPParams* ptp_params)
+{
+    return ptp_params && __atomic_load_n(&ptp_params->ptp_start_aborted, __ATOMIC_ACQUIRE);
+}
+
+// A camera thread whose PTP start fails prints the reason and idles until the
+// stream stops. This makes the run fail as it does when a thread throws.
+void record_headless_ptp_start_failure(const PTPParams* ptp_params,
+                                       HeadlessThreadFailureState* failure_state)
+{
+    if (failure_state && headless_ptp_start_aborted(ptp_params)) {
+        failure_state->record_failure(
+            "PTP-gated start failed; the [PTP] lines above name the camera and the reason");
+    }
+}
 
 struct HeadlessFrameIpcReaderStats {
     std::string camera_serial;
@@ -5668,8 +5690,23 @@ bool start_camera_thread(std::vector<std::thread> &camera_threads,
 
     // wait for all camera ready
     if (use_ptp_sync) {
-        while(ptp_params->ptp_counter != static_cast<int>(selected_indices.size())) {
-            usleep(10);
+        // Failures are recorded here or by the caller's run loop, which then
+        // shuts the run down; returning false would leave the camera threads
+        // unjoined.
+        const auto arrival_wait = orange::ptp_start_barrier::WaitForArrivals(
+            &ptp_params->ptp_counter, selected_indices.size(), kHeadlessPtpArrivalTimeout,
+            [&] { return quit_server || headless_ptp_start_aborted(ptp_params); });
+        if (arrival_wait == orange::ptp_start_barrier::ArrivalWait::kTimedOut) {
+            const std::string message =
+                "PTP start: " +
+                std::to_string(__atomic_load_n(&ptp_params->ptp_counter, __ATOMIC_ACQUIRE)) + " of " +
+                std::to_string(selected_indices.size()) + " camera threads arrived within " +
+                std::to_string(kHeadlessPtpArrivalTimeout.count()) + " s";
+            std::cerr << "[PTP] " << message << std::endl;
+            if (thread_failure_state) {
+                thread_failure_state->record_failure(message);
+            }
+            __atomic_store_n(&ptp_params->ptp_start_aborted, true, __ATOMIC_RELEASE);
         }
     }
 
@@ -5806,6 +5843,7 @@ void create_camera_manager(int* cam_count, ManagerContext* manager_context, GigE
                 break;
         }
 
+        record_headless_ptp_start_failure(ptp_params, &thread_failure_state);
         if (thread_failure_state.has_failure()) {
             if (gpu_dmon_monitor.error.empty()) {
                 gpu_dmon_monitor.error = thread_failure_state.get_first_error();
@@ -10906,6 +10944,9 @@ int run_local_recording_session(const HeadlessCliOptions& options, bool print_in
     };
 
     while (!quit_server && std::chrono::steady_clock::now() < deadline) {
+        if (headless_ptp_start_aborted(&ptp_params)) {
+            break;
+        }
         const bool control_stop_due = poll_local_control();
         if (options.registered_scene_context.enabled && !registered_context.evidence.Complete()) {
             try {
@@ -11126,6 +11167,7 @@ int run_local_recording_session(const HeadlessCliOptions& options, bool print_in
         control_host->UpdateStatus(control_status(true, false));
     }
 
+    record_headless_ptp_start_failure(&ptp_params, &thread_failure_state);
     if (thread_failure_state.has_failure() && gpu_dmon_monitor.error.empty()) {
         gpu_dmon_monitor.error = thread_failure_state.get_first_error();
     }

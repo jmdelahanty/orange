@@ -1,6 +1,7 @@
 #include "video_capture.h"
 #include <chrono>
 #include "global.h"
+#include "ptp_start_barrier.h"
 
 void report_statistics(CameraParams *camera_params,
                        CameraState *camera_state,
@@ -118,37 +119,29 @@ bool start_ptp_sync(PTPState *ptp_state, PTPParams *ptp_params, CameraParams *ca
         }
         ptp_state->ptp_time = get_current_PTP_time(&ecam->camera);
     } else {
-        if (ptp_params->ptp_counter == static_cast<uint64_t>(camera_params->num_cameras - 1))
-        {
-            ptp_state->ptp_time = get_current_PTP_time(&ecam->camera);
-            ptp_params->ptp_global_time = ((unsigned long long)delay_in_second) * 1000000000 + ptp_state->ptp_time;
-        }
-        uint64_t ptp_counter = sync_fetch_and_add(&ptp_params->ptp_counter, 1);
+        uint64_t ptp_counter = 0;
+        const uint64_t num_cameras = static_cast<uint64_t>(camera_params->num_cameras);
+        const bool arrived = orange::ptp_start_barrier::Arrive(
+            &ptp_params->ptp_counter, &ptp_params->ptp_global_time, num_cameras,
+            static_cast<unsigned long long>(delay_in_second) * 1000000000,
+            [&] { return ptp_state->ptp_time = get_current_PTP_time(&ecam->camera); },
+            &ptp_counter, error_out);
         printf("%lu\n", ptp_counter);
-        const auto deadline = std::chrono::steady_clock::now() + kPtpStartBarrierTimeout;
-        while (ptp_params->ptp_counter != static_cast<uint64_t>(camera_params->num_cameras))
-        {
-            if (ptp_start_aborted(ptp_params)) {
-                set_ptp_error(error_out, "another camera aborted the PTP start");
-                return false;
-            }
-            if (!ptp_keep_running(keep_running)) {
-                set_ptp_error(error_out, "stream stopped at the PTP start barrier");
-                return false;
-            }
-            if (std::chrono::steady_clock::now() > deadline) {
-                set_ptp_error(error_out,
-                    "PTP start barrier: " + std::to_string(ptp_params->ptp_counter) + " of " +
-                    std::to_string(camera_params->num_cameras) + " cameras arrived within " +
-                    std::to_string(std::chrono::duration_cast<std::chrono::seconds>(kPtpStartBarrierTimeout).count()) +
-                    " s");
-                return false;
-            }
-            usleep(10);
+        if (!arrived ||
+            !orange::ptp_start_barrier::WaitForGate(
+                &ptp_params->ptp_counter, &ptp_params->ptp_global_time, num_cameras,
+                kPtpStartBarrierTimeout,
+                [&] { return ptp_start_aborted(ptp_params); },
+                [&] { return ptp_keep_running(keep_running); },
+                error_out)) {
+            return false;
         }
     }
 
     const unsigned long long base_gate_time_ns = ptp_params->ptp_global_time;
+    if (!orange::ptp_start_barrier::CheckGateTime(base_gate_time_ns, error_out)) {
+        return false;
+    }
     const unsigned long long ptp_time_plus_delta_to_start =
         base_gate_time_ns + camera_params->ptp_gate_offset_ns;
     ptp_state->ptp_time_plus_delta_to_start_low = (unsigned int)(ptp_time_plus_delta_to_start & 0xFFFFFFFF);

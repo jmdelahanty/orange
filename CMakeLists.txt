@@ -1511,6 +1511,15 @@ if(BUILD_TESTING)
     add_test(NAME recording_ingress_drain_tests
         COMMAND ${ORANGE_TSAN_TEST_LAUNCHER} $<TARGET_FILE:recording_ingress_drain_tests>)
 
+    add_executable(ptp_start_barrier_tests
+        "tools/ptp_start_barrier_tests.cpp"
+    )
+    target_include_directories(ptp_start_barrier_tests PRIVATE ${ORANGE_COMMON_INCLUDE_DIRS})
+    target_compile_features(ptp_start_barrier_tests PRIVATE cxx_std_17)
+    target_link_libraries(ptp_start_barrier_tests PRIVATE Threads::Threads)
+    add_test(NAME ptp_start_barrier_tests
+        COMMAND ${ORANGE_TSAN_TEST_LAUNCHER} $<TARGET_FILE:ptp_start_barrier_tests>)
+
     if(ORANGE_ENABLE_TSAN)
         # Host-only targets that exercise cross-thread code paths. CUDA and
         # SDK-linked targets are deliberately excluded: TSan cannot instrument
@@ -1522,7 +1531,8 @@ if(BUILD_TESTING)
                 worker_entry_ownership_core_host_tests
                 worker_entry_ownership_tsan_hammer
                 worker_entry_handoff_tsan_hammer
-                recording_ingress_drain_tests)
+                recording_ingress_drain_tests
+                ptp_start_barrier_tests)
             target_compile_options(${_tsan_target} PRIVATE -fsanitize=thread -g -O1)
             target_link_options(${_tsan_target} PRIVATE -fsanitize=thread)
         endforeach()
