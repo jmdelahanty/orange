@@ -53,6 +53,27 @@ std::string external_recorder_clip_id(int clip_index);
 // outputs untouched when the summary carries neither.
 bool summary_encoded_dimensions(const nlohmann::json& summary, int* width_out, int* height_out);
 
+// How an external recorder stream was encoded, from its contract/plan entry.
+// Crop streams (lossless or constant QP) and lossless streams are all-intra:
+// NVENC gopLength 1, every frame an IDR, so the MP4 carries no stss (every
+// sample is a sync sample). For them the contract's gop is only the GOP-parity
+// routing period of the shards; a 2026-10-08 Palette sync-sample check read it
+// as the encoder GOP and refused a correct file. Same rule as the recorder's
+// encoder_runs_all_intra() (tools/external_recorder_ipc_probe.cpp).
+struct ExternalStreamGop {
+    int gop_length = 1;
+    bool all_intra = true;
+    int routing_gop_period = 0;
+};
+ExternalStreamGop describe_external_stream_gop(
+    const std::string& output_kind, const std::string& tuning, int contract_gop);
+
+// The two JSON forms of it, used by the GUI finalizer and the headless client:
+// crop_recording.stream_config.<serial> (gop, all_intra, routing_gop_period)
+// and a crop output's details (encoder, routing_gop_period).
+void set_stream_config_gop(nlohmann::json* stream_config, const ExternalStreamGop& gop);
+void set_output_details_gop(nlohmann::json* details, const ExternalStreamGop& gop);
+
 // recording_backend.crop_recording.rollover (and the per-stream copy).
 nlohmann::json build_crop_rollover_json(
     const RecordingControlConfig& recording_control,

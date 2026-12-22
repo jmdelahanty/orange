@@ -10,6 +10,7 @@
 
 #include "external_recorder_contract_utils.h"
 #include "external_recorder_supervisor.h"
+#include "session/crop_rolling_outputs.h"
 #include "session/recording_session.h"
 #include "video_capture.h"
 #include "NvEncoder/Logger.h"
@@ -255,6 +256,7 @@ void test_attach_crop_rolling_outputs()
     nlohmann::json backend;
     backend["crop_recording"]["recording_control"] = nlohmann::json::object();
     backend["crop_recording"]["rollover"] = nlohmann::json::object();
+    backend["crop_recording"]["routing_gop_period"] = 25;
     backend["crop_recording"]["rolling_clips"]["700001"] =
         nlohmann::json::array({clip});
 
@@ -277,6 +279,10 @@ void test_attach_crop_rolling_outputs()
     require(output.frame_count == 10, "crop output frame count");
     require(output.video_path == "/tmp/clip0/Cam700001_crop.mp4",
             "crop output video path");
+    require(output.details.at("encoder").value("gop_length", 0) == 1 &&
+                output.details.at("encoder").value("all_intra", false) &&
+                output.details.value("routing_gop_period", 0) == 25,
+            "a crop clip is all-intra with the backend's routing period");
 
     // A crop clip index without a matching full-frame clip must be reported.
     clip["clip_index"] = 7;
@@ -907,6 +913,88 @@ void test_gui_finalizer_seals_required_master_before_parent()
     }
 }
 
+// The GUI manifest describes the crop video as the recorder encoded it: the
+// contract's gop (25 on the rig) is the routing period of the two crop shards,
+// not the encoder GOP. Run through the finalizer; the recorder summary is left
+// out on purpose (the description comes from the plan, status is incomplete).
+void test_gui_finalizer_describes_crop_gop()
+{
+    ScopedEnv gui_stall("ORANGE_GUI_LOCAL_CONTROL_DIAGNOSTIC_FINALIZE_STALL_SECONDS");
+    ScopedEnv stall("ORANGE_LOCAL_CONTROL_DIAGNOSTIC_FINALIZE_STALL_SECONDS");
+
+    ScopedTempDir tmp;
+    const std::filesystem::path session = tmp.path() / "session_crop_gop";
+    const std::filesystem::path artifact_root = session / "external_crop_recorder";
+    std::filesystem::create_directories(artifact_root);
+    write_text_file(session / "recording_snapshot.json", "{\"session\":{}}");
+
+    PhasedFinalizeFixture fixture(session.string());
+    fixture.select.crop_and_encode = true;
+    auto& plan = fixture.recording_session.external_crop_recorder_lifecycle.plan;
+    plan.artifact_root = artifact_root.string();
+    orange::external_recorder::RecorderStreamPlan stream;
+    stream.stream_id = "990001_crop";
+    stream.stream_kind = "crop";
+    stream.output_kind = "crop";
+    stream.camera_serial = "990001";
+    stream.env_key = "990001_crop";
+    stream.tuning = "hq";
+    stream.rate_control_mode = "cqp";
+    stream.quality_value = 29;
+    stream.gop = 25;
+    stream.summary_json = (artifact_root / "Cam990001_crop_external_summary.json").string();
+    plan.streams.push_back(stream);
+    fixture.recording_session.crop_recording_sink_mode = "external_ipc";
+
+    auto inputs = gui_prepare_recording_finalize(&fixture.run, &fixture.recording_session,
+        &fixture.camera, &fixture.select, 1, 384, nlohmann::json::object());
+    require(inputs.crop_external_recorder_active, "the fixture must finalize a crop recorder");
+    (void)gui_run_recording_finalize(&inputs, nullptr);
+
+    nlohmann::json manifest;
+    { std::ifstream in(session / "recording_session.json"); in >> manifest; }
+    const nlohmann::json& crop = manifest.at("recording_backend").at("crop_recording");
+    const nlohmann::json& config = crop.at("stream_config").at("990001");
+    require(config.value("gop", 0) == 1 && config.value("all_intra", false) &&
+                config.value("routing_gop_period", 0) == 25,
+            "stream_config must describe the all-intra crop encoder: " + config.dump());
+    require(crop.value("routing_gop_period", 0) == 25,
+            "crop_recording must carry the routing period the rolling clips copy");
+    const nlohmann::json& details =
+        manifest.at("recording_outputs").at("990001").at("crop").at("details");
+    require(details.value("encoder", nlohmann::json::object()) ==
+                    nlohmann::json({{"gop_length", 1}, {"all_intra", true}, {"sync_samples", "all"}}) &&
+                details.value("routing_gop_period", 0) == 25,
+            "crop output details must describe the all-intra encoder: " + details.dump());
+}
+
+// The shared rule: crops (constant QP or lossless) and lossless streams are
+// all-intra; anything else is encoded with the contract's gop.
+void test_external_stream_gop_description()
+{
+    auto stream_config = [](const char* kind, const char* tuning) {
+        nlohmann::json config = nlohmann::json::object();
+        orange::session::set_stream_config_gop(
+            &config, orange::session::describe_external_stream_gop(kind, tuning, 25));
+        return config;
+    };
+    const nlohmann::json all_intra = {
+        {"gop", 1}, {"all_intra", true}, {"routing_gop_period", 25}};
+    require(stream_config("crop", "hq") == all_intra, "constant-QP crop is all-intra");
+    require(stream_config("crop", "lossless") == all_intra, "lossless crop is all-intra");
+    require(stream_config("full", "lossless") == all_intra, "lossless full frame is all-intra");
+    require(stream_config("full", "ll") ==
+                nlohmann::json({{"gop", 25}, {"all_intra", false}, {"routing_gop_period", 25}}),
+            "an inter-coded stream keeps its gop");
+
+    nlohmann::json details = nlohmann::json::object();
+    orange::session::set_output_details_gop(
+        &details, orange::session::describe_external_stream_gop("full", "ll", 25));
+    require(details == nlohmann::json({{"encoder", {{"gop_length", 25}, {"all_intra", false}}},
+                                       {"routing_gop_period", 25}}),
+            "an inter-coded output must not claim all samples are sync samples");
+}
+
 void test_async_finalize_poll_launches_and_completes()
 {
     ScopedEnv gui_stall("ORANGE_GUI_LOCAL_CONTROL_DIAGNOSTIC_FINALIZE_STALL_SECONDS");
@@ -1158,6 +1246,8 @@ int main()
         {"finalizer_gating", &test_finalizer_gating},
         {"crop_only_parent_finalization", &test_crop_only_parent_finalization},
         {"gui_finalizer_seals_required_master_before_parent", &test_gui_finalizer_seals_required_master_before_parent},
+        {"external_stream_gop_description", &test_external_stream_gop_description},
+        {"gui_finalizer_describes_crop_gop", &test_gui_finalizer_describes_crop_gop},
         {"phased_finalize_failure_leaves_retryable_state",
          &test_phased_finalize_failure_leaves_retryable_state},
         {"async_finalize_poll_launches_and_completes",

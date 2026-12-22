@@ -463,6 +463,16 @@ void test_external_crop_rolling_outputs_declare_one_crop_clip_per_full_frame_cli
             "crop_recording frames_encoded per camera");
     require(crop.crop_recording["stream_config"][serial].value("encode_fps", 0) == 100,
             "crop_recording stream_config");
+    require(crop.crop_recording["stream_config"][serial].value("gop", 0) == 1 &&
+                crop.crop_recording["stream_config"][serial].value("all_intra", false) &&
+                crop.crop_recording["stream_config"][serial].value("routing_gop_period", 0) == 25 &&
+                crop.crop_recording.value("routing_gop_period", 0) == 25,
+            "crop_recording describes the all-intra encoder and the routing period");
+    require(crop.session_outputs.size() == 1 &&
+                crop.session_outputs.front().details.at("encoder") ==
+                    nlohmann::json({{"gop_length", 1}, {"all_intra", true}, {"sync_samples", "all"}}) &&
+                crop.session_outputs.front().details.value("routing_gop_period", 0) == 25,
+            "crop session output describes the all-intra encoder and the routing period");
     require(crop.crop_recording["rollover"].value("supported_mode", std::string()) == "rolling_clips",
             "crop_recording rollover");
     const nlohmann::json records = crop.crop_recording["rolling_clips"][serial];

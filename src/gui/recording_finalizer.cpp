@@ -1918,6 +1918,7 @@ GuiRecordingFinalizeOutcome gui_run_recording_finalize(
         nlohmann::json crop_encode_queue_high_water = nlohmann::json::object();
         nlohmann::json crop_enqueue_age_p95_ms = nlohmann::json::object();
         nlohmann::json crop_rolling_clips = nlohmann::json::object();
+        int crop_routing_gop_period = 0;
         // Authoritative per-clip CSVs written by the rolling splits below,
         // collected for the shadow-mode cross-check after the stream loop
         // (stage 4, ORANGE_GUI_INCREMENTAL_CLIP_SHADOW).
@@ -2000,6 +2001,12 @@ GuiRecordingFinalizeOutcome gui_run_recording_finalize(
                     {"selection_policy", "largest_detection_by_confidence"},
                     {"blank_frame_policy", "encode_black_frame_when_no_detection"}
                 };
+                const orange::session::ExternalStreamGop stream_gop =
+                    orange::session::describe_external_stream_gop(
+                        stream.output_kind, stream.tuning, stream.gop);
+                orange::session::set_output_details_gop(&output.details, stream_gop);
+                crop_routing_gop_period =
+                    std::max(crop_routing_gop_period, stream_gop.routing_gop_period);
                 if (!stream_ok && !stream_error.empty()) {
                     output.details["status_reason"] = stream_error;
                 }
@@ -2023,7 +2030,6 @@ GuiRecordingFinalizeOutcome gui_run_recording_finalize(
                     {"status_json", stream.status_json},
                     {"encode_fps", stream.encode_fps},
                     {"encode_max_fps", stream.encode_max_fps},
-                    {"gop", stream.gop},
                     {"terminal_tail_coalesce_frames",
                      stream.terminal_tail_coalesce_frames},
                     {"codec", stream.codec},
@@ -2031,6 +2037,8 @@ GuiRecordingFinalizeOutcome gui_run_recording_finalize(
                     {"recording_control", crop_recording_control},
                     {"rollover", stream_crop_rollover}
                 };
+                orange::session::set_stream_config_gop(
+                    &crop_stream_config[serial], stream_gop);
             };
 
         for (const auto& stream : inputs->external_crop_recorder_lifecycle.plan.streams) {
@@ -2316,6 +2324,7 @@ GuiRecordingFinalizeOutcome gui_run_recording_finalize(
         recording_backend["crop_recording"] = {
             {"mode", "external_ipc"},
             {"status", crop_external_recorder_ok ? "completed" : "incomplete"},
+            {"routing_gop_period", crop_routing_gop_period},
             {"artifact_root", inputs->external_crop_recorder_lifecycle.plan.artifact_root},
             {"source", "external_crop_recorder_summary"},
             {"summary_json", crop_summary_paths},

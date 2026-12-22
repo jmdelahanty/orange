@@ -187,6 +187,33 @@ std::string external_recorder_clip_id(const int clip_index)
     return out.str();
 }
 
+ExternalStreamGop describe_external_stream_gop(
+    const std::string& output_kind, const std::string& tuning, const int contract_gop)
+{
+    ExternalStreamGop gop;
+    gop.all_intra = output_kind == "crop" || tuning == "lossless";
+    gop.gop_length = gop.all_intra ? 1 : std::max(1, contract_gop);
+    gop.routing_gop_period = contract_gop;
+    return gop;
+}
+
+void set_stream_config_gop(nlohmann::json* stream_config, const ExternalStreamGop& gop)
+{
+    (*stream_config)["gop"] = gop.gop_length;
+    (*stream_config)["all_intra"] = gop.all_intra;
+    (*stream_config)["routing_gop_period"] = gop.routing_gop_period;
+}
+
+void set_output_details_gop(nlohmann::json* details, const ExternalStreamGop& gop)
+{
+    nlohmann::json encoder = {{"gop_length", gop.gop_length}, {"all_intra", gop.all_intra}};
+    if (gop.all_intra) {
+        encoder["sync_samples"] = "all";
+    }
+    (*details)["encoder"] = std::move(encoder);
+    (*details)["routing_gop_period"] = gop.routing_gop_period;
+}
+
 nlohmann::json build_crop_rollover_json(
     const RecordingControlConfig& recording_control,
     const std::string& status)
@@ -440,12 +467,6 @@ bool attach_crop_rolling_outputs_to_clips(
                 {"clip_id", clip.value("clip_id", std::string())},
                 {"stream_id", clip.value("stream_id", std::string())},
                 {"video_backend", "external_ipc"},
-                // Crop encoder: all-intra lossless HEVC (NVENC gopLength 1, every
-                // frame an IDR, so the MP4 carries no stss: every sample is a sync
-                // sample). The two crop shards alternate GOP-parity routing periods
-                // of routing_gop_period frames; that period is not the encoder GOP.
-                {"encoder", {{"gop_length", 1}, {"all_intra", true}, {"sync_samples", "all"}}},
-                {"routing_gop_period", json_int_or(crop_recording, "routing_gop_period", 0)},
                 {"metadata_backend", metadata_backend},
                 {"summary_json", clip.value("summary", std::string())},
                 {"selection_policy", "largest_detection_by_confidence"},
@@ -455,6 +476,11 @@ bool attach_crop_rolling_outputs_to_clips(
                 {"rollover",
                  crop_recording.value("rollover", nlohmann::json::object())}
             };
+            set_output_details_gop(
+                &output.details,
+                describe_external_stream_gop(
+                    "crop", output.tuning,
+                    json_int_or(crop_recording, "routing_gop_period", 0)));
             clip_it->second.recording_outputs.push_back(std::move(output));
         }
     }
@@ -533,6 +559,9 @@ ExternalCropRecordingBackendResult build_external_crop_recording_backend(
             const std::string codec = stream.value("codec", std::string("hevc"));
             const std::string tuning = stream.value("tuning", std::string());
             const int encode_fps = json_int_or(stream, "encode_fps", 0);
+            const ExternalStreamGop stream_gop = describe_external_stream_gop(
+                stream.value("output_kind", std::string("crop")), tuning,
+                json_int_or(stream, "gop", 0));
             const nlohmann::json stream_rollover =
                 build_crop_rollover_json(
                     recording_control, stream_ok ? "completed" : "incomplete");
@@ -571,12 +600,6 @@ ExternalCropRecordingBackendResult build_external_crop_recording_backend(
                 {"env_key", stream.value("env_key", std::string())},
                 {"scope", result.rolling_requested ? "session_aggregate" : "single_clip"},
                 {"video_backend", "external_ipc"},
-                // Crop encoder: all-intra lossless HEVC (NVENC gopLength 1, every
-                // frame an IDR, so the MP4 carries no stss: every sample is a sync
-                // sample). The two crop shards alternate GOP-parity routing periods
-                // of routing_gop_period frames; that period is not the encoder GOP.
-                {"encoder", {{"gop_length", 1}, {"all_intra", true}, {"sync_samples", "all"}}},
-                {"routing_gop_period", json_int_or(stream, "gop", 0)},
                 {"metadata_backend", inputs.session_metadata_backend},
                 {"analytics_gpu_id", json_int_or(stream, "analytics_gpu_id", -1)},
                 {"recorder_gpu_id", json_int_or(stream, "recorder_gpu_id", -1)},
@@ -589,6 +612,7 @@ ExternalCropRecordingBackendResult build_external_crop_recording_backend(
                 {"selection_policy", "largest_detection_by_confidence"},
                 {"blank_frame_policy", "encode_black_frame_when_no_detection"}
             };
+            set_output_details_gop(&output.details, stream_gop);
             if (!stream_ok && !stream_error.empty()) {
                 output.details["status_reason"] = stream_error;
             }
@@ -612,15 +636,6 @@ ExternalCropRecordingBackendResult build_external_crop_recording_backend(
                 {"status_json", stream.value("status_json", std::string())},
                 {"encode_fps", encode_fps},
                 {"encode_max_fps", json_int_or(stream, "encode_max_fps", 0)},
-                // The crop encoder is all-intra by design (NVENC gopLength 1,
-                // every frame an IDR; the MP4 therefore carries no stss, which
-                // declares every sample a sync sample). The contract's "gop" is
-                // the GOP-parity ROUTING period of the two crop shards, not the
-                // encoder GOP; a 2026-10-08 Palette sync-sample check read it as
-                // the encoder GOP and refused a correct file.
-                {"gop", 1},
-                {"all_intra", true},
-                {"routing_gop_period", json_int_or(stream, "gop", 0)},
                 {"terminal_tail_coalesce_frames",
                  json_u64_or(stream, "terminal_tail_coalesce_frames", 0ULL)},
                 {"codec", codec},
@@ -628,6 +643,7 @@ ExternalCropRecordingBackendResult build_external_crop_recording_backend(
                 {"recording_control", recording_control_json},
                 {"rollover", stream_rollover}
             };
+            set_stream_config_gop(&stream_config[serial], stream_gop);
         };
 
     const nlohmann::json streams = contract.value("streams", nlohmann::json::object());
