@@ -31,10 +31,12 @@
 #include "fsuid_guard.h"
 #include "nvtx_profiling.h"
 #include "worker_entry_release.h"
+#include "yolo_frame_failure.h"
 #include <atomic>
 #include <condition_variable>
 #include <deque>
 #include <cerrno>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iomanip>
@@ -1693,6 +1695,39 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
         return false;
     }
 
+    // Read by the catch blocks below.
+    int held_fused_slot = -1;  // acquired, not yet handed to the pose thread
+    int device_crop_col = -1;
+    bool live_result_sent = false;
+    // End the frame's queued GPU work and release what it holds after an
+    // exception (yolo_frame_failure.h). The latch raises the GUI's worker
+    // banner and limits the log lines.
+    auto release_after_exception = [&](const char* what) {
+        char message[768];
+        std::snprintf(message, sizeof(message),
+                      "Cam%s frame %llu (recording frame %llu) ends as failed: %s",
+                      associated_camera_params_->camera_serial.c_str(),
+                      static_cast<unsigned long long>(entry->frame_id),
+                      static_cast<unsigned long long>(entry->recording_frame_id),
+                      what);
+        NoteWorkerException(message);
+        const bool copied = orange::yolo_frame_failure::release_frame_resources(
+            *entry, held_fused_slot,
+            [&]() {
+                if (yolov8_instance_->stream) {
+                    cudaStreamSynchronize(yolov8_instance_->stream);
+                }
+            },
+            [&](int slot) { m_pose_worker->ReleaseFusedSlotUnused(slot); },
+            // The stream is synchronized above, so the camera buffer is no
+            // longer being read: the late copy can go out unordered.
+            [&]() { issue_late_owned_copy(entry, nullptr, false); });
+        if (!copied) {
+            NoteWorkerException("the owned copy of the failed frame failed too");
+        }
+    };
+
+    try {
     ApplyPendingSpatialMaskPolicyAtFrameBoundary();
     const orange::analytics_mask::Policy& spatial_mask_policy =
         active_spatial_mask_policy_;
@@ -1713,8 +1748,6 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
         preprocess_circle_mask_ptr = &preprocess_circle_mask;
     }
 
-    // Set the CUDA device for this thread.
-    ck(cudaSetDevice(associated_camera_params_->gpu_id));
     NVTX_YOLO_DYNAMIC(BuildYoloNvtxLabel(
         "YOLO worker",
         threadName,
@@ -1722,7 +1755,6 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
         entry,
         associated_camera_params_->gpu_id));
 
-    try {
         const bool skip_cpu_results = SkipCpuResults();
         const bool ready_event_fast_path = UseReadyEventFastPath();
         const bool yolo_detach_input = UseYoloDetachInput();
@@ -1784,7 +1816,6 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
         double ms_cpu_late_copy = -1.0;
         bool device_roi_enabled = false;
         DetectRoiParams device_roi_params;
-        int device_crop_col = -1;
         double ms_cpu_pose_enqueue = -1.0;
         cudaEvent_t device_pose_done_event = nullptr;
         auto inference_start_time = std::chrono::steady_clock::now();
@@ -1960,12 +1991,24 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
         // live on the YOLO stream; the elapsed reads happen after the
         // completion wait below, so they never add a synchronization.
         const bool gpu_timing = UseGpuTiming();
-        if (gpu_timing) {
-            prof_events.Init(associated_camera_params_->gpu_id);
-        }
         bool timed_wait = false;
         const int camera_width = associated_camera_params_->width;
         const int camera_height = associated_camera_params_->height;
+        bool finished_in_time = false;
+        bool processing_failed = false;
+        auto sync_wait_start = cpu_start;
+        auto sync_wait_end = cpu_start;
+        float ms_early_copy = -1.0f;
+
+        // Everything that touches the GPU, up to the detections on the host.
+        // An exception in here (a CUDA call that fails) makes this a failed
+        // frame, which then takes the same path as any other result below.
+        try {
+        // Set the CUDA device for this thread.
+        ck(cudaSetDevice(associated_camera_params_->gpu_id));
+        if (gpu_timing) {
+            prof_events.Init(associated_camera_params_->gpu_id);
+        }
 
         // Per-call NPP stream context for this worker's stream (replaces the
         // process-global nppSetStream; the column keeps its name for CSV
@@ -2047,11 +2090,13 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
         if (fused_frame_ready_ && !skip_cpu_results &&
             !GetRuntimeSyntheticDetectionConfig().enabled) {
             const int slot = m_pose_worker->AcquireFusedSlot();
+            held_fused_slot = slot;
             if (slot < 0) {
                 fused_slot_busy_.fetch_add(1, std::memory_order_relaxed);
                 device_crop_col = 0;
             } else if (!m_pose_worker->GetFusedSlot(slot, &fused_view) || !fused_view.fused_exec) {
                 m_pose_worker->ReleaseFusedSlotUnused(slot);
+                held_fused_slot = -1;
             } else {
                 // Same source rule as the device crop path (late_owned_copy.h).
                 const unsigned char* d_source = nullptr;
@@ -2065,6 +2110,7 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
                 }
                 if (!d_source) {
                     m_pose_worker->ReleaseFusedSlotUnused(slot);
+                    held_fused_slot = -1;
                     device_crop_col = 4;
                     device_crop_skipped_.fetch_add(1, std::memory_order_relaxed);
                 } else {
@@ -2129,7 +2175,9 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
                     ms_cpu_infer_call = ms_cpu_pose_enqueue;
                     inference_start_time = fused_start;
                     fused_this_frame = true;
-                    if (m_pose_worker->PublishFusedSlot(slot, entry, fused_start_ns)) {
+                    const bool pose_queued = m_pose_worker->PublishFusedSlot(slot, entry, fused_start_ns);
+                    held_fused_slot = -1;
+                    if (pose_queued) {
                         device_crop_col = 5;
                         fused_frames_.fetch_add(1, std::memory_order_relaxed);
                         device_crop_enqueued_.fetch_add(1, std::memory_order_relaxed);
@@ -2360,10 +2408,7 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
             completion_wait_event = *entry->yolo_completion_event;
         }
         const int timeout_us = 100000; // 100ms timeout
-        bool finished_in_time = false;
 
-        auto sync_wait_start = std::chrono::steady_clock::now();
-        auto sync_wait_end = sync_wait_start;
         {
             NVTX_SYNC_DYNAMIC(BuildYoloNvtxLabel(
                 "YOLO completion wait",
@@ -2454,7 +2499,6 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
             ms_cpu_late_copy = std::chrono::duration<double, std::milli>(
                 std::chrono::steady_clock::now() - late_copy_start).count();
         }
-        float ms_early_copy = -1.0f;
         const auto timing_reads_start = std::chrono::steady_clock::now();
         if (gpu_timing && finished_in_time) {
             // infer_end precedes the completion event on the same stream, so
@@ -2511,6 +2555,16 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
             ms_post = std::chrono::duration<double, std::milli>(post_end - post_start).count();
         } else {
             // Timed out, clear any potential partial results
+            entry->detections.clear();
+        }
+        } catch (const std::exception& e) {
+            finished_in_time = false;
+            processing_failed = true;
+            if (held_fused_slot >= 0) {
+                device_crop_col = -2;
+                device_crop_failed_.fetch_add(1, std::memory_order_relaxed);
+            }
+            release_after_exception(e.what());
             entry->detections.clear();
         }
 
@@ -2650,7 +2704,10 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
         }
 
         target_filter_output_valid_this_frame_ = false;
-        if (active_target_filter_.enabled && !skip_cpu_results && !synthetic_detection_mode) {
+        // A frame that failed before its device selection was queued stepped the
+        // filter on neither side.
+        if (active_target_filter_.enabled && !skip_cpu_results && !synthetic_detection_mode &&
+            !(processing_failed && !device_roi_enabled)) {
             const DetectRoi* device_result = nullptr;
             if (device_roi_enabled && finished_in_time) {
                 device_result = fused_this_frame ? fused_view.h_roi : entry->h_detect_roi;
@@ -2752,7 +2809,13 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
 
         std::string yolo_status;
         std::string yolo_error;
-        if (!finished_in_time) {
+        if (processing_failed) {
+            yolo_status = orange::yolo_frame_failure::kRowStatus;
+            yolo_error = orange::yolo_frame_failure::kRowError;
+            frame_ipc_request_status = frame_ipc_enabled
+                ? "not_requested_failed"
+                : "not_enabled";
+        } else if (!finished_in_time) {
             yolo_status = "timeout";
             yolo_error = "inference_timeout";
             frame_ipc_request_status = frame_ipc_enabled
@@ -2824,6 +2887,9 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
                 } else {
                     detection_reason = shaman_v2::DetectionResultReason::kNone;
                 }
+            } else if (processing_failed) {
+                live_status = orange::yolo_frame_failure::kLiveStatus;
+                detection_reason = orange::yolo_frame_failure::kLiveReason;
             } else if (!finished_in_time) {
                 detection_reason =
                     shaman_v2::DetectionResultReason::kInferenceTimeout;
@@ -2879,6 +2945,7 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
                 ? "queued"
                 : "not_enabled";
         }
+        live_result_sent = true;
         const auto ipc_end = std::chrono::steady_clock::now();
         ms_ipc = std::chrono::duration<double, std::milli>(ipc_end - ipc_start).count();
 
@@ -3074,19 +3141,35 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
             }
         }
     } catch (const std::exception& e) {
-        std::cerr << "[" << threadName << "] Exception in WorkerFunction: " << e.what() << std::endl;
-        if (yolov8_instance_ && yolov8_instance_->stream) {
-            cudaStreamSynchronize(yolov8_instance_->stream);
+        // Outside the detection itself (a log or an allocation on this
+        // thread): end the frame as far as it had not got.
+        release_after_exception(e.what());
+        orange::yolo_frame_failure::publish_no_detections_if_pending(*entry);
+        FrameIPCManager* frame_ipc = entry->frame_ipc_manager;
+        if (!live_result_sent && frame_ipc && frame_ipc->isEnabled()) {
+            try {
+                std::optional<shaman_v2::PoseStatus> pose_status;
+                if (m_pose_worker && m_pose_worker->device_stage_enabled() &&
+                    device_crop_col != 1 && device_crop_col != 5) {
+                    pose_status = device_crop_col == -2
+                        ? shaman_v2::PoseStatus::kFailed
+                        : shaman_v2::PoseStatus::kNotRequested;
+                }
+                const uint64_t ipc_frame_id = entry->ipc_frame_id != 0
+                    ? entry->ipc_frame_id
+                    : (entry->recording_frame_id > 0 ? entry->recording_frame_id : entry->frame_id);
+                frame_ipc->updateFrameWithDetectionResult(
+                    ipc_frame_id, entry->frame_id,
+                    orange::yolo_frame_failure::kLiveStatus, {}, 0, 0,
+                    shaman_v2::fnv1a64(
+                        associated_camera_select_ && associated_camera_select_->yolo_model
+                            ? build_model_id_from_path(associated_camera_select_->yolo_model)
+                            : std::string("unknown")),
+                    orange::yolo_frame_failure::kLiveReason, false, pose_status);
+            } catch (const std::exception& ipc_error) {
+                NoteWorkerException(ipc_error.what());
+            }
         }
-        if (entry->yolo_input_detach_requested) {
-            entry->yolo_input_ready_event_recorded.store(true, std::memory_order_release);
-        }
-        if (entry->yolo_completion_event) {
-            entry->yolo_completion_event_recorded.store(true, std::memory_order_release);
-        }
-        // The stream is synchronized above, so the camera buffer is no
-        // longer being read: the late copy can go out unordered.
-        issue_late_owned_copy(entry, nullptr, false);
     }
 
     // Reference counting for recycling the WORKER_ENTRY.

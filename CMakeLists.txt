@@ -1673,6 +1673,15 @@ if(BUILD_TESTING)
         ORANGE_SPATIAL_MASK_V3_CONTRACT="${CMAKE_SOURCE_DIR}/tools/fixtures/spatial_mask_v3_contract/recording_geometry_contract_cameras_20261201.json")
     add_test(NAME yolo_event_log_v5_tests COMMAND yolo_event_log_v5_tests)
 
+    add_executable(yolo_frame_failure_tests
+        "tools/yolo_frame_failure_tests.cpp" "${SRC_DIR}/offthreadmachine.cpp"
+        "${SRC_DIR}/yolo_event_log.cpp" "${SRC_DIR}/yolo_event_log_validation.cpp"
+        "${SRC_DIR}/model_identity.cpp" "${SRC_DIR}/pose_skeleton_sidecar.cpp")
+    target_include_directories(yolo_frame_failure_tests PRIVATE ${ORANGE_COMMON_INCLUDE_DIRS})
+    target_compile_features(yolo_frame_failure_tests PRIVATE cxx_std_17)
+    target_link_libraries(yolo_frame_failure_tests PRIVATE Threads::Threads)
+    add_test(NAME yolo_frame_failure_tests COMMAND yolo_frame_failure_tests)
+
     add_executable(yolo_event_log_golden_tests
         "tools/yolo_event_log_golden_tests.cpp" "${SRC_DIR}/yolo_event_log.cpp"
         "${SRC_DIR}/model_identity.cpp" "${SRC_DIR}/pose_skeleton_sidecar.cpp")
