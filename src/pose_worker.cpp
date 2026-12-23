@@ -8,6 +8,7 @@
 #include "optimized_yolo_preprocess.h"
 #include "pose_crop_from_roi.h"
 #include "project.h"
+#include "worker_step_failure.h"
 #include "yolo_runtime_flags.h"
 
 #include <algorithm>
@@ -1171,6 +1172,8 @@ int PoseWorker::EnqueueDeviceStage(
         if (!queued) {
             std::cerr << "[PoseWorker] device stage enqueue failed for " << threadName
                       << ": " << error << std::endl;
+            NoteWorkerException(
+                orange::WorkerStepFailure("pose device stage enqueue failed", error.c_str()).what());
             ck(cudaStreamSynchronize(yolo_stream));
             slot.state.store(DeviceStageSlot::kFree, std::memory_order_release);
             device_stage_failed_.fetch_add(1, std::memory_order_relaxed);
@@ -1182,6 +1185,9 @@ int PoseWorker::EnqueueDeviceStage(
                   << ": " << ex.what() << std::endl;
         slot.state.store(DeviceStageSlot::kFree, std::memory_order_release);
         device_stage_failed_.fetch_add(1, std::memory_order_relaxed);
+        // On the YOLO thread; the latch is this worker's and safe from any thread.
+        NoteWorkerException(
+            orange::WorkerStepFailure("pose device stage launch failed", ex.what()).what());
         return -2;
     }
 
@@ -1239,6 +1245,8 @@ void PoseWorker::process_device_slot(DeviceStageSlot& slot)
         pose_error = ex.what();
         std::cerr << "[PoseWorker] device stage result failed for " << threadName
                   << ": " << ex.what() << std::endl;
+        NoteWorkerException(
+            orange::WorkerStepFailure("pose device stage result failed", ex.what()).what());
     }
     const uint64_t pose_done_host_ns = steady_now_ns();
 
@@ -1349,11 +1357,18 @@ bool PoseWorker::WorkerFunction(CropFrame* crop_frame)
                     &pose_status,
                     &pose_error,
                     &poses);
+                // A refused TensorRT enqueue is reported, not thrown.
+                if (!pose_error.empty() && pose_error == "enqueue_failed") {
+                    NoteWorkerException(
+                        orange::WorkerStepFailure("pose TensorRT inference failed", pose_error.c_str()).what());
+                }
             } catch (const std::exception& ex) {
                 pose_status = "failed";
                 pose_error = ex.what();
                 std::cerr << "[PoseWorker] TensorRT pose inference failed for "
                           << threadName << ": " << ex.what() << std::endl;
+                NoteWorkerException(
+                    orange::WorkerStepFailure("pose TensorRT inference failed", ex.what()).what());
             }
         }
 

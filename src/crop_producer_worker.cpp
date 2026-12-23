@@ -4,6 +4,7 @@
 #include "crop_and_encode_worker.h"
 #include "crop_preview_worker.h"
 #include "pose_worker.h"
+#include "worker_step_failure.h"
 
 #include <algorithm>
 #include <chrono>
@@ -624,6 +625,7 @@ bool CropProducerWorker::ProcessEntryImpl(WORKER_ENTRY*& entry, bool release_sou
     } catch (const std::exception& e) {
         std::cerr << "[CropProducerWorker] Exception processing frame " << frame.local_frame_id
                   << ": " << e.what() << std::endl;
+        NoteWorkerException(orange::WorkerStepFailure("crop production failed", e.what()).what());
         perf.dropped = true;
         perf.drop_reason = "exception";
         perf.total_ms = elapsed_ms(perf.worker_start_steady_ns, steady_now_ns());

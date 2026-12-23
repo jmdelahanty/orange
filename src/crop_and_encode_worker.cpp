@@ -13,6 +13,7 @@
 #include "fsuid_guard.h"
 #include "video_encode_profile.h"
 #include "worker_entry_ownership_core.h"
+#include "worker_step_failure.h"
 #include <nppi.h>
 #include <npp.h>
 #include <nppi_color_conversion.h>
@@ -1851,6 +1852,7 @@ bool CropAndEncodeWorker::WorkerFunction(CropEncodeJob* raw_job) {
     } catch (const std::exception& e) {
         std::cerr << "[CropAndEncodeWorker] Exception processing frame " << frame.local_frame_id
                   << ": " << e.what() << std::endl;
+        NoteWorkerException(orange::WorkerStepFailure("crop encode failed", e.what()).what());
         if (encode_this_frame) {
             dropped_frames_++;
             perf.dropped = true;

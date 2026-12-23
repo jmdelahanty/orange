@@ -1689,6 +1689,19 @@ if(BUILD_TESTING)
     target_link_libraries(headless_worker_failures_tests PRIVATE Threads::Threads)
     add_test(NAME headless_worker_failures_tests COMMAND headless_worker_failures_tests)
 
+    # The real pose worker and crop producer over a fake CUDA runtime and a
+    # fake TensorRT (tools/fake_pose_gpu.h): neither library is linked.
+    add_executable(pose_worker_latch_tests
+        "tools/pose_worker_latch_tests.cpp" "${SRC_DIR}/pose_worker.cpp"
+        "${SRC_DIR}/crop_producer.cpp" "${SRC_DIR}/crop_producer_worker.cpp"
+        "${SRC_DIR}/offthreadmachine.cpp" "${SRC_DIR}/pose_event_log.cpp"
+        "${SRC_DIR}/gui/pose_overlay.cpp"
+        "${SRC_DIR}/model_identity.cpp" "${SRC_DIR}/pose_skeleton_sidecar.cpp")
+    target_include_directories(pose_worker_latch_tests PRIVATE ${ORANGE_COMMON_INCLUDE_DIRS})
+    target_compile_features(pose_worker_latch_tests PRIVATE cxx_std_17)
+    target_link_libraries(pose_worker_latch_tests PRIVATE Threads::Threads)
+    add_test(NAME pose_worker_latch_tests COMMAND pose_worker_latch_tests)
+
     add_executable(yolo_event_log_golden_tests
         "tools/yolo_event_log_golden_tests.cpp" "${SRC_DIR}/yolo_event_log.cpp"
         "${SRC_DIR}/model_identity.cpp" "${SRC_DIR}/pose_skeleton_sidecar.cpp")
