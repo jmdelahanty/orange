@@ -134,6 +134,11 @@ struct Options {
     // as a decoder emits them (only the luma plane is used), which spares the
     // decoder side a per-frame pixel-format conversion.
     std::string offline_input_format = "gray";
+    // Offline experiments only (never set by a recording): spatial adaptive
+    // quantization, and a per-picture QP delta map read from a file.
+    int offline_aq = -1;              // -1 = leave the profile's setting (off)
+    uint32_t offline_aq_strength = 0; // 0 = driver's choice, else 1..15
+    std::string offline_qp_delta_map; // int8 per 32 px CTB (16 px MB for H.264), raster order, one grid per frame
     size_t shard_count = 1;  // set by make_shard_options; the STAGE line tells the client the routing modulus
     // Added to gop_index before the shard modulus (env ORANGE_EXTERNAL_RECORDER_GOP_ROUTE_OFFSET,
     // --gop-route-offset): lets the two cameras of one card alternate their peer windows.
@@ -324,6 +329,10 @@ void crash_handler(int sig)
         << "  --offline-reencode-output <path>   Offline mode: Annex B output; <path>.frames.csv lists bytes per frame\n"
         << "  --offline-width/--offline-height    Offline frame size (default 4512x4512)\n"
         << "  --offline-input-format gray|yuv420p Offline input layout (default gray; yuv420p uses the luma plane only)\n"
+        << "  --offline-aq 0|1      Offline mode only: spatial adaptive quantization (a recording always runs with it off)\n"
+        << "  --offline-aq-strength <1..15>       Offline mode only: spatial AQ strength (default: the driver's choice)\n"
+        << "  --offline-qp-delta-map <path>       Offline mode only: int8 QP delta per 32 px block (16 px for H.264), raster order,\n"
+        << "                        one ceil(width/block) x ceil(height/block) grid per input frame, added to the encoder's QP\n"
         << "  --owner-push          Peer-GPU shards export staging slots; the analytics process pushes frames into them (env ORANGE_EXTERNAL_RECORDER_OWNER_PUSH=1, slots ORANGE_EXTERNAL_RECORDER_OWNER_PUSH_SLOTS). Default off.\n"
         << "  --native-local-kernel-ptx <path> Use PTX surface-write Y updates for native local input (env ORANGE_EXTERNAL_RECORDER_NATIVE_KERNEL_PTX).\n"
         << "  --registered-source   Encode from the NV12-shaped pool buffer registered with NVENC (no copy); implies --direct-input-source and --deferred-source-release. Default on since 2026-09-04 (env ORANGE_EXTERNAL_RECORDER_REGISTERED_SOURCE=0 disables).\n"
@@ -687,6 +696,12 @@ Options parse_options(int argc, char** argv)
             options.offline_height = parse_u32(consume(arg.c_str()), arg.c_str());
         } else if (arg == "--offline-input-format") {
             options.offline_input_format = consume(arg.c_str());
+        } else if (arg == "--offline-aq") {
+            options.offline_aq = parse_u32(consume(arg.c_str()), arg.c_str()) ? 1 : 0;
+        } else if (arg == "--offline-aq-strength") {
+            options.offline_aq_strength = parse_u32(consume(arg.c_str()), arg.c_str());
+        } else if (arg == "--offline-qp-delta-map") {
+            options.offline_qp_delta_map = consume(arg.c_str());
         } else if (arg == "--rolling-clip-root") {
             options.rolling_clip_root = consume(arg.c_str());
         } else if (arg == "--mp4-keyframe" || arg == "--mp4-keyframe-path") {
@@ -772,6 +787,15 @@ Options parse_options(int argc, char** argv)
 
     if (options.socket_path.empty() && options.offline_reencode_output.empty()) {
         throw std::runtime_error("--socket is required");
+    }
+    if (options.offline_reencode_output.empty() &&
+        (options.offline_aq >= 0 || options.offline_aq_strength != 0 ||
+         !options.offline_qp_delta_map.empty())) {
+        throw std::runtime_error(
+            "--offline-aq, --offline-aq-strength and --offline-qp-delta-map need --offline-reencode-output");
+    }
+    if (options.offline_aq_strength > 15) {
+        throw std::runtime_error("--offline-aq-strength must be 1..15");
     }
     if (options.socket_path.size() >= sizeof(sockaddr_un{}.sun_path)) {
         throw std::runtime_error("--socket path is too long");
@@ -7402,6 +7426,27 @@ int run_offline_reencode(const Options& options)
     NV_ENC_INITIALIZE_PARAMS initialize_params = {NV_ENC_INITIALIZE_PARAMS_VER};
     NV_ENC_CONFIG encode_config = {NV_ENC_CONFIG_VER};
     configure_encoder_params(options, width, height, &initialize_params, &encode_config, &encoder);
+    // Offline experiments: spatial AQ and a per-picture QP delta map. A
+    // recording never reaches this function, so neither can change one.
+    if (options.offline_aq >= 0) {
+        encode_config.rcParams.enableAQ = options.offline_aq ? 1U : 0U;
+        encode_config.rcParams.aqStrength = options.offline_aq ? options.offline_aq_strength : 0U;
+    }
+    const uint32_t qp_block = options.codec == "hevc" ? 32U : 16U;
+    const size_t qp_grid_bytes =
+        static_cast<size_t>((width + qp_block - 1) / qp_block) * ((height + qp_block - 1) / qp_block);
+    FILE* qp_map_input = nullptr;
+    // One buffer per picture, kept until the encoder is destroyed: pictures
+    // are submitted ahead of their output (extra_output_delay), and nothing
+    // says when the encoder has finished reading a map.
+    std::deque<std::vector<int8_t>> qp_maps;
+    if (!options.offline_qp_delta_map.empty()) {
+        qp_map_input = std::fopen(options.offline_qp_delta_map.c_str(), "rb");
+        if (!qp_map_input) {
+            throw std::runtime_error("cannot open offline QP delta map " + options.offline_qp_delta_map);
+        }
+        encode_config.rcParams.qpMapMode = NV_ENC_QP_MAP_DELTA;
+    }
     encoder.CreateEncoder(&initialize_params);
     encoder.FillInputFrameChromaPlanes(128);
     const uint32_t gop = std::max<uint32_t>(1, encode_config.gopLength);
@@ -7456,10 +7501,24 @@ int run_offline_reencode(const Options& options)
         if ((submitted % gop) == 0) {
             pic_params.encodePicFlags |= NV_ENC_PIC_FLAG_FORCEIDR | NV_ENC_PIC_FLAG_OUTPUT_SPSPPS;
         }
+        if (qp_map_input) {
+            qp_maps.emplace_back(qp_grid_bytes);
+            std::vector<int8_t>& qp_map = qp_maps.back();
+            if (std::fread(qp_map.data(), 1, qp_grid_bytes, qp_map_input) != qp_grid_bytes) {
+                throw std::runtime_error(
+                    "offline QP delta map ends before the input: frame " + std::to_string(submitted) +
+                    " needs " + std::to_string(qp_grid_bytes) + " bytes");
+            }
+            pic_params.qpDeltaMap = qp_map.data();
+            pic_params.qpDeltaMapSize = static_cast<uint32_t>(qp_grid_bytes);
+        }
         std::vector<std::vector<uint8_t>> packets;
         encoder.EncodeFrame(packets, &pic_params);
         write_packets(packets);
         ++submitted;
+    }
+    if (qp_map_input) {
+        std::fclose(qp_map_input);
     }
     std::vector<std::vector<uint8_t>> packets;
     encoder.EndEncode(packets);
@@ -7473,6 +7532,10 @@ int run_offline_reencode(const Options& options)
     std::cout << "external_recorder_ipc_probe offline re-encode complete frames_in=" << submitted
               << " packets_out=" << written << " gop=" << gop << " preset=" << options.preset
               << " bitrate=" << options.bitrate_bps << " max_bitrate=" << options.max_bitrate_bps
+              << " aq=" << encode_config.rcParams.enableAQ
+              << " aq_strength=" << encode_config.rcParams.aqStrength
+              << " qp_delta_map=" << (options.offline_qp_delta_map.empty() ? "off" : "on")
+              << " qp_map_block=" << qp_block << " qp_map_grid_bytes=" << qp_grid_bytes
               << std::endl;
     return (written == submitted && output) ? 0 : 1;
 }
