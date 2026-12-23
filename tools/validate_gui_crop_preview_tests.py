@@ -4213,7 +4213,7 @@ def test_yolo_affinity_validation_accepts_snapshot_and_perf_csv() -> None:
         snapshot = {
             "session": {
                 "yolo_worker": {
-                    "schema_version": 1,
+                    "schema_version": 3,
                     "affinity": {
                         "source": "environment",
                         "per_camera": {

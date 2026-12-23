@@ -12,10 +12,12 @@
 #include "session/recording_observation_identity.h"
 #include "video_capture.h"
 #include "yolo_runtime_flags.h"
+#include "camera_detect_path.h"
 
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <iterator>
 #include <map>
@@ -1575,6 +1577,168 @@ void test_yolo_runtime_flags_state_what_runs()
     }
 }
 
+// session.yolo_worker.detect_path must state each camera's own detect path,
+// with a reason for every path that is off.
+void test_yolo_detect_path_states_each_camera()
+{
+    using orange::yolo_flags::CameraDetectPathJson;
+    using orange::yolo_flags::CameraDetectPathState;
+    using orange::yolo_flags::ResolvedFlags;
+    using Json = nlohmann::json;
+
+    CameraDetectPathState running;  // a production camera
+    running.camera = "2010093";
+    running.detector = running.pose_worker = running.pose_device_stage = true;
+    running.device_crop = running.fused_frame = true;
+    running.recorder_needs_owned_source = running.gpu_direct = true;
+    ResolvedFlags all_on;
+    all_on.pose_device_stage = all_on.device_roi = all_on.device_crop = true;
+    all_on.fused_frame = all_on.late_owned_copy = true;
+    const auto no_stage = [](CameraDetectPathState& s) {
+        s.pose_device_stage = s.device_crop = s.fused_frame = false;
+    };
+    const auto all_reasons = [](const char* stage, const char* rest) {
+        return Json{{"pose_device_stage", stage}, {"device_crop", rest},
+                    {"fused_frame", rest}, {"late_owned_copy", rest}};
+    };
+    const auto stage_reasons = [](const char* reason) {
+        return Json{{"pose_device_stage", reason}, {"device_crop", reason}, {"fused_frame", reason}};
+    };
+
+    struct Case {
+        const char* label;
+        std::function<void(CameraDetectPathState&, ResolvedFlags&)> change;
+        bool detector, stage, crop, fused, owned;
+        Json reasons;
+    };
+    const Case cases[] = {
+        {"all on", [](auto&, auto&) {}, true, true, true, true, true, Json::object()},
+        {"no pose worker", [&](auto& s, auto&) { no_stage(s); s.pose_worker = false; },
+         true, false, false, false, true, stage_reasons("no_pose_worker")},
+        {"colour camera", [&](auto& s, auto&) { no_stage(s); s.color = true; },
+         true, false, false, false, true, stage_reasons("color_camera")},
+        {"stage refused", [&](auto& s, auto&) { no_stage(s); },
+         true, false, false, false, true, stage_reasons("device_stage_refused")},
+        {"capture failed", [](auto& s, auto&) { s.fused_frame = false; s.fused_capture_failed = true; },
+         true, true, true, false, true, {{"fused_frame", "graph_capture_failed"}}},
+        {"warmup threw", [](auto& s, auto&) { s.fused_frame = false; },
+         true, true, true, false, true, {{"fused_frame", "graph_not_captured"}}},
+        {"no device ROI in the worker", [](auto& s, auto&) { s.device_crop = false; },
+         true, true, false, true, true, {{"device_crop", "no_device_roi"}}},
+        {"no detector", [&](auto& s, auto&) { no_stage(s); s.detector = s.pose_worker = false; },
+         false, false, false, false, false, all_reasons("no_pose_worker", "no_detector")},
+        {"detector not selected, workers there", [](auto& s, auto&) { s.detector = false; },
+         false, true, false, false, false,
+         {{"device_crop", "no_detector"}, {"fused_frame", "no_detector"}, {"late_owned_copy", "no_detector"}}},
+        {"ring copy", [](auto& s, auto&) { s.force_ring_copy = true; },
+         true, true, true, true, false, {{"late_owned_copy", "force_ring_copy"}}},
+        {"no GPUDirect", [](auto& s, auto&) { s.gpu_direct = false; },
+         true, true, true, true, false, {{"late_owned_copy", "no_gpu_direct"}}},
+        {"early owned 0, full frame recorded", [](auto& s, auto&) { s.early_owned_frame = false; },
+         true, true, true, true, true, Json::object()},
+        {"early owned 0, no full frame",
+         [](auto& s, auto&) { s.early_owned_frame = s.recorder_needs_owned_source = false; },
+         true, true, true, true, false, {{"late_owned_copy", "no_full_frame_recording"}}},
+        {"early owned 1, no full frame", [](auto& s, auto&) { s.recorder_needs_owned_source = false; },
+         true, true, true, true, true, Json::object()},
+        {"fused off for the recording", [](auto& s, auto& f) { s.fused_frame = f.fused_frame = false; },
+         true, true, true, false, true, {{"fused_frame", "off_for_recording"}}},
+        {"everything off for the recording",
+         [&](auto& s, auto& f) {
+             no_stage(s);
+             s.early_owned_frame = s.recorder_needs_owned_source = false;
+             f = ResolvedFlags{};
+             f.late_owned_copy = false;
+         },
+         true, false, false, false, false, all_reasons("off_for_recording", "off_for_recording")},
+    };
+    std::string wrong;
+    for (const Case& c : cases) {
+        CameraDetectPathState state = running;
+        ResolvedFlags flags = all_on;
+        c.change(state, flags);
+        const Json expected = {
+            {"detector", c.detector}, {"pose_device_stage", c.stage}, {"device_crop", c.crop},
+            {"fused_frame", c.fused}, {"late_owned_copy", c.owned}, {"off_reasons", c.reasons}};
+        const Json entry = CameraDetectPathJson(state, flags);
+        if (entry != expected) {
+            wrong += std::string("\n  ") + c.label + ": " + entry.dump() + ", expected " + expected.dump();
+        }
+    }
+    require(wrong.empty(), "detect_path does not state what a camera runs:" + wrong);
+
+    // Every combination: exactly the paths that are off have a reason.
+    for (int bits = 0; bits < (1 << 15); ++bits) {
+        const auto bit = [bits](int i) { return ((bits >> i) & 1) != 0; };
+        CameraDetectPathState s;
+        s.detector = bit(0); s.pose_worker = bit(1); s.color = bit(2);
+        s.pose_device_stage = bit(3); s.device_crop = bit(4); s.fused_frame = bit(5);
+        s.fused_capture_failed = bit(6); s.early_owned_frame = bit(7);
+        s.recorder_needs_owned_source = bit(8); s.gpu_direct = bit(9); s.force_ring_copy = bit(10);
+        ResolvedFlags f;
+        f.pose_device_stage = bit(11); f.device_crop = bit(12);
+        f.fused_frame = bit(13); f.late_owned_copy = bit(14);
+        const Json entry = CameraDetectPathJson(s, f);
+        for (const char* key : {"pose_device_stage", "device_crop", "fused_frame", "late_owned_copy"}) {
+            require(entry.at(key).get<bool>() != entry.at("off_reasons").contains(key),
+                    std::string(key) + ": a reason must go with off, in " + entry.dump());
+        }
+    }
+
+    // In the snapshot: null until the workers' state is written, then sealed.
+    // Production settings, so runtime_flags calls every path on.
+    std::vector<std::unique_ptr<ScopedEnv>> scoped;
+    const std::pair<const char*, const char*> settings[] = {
+        {"ORANGE_ANALYTICS_DEVICE_ROI", "1"}, {"ORANGE_ANALYTICS_DEVICE_CROP", "1"},
+        {"ORANGE_ANALYTICS_FUSED_FRAME", "1"}, {"ORANGE_ANALYTICS_EARLY_OWNED_FRAME", "1"},
+        {"ORANGE_POSE_MODE", "real"}, {"ORANGE_POSE_DEVICE_STAGE", "1"},
+        {"ORANGE_YOLO_PREWARM_ITERATIONS", "3"}, {"ORANGE_YOLO_SKIP_CPU_RESULTS", "0"},
+        {"ORANGE_HEADLESS_POSE_SYNTHETIC_RUNTIME_DETECTIONS", "0"}};
+    for (const auto& [name, value] : settings) {
+        scoped.push_back(std::make_unique<ScopedEnv>(name));
+        scoped.back()->Set(value);
+    }
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() /
+        ("orange_yolo_detect_path_" + std::to_string(static_cast<long long>(getpid())));
+    std::filesystem::remove_all(folder);
+    std::filesystem::create_directories(folder);
+    CameraParams cameras[2]{};
+    cameras[0].camera_serial = "2010093";
+    cameras[1].camera_serial = "2010094";
+    require(write_recording_snapshot(folder.string(), "yolo_detect_path", cameras, 2,
+                                     folder.parent_path().string(), false, false, nullptr,
+                                     "external_ipc"),
+            "recording snapshot should write");
+    const auto yolo_block = [&](const char* file) {
+        return Json::parse(read_exact_fixture(folder / file)).at("session").at("yolo_worker");
+    };
+    const Json before = yolo_block("recording_snapshot.json");
+    require(before.at("schema_version") == 3 && before.at("detect_path").is_null(),
+            "detect_path is null while the workers' state is not known");
+    CameraDetectPathState fell_back = running;
+    fell_back.camera = "2010094";
+    fell_back.fused_frame = false;
+    fell_back.fused_capture_failed = true;
+    require(update_recording_snapshot_detect_path(folder.string(), {running, fell_back}),
+            "detect path should update");
+    require(seal_immutable_recording_start_snapshot(folder.string()), "snapshot should seal");
+    const Json sealed = yolo_block("recording_snapshot_start.json");
+    const Json& path = sealed.at("detect_path");
+    require(path.at("source") == "workers_at_record_start" && path.at("per_camera").size() == 2,
+            "one entry per camera");
+    for (const auto& [serial, entry] : path.at("per_camera").items()) {
+        require(sealed.at("affinity").at("per_camera").contains(serial), "keyed as affinity is");
+        const bool ok = serial == "2010093";
+        require(entry.at("fused_frame") == ok && entry.at("device_crop") == true, serial + ": wrong path");
+        require(entry.at("off_reasons") == (ok ? Json::object() : Json{{"fused_frame", "graph_capture_failed"}}),
+                serial + ": wrong reasons " + entry.dump());
+    }
+    require(sealed.at("runtime_flags") == before.at("runtime_flags") &&
+                sealed.at("affinity") == before.at("affinity"),
+            "the rest of the block is untouched");
+    std::filesystem::remove_all(folder);
+}
+
 }  // namespace
 
 int main()
@@ -1612,6 +1776,7 @@ int main()
          &test_recording_snapshot_source_streams_follow_record_selection},
         {"yolo_runtime_flags_match_detector", &test_yolo_runtime_flags_match_detector},
         {"yolo_runtime_flags_state_what_runs", &test_yolo_runtime_flags_state_what_runs},
+        {"yolo_detect_path_states_each_camera", &test_yolo_detect_path_states_each_camera},
     };
 
     for (const auto& test : tests) {

@@ -509,6 +509,33 @@ space.
   document (`rigs/<rig_id>/rig.yml`), which Orange pins at record start
   (`session.rig_config`, below) without interpreting.
 
+### Detect path (`session.yolo_worker`)
+
+Both snapshots; `schema_version` 3 since 2026-12-23 (2 had no `detect_path`).
+There is no published schema for this block.
+
+- `affinity.per_camera.<serial>`: the CPU affinity asked for.
+- `runtime_flags`: the detect path as the process-wide settings decide it, one
+  set for the recording (`src/yolo_runtime_flags.h`).
+- `detect_path`: what each camera's workers run, read from the workers just
+  before the start snapshot is sealed (`src/camera_detect_path.h`). A camera
+  falls back on its own at stream start and the start goes on, so `runtime_flags`
+  can say `true` where a camera says `false`; the camera's value is the one that
+  ran. `null` means the state was not captured (for example a synthetic bundle).
+  - `source`: `workers_at_record_start`.
+  - `per_camera.<serial>`: an entry for every camera of `affinity.per_camera`.
+    Booleans `detector` (a YOLO worker gets the camera's frames),
+    `pose_device_stage`, `device_crop`, `fused_frame` (graph captured and used)
+    and `late_owned_copy`, and `off_reasons`, which has one word for each of the
+    last four that is `false` and is empty when all are on. A camera without a
+    detector has an entry with `detector: false`.
+  - Reasons: `off_for_recording` (off for every camera, see `runtime_flags`),
+    `no_detector`, `no_pose_worker`, `color_camera`, `device_stage_refused`,
+    `no_device_roi`, `graph_capture_failed`, `graph_not_captured`,
+    `no_gpu_direct`, `force_ring_copy`, `no_full_frame_recording`.
+  - Single frames that fall back (all pose slots busy) are not here; the
+    `device_crop` column of `Cam*_yolo_perf.csv` has them (5 = fused).
+
 ### Rig documents (`session.rig_config`)
 
 `recording_snapshot_start.json` `session.rig_config` (schema

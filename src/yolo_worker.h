@@ -28,6 +28,7 @@
 class COpenGLDisplay;
 class CropProducerWorker;
 class PoseWorker;
+namespace orange::yolo_flags { struct CameraDetectPathState; }
 namespace yolo_perf {
 class YoloPerfLogger;
 }
@@ -50,6 +51,15 @@ public:
     // device stage this thread feeds right after the detect graph.
     void SetPoseWorker(PoseWorker* pose_worker);
     void Warmup(int iterations);
+    // What this camera's detect path runs, for the recording snapshot. Either
+    // worker may be null. Call on the thread that owns the workers, after
+    // Warmup: nothing read here changes until they are destroyed.
+    static orange::yolo_flags::CameraDetectPathState DetectPathState(
+        const YoloWorker* yolo_worker,
+        const PoseWorker* pose_worker,
+        const CameraParams& camera_params,
+        const CameraEachSelect& camera_select,
+        bool recorder_needs_owned_source);
     // Step 3: per-worker timing events the fused graph records as nodes.
     struct FusedTimingEvents {
         cudaEvent_t pre_start = nullptr;

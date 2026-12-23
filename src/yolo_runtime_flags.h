@@ -198,7 +198,8 @@ inline bool OwnedCopyRequested(bool early_owned_frame, bool recorder_needs_owned
 
 // The detect path as the process-wide settings decide it: a path counts as on
 // only when everything it needs is on too. What differs per camera or fails at
-// run time (pose not selected, a graph capture that failed) is not known here.
+// run time (pose not selected, a graph capture that failed) is not known here;
+// camera_detect_path.h states it.
 struct ResolvedFlags {
     // ORANGE_YOLO_SYNC_EVENT: wait for inference with cudaEventSynchronize
     // instead of polling cudaStreamQuery with usleep(100). Default on since
@@ -220,6 +221,9 @@ struct ResolvedFlags {
     // graph, and compare it against the CPU crop origin on every frame
     // (device_roi_valid / device_roi_match perf columns). Default off.
     bool device_roi = false;
+    // The pose device stage is asked for and the pose worker is real. Not in
+    // runtime_flags; detect_path (camera_detect_path.h) states it per camera.
+    bool pose_device_stage = false;
     // ORANGE_ANALYTICS_DEVICE_CROP: with device_roi, cut the pose crop from
     // the device ROI and queue pose right behind the detect graph on the
     // YOLO thread (no crop-thread hop; step 1 of the fused-graph plan).
@@ -271,14 +275,14 @@ inline ResolvedFlags Resolve(bool recorder_needs_owned_source, const DevicePathS
     flags.inline_crop_producer = EnvFlag("ORANGE_INLINE_CROP_PRODUCER", false);
     flags.skip_cpu_results = EnvFlag("ORANGE_YOLO_SKIP_CPU_RESULTS", false);
     const DeviceStageRequest stage = ResolveDeviceStage(settings);
-    const bool stage_enabled = stage.enabled() && PoseWorkerIsReal();
+    flags.pose_device_stage = stage.enabled() && PoseWorkerIsReal();
     const bool synthetic = SyntheticDetectionsEnabled();
     // The fused graph needs the stage and so the ROI flag: this covers it too.
     flags.device_roi = DeviceRoiRuns(stage.roi_requested, flags.skip_cpu_results);
-    flags.device_crop = stage_enabled && flags.device_roi && !synthetic;
+    flags.device_crop = flags.pose_device_stage && flags.device_roi && !synthetic;
     // YoloWorker::Warmup captures the graphs; with no iterations it does nothing.
     flags.fused_frame = FusedFrameRuns(
-        EnvFlag("ORANGE_ANALYTICS_FUSED_FRAME", false) && stage_enabled &&
+        EnvFlag("ORANGE_ANALYTICS_FUSED_FRAME", false) && flags.pose_device_stage &&
             settings.yolo_prewarm_iterations > 0,
         flags.skip_cpu_results, synthetic);
     flags.sync_event = WaitsOnEvent(EnvFlag("ORANGE_YOLO_SYNC_EVENT", true), flags.fused_frame);

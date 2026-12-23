@@ -10,6 +10,7 @@
 #include "camera_config_schema.h"
 #include "image_levels.h"
 #include "yolo_runtime_flags.h"
+#include "camera_detect_path.h"
 #include "citrus_recording_geometry.h"
 #include "spatial_mask_arm_record.h"
 #include "external_recorder_ipc_protocol.h"
@@ -280,6 +281,9 @@ nlohmann::json build_system_cpu_runtime_snapshot()
     };
 }
 
+// session.yolo_worker. 3 (2026-12-23): detect_path, per camera.
+constexpr int kYoloWorkerSnapshotSchemaVersion = 3;
+
 nlohmann::json build_yolo_worker_runtime_snapshot(
     const CameraParams* cameras_params,
     int num_cameras,
@@ -367,12 +371,14 @@ nlohmann::json build_yolo_worker_runtime_snapshot(
     };
 
     return {
-        {"schema_version", 2},
+        {"schema_version", kYoloWorkerSnapshotSchemaVersion},
         {"affinity", {
             {"source", "environment"},
             {"per_camera", affinity_by_camera}
         }},
-        {"runtime_flags", runtime_flags}
+        {"runtime_flags", runtime_flags},
+        // From the workers: update_recording_snapshot_detect_path.
+        {"detect_path", nullptr}
     };
 }
 
@@ -7450,6 +7456,54 @@ bool update_recording_snapshot_session_artifacts(const std::string& recording_fo
         snapshot["session"][it.key()] = it.value();
     }
     snapshot["session"]["updated_at_utc"] = get_current_utc_timestamp();
+
+    orange::ScopedFsuid fsuid_guard;
+    (void)fsuid_guard;
+    return write_json_atomic(
+        snapshot_path,
+        snapshot,
+        std::filesystem::perms::unknown,
+        false,
+        "recording snapshot");
+}
+
+bool update_recording_snapshot_detect_path(
+    const std::string& recording_folder,
+    const std::vector<orange::yolo_flags::CameraDetectPathState>& cameras,
+    const orange::yolo_flags::DevicePathSettings* device_path_settings)
+{
+    if (recording_folder.empty()) {
+        return false;
+    }
+
+    const std::filesystem::path snapshot_path =
+        std::filesystem::path(recording_folder) / "recording_snapshot.json";
+
+    std::lock_guard<std::mutex> lock(recording_snapshot_mutex());
+
+    nlohmann::json snapshot;
+    if (!read_recording_snapshot_locked(snapshot_path, &snapshot)) {
+        return false;
+    }
+    if (!snapshot.contains("session") || !snapshot["session"].is_object() ||
+        !snapshot["session"].contains("yolo_worker") ||
+        !snapshot["session"]["yolo_worker"].is_object()) {
+        return false;
+    }
+    nlohmann::json& session = snapshot["session"];
+    // The same call as for runtime_flags, which the reasons refer to.
+    const orange::yolo_flags::ResolvedFlags flags = orange::yolo_flags::Resolve(
+        session.value("recording_sink_mode", std::string()) == "external_ipc",
+        device_path_settings ? *device_path_settings
+                             : orange::yolo_flags::GuiDevicePathSettings());
+    nlohmann::json per_camera = nlohmann::json::object();
+    for (const auto& camera : cameras) {
+        per_camera[camera.camera] = orange::yolo_flags::CameraDetectPathJson(camera, flags);
+    }
+    session["yolo_worker"]["detect_path"] = {
+        {"source", "workers_at_record_start"},
+        {"per_camera", per_camera}
+    };
 
     orange::ScopedFsuid fsuid_guard;
     (void)fsuid_guard;

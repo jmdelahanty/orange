@@ -93,6 +93,7 @@
 #include "recording_physical_registration.h"
 #include "pose_worker.h"
 #include "yolo_runtime_flags.h"
+#include "camera_detect_path.h"
 #include "pose_event_log_validation.h"
 #include <signal.h>
 
@@ -5564,6 +5565,23 @@ bool start_camera_thread(std::vector<std::thread> &camera_threads,
                     throw std::runtime_error("failed to persist rig_config");
             } catch (const std::exception& ex) {
                 std::cerr << "[headless] WARNING rig documents not captured: " << ex.what() << std::endl;
+            }
+            {
+                // What each camera's detect path runs (session.yolo_worker.detect_path),
+                // from the workers warmed above. Never blocks a start.
+                std::vector<orange::yolo_flags::CameraDetectPathState> detect_paths;
+                for (int idx : selected_indices) {
+                    const RecordingIngress* ingress = recording_pipelines[idx]
+                        ? recording_pipelines[idx]->recording_ingress() : nullptr;
+                    detect_paths.push_back(YoloWorker::DetectPathState(
+                        yolo_workers[idx].get(), pose_workers[idx].get(),
+                        cameras_params[idx], cameras_select[idx],
+                        ingress && ingress->requires_owned_cuda_source()));
+                }
+                const auto device_path_settings = headless_device_path_settings(yolo_worker_config);
+                if (!update_recording_snapshot_detect_path(record_folder, detect_paths, &device_path_settings)) {
+                    std::cerr << "[headless] WARNING per-camera detect path not captured" << std::endl;
+                }
             }
             std::string immutable_snapshot_error;
             if (!seal_immutable_recording_start_snapshot(

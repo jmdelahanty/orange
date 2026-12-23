@@ -4,6 +4,7 @@
 #include "timing/log_writer.h"
 #include "pose_worker.h"
 #include "yolo_runtime_flags.h"
+#include "camera_detect_path.h"
 #include "late_owned_copy.h"
 #include "kernel.cuh"
 #include "npp_utils.h"
@@ -1667,6 +1668,42 @@ void YoloWorker::Warmup(int iterations)
               << " source_bytes=" << source_bytes
               << " elapsed_ms=" << elapsed
               << std::endl;
+}
+
+orange::yolo_flags::CameraDetectPathState YoloWorker::DetectPathState(
+    const YoloWorker* yolo_worker,
+    const PoseWorker* pose_worker,
+    const CameraParams& camera_params,
+    const CameraEachSelect& camera_select,
+    bool recorder_needs_owned_source)
+{
+    orange::yolo_flags::CameraDetectPathState state;
+    state.camera = camera_params.camera_serial.empty()
+        ? std::to_string(camera_params.camera_id)
+        : camera_params.camera_serial;
+    state.detector = yolo_worker && camera_select.yolo;
+    state.pose_worker = pose_worker != nullptr;
+    state.color = camera_params.color;
+    state.pose_device_stage = pose_worker && pose_worker->device_stage_enabled();
+    if (yolo_worker) {
+        // The conditions WorkerFunction applies to each frame.
+        const PoseWorker* attached = yolo_worker->m_pose_worker;
+        const bool synthetic = GetRuntimeSyntheticDetectionConfig().enabled;
+        state.device_crop = UseDeviceCrop() && attached && attached->device_stage_enabled() &&
+            orange::yolo_flags::DeviceRoiRuns(UseDeviceRoi(), SkipCpuResults()) &&
+            yolo_worker->yolov8_instance_ && yolo_worker->yolov8_instance_->num_outputs >= 4 &&
+            !synthetic;
+        state.fused_frame = orange::yolo_flags::FusedFrameRuns(
+            yolo_worker->fused_frame_ready_, SkipCpuResults(), synthetic);
+        state.fused_capture_failed = yolo_worker->fused_frame_failed_;
+    }
+    // Acquisition keeps this switch in a local static; same reader and default.
+    state.early_owned_frame =
+        orange::yolo_flags::EnvFlag("ORANGE_ANALYTICS_EARLY_OWNED_FRAME", true);
+    state.recorder_needs_owned_source = recorder_needs_owned_source;
+    state.gpu_direct = camera_params.gpu_direct;
+    state.force_ring_copy = camera_params.acquisition_buffer_mode == "force_ring_copy";
+    return state;
 }
 
 void YoloWorker::SetENetTarget(EnetContext* host_ctx, ENetPeer* target_peer)

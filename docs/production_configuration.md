@@ -133,8 +133,10 @@ recording since 2026-09-23, including the 2026-10-01 fish run.
 Each recording's sealed `recording_snapshot_start.json` holds
 `session.effective_configuration` (app config path, sha256 and contents;
 every `ORANGE_*` variable with its source) and
-`session.yolo_worker.runtime_flags` (the resolved analytics flags).
-`scripts/validate_gui_ptp_recording.py --latest-complete` prints both.
+`session.yolo_worker.runtime_flags` (the resolved analytics flags, one set for
+the recording) and `session.yolo_worker.detect_path` (what each camera ran; see
+`docs/recording_metadata.md`). `scripts/validate_gui_ptp_recording.py` does not
+print the last two.
 
 ## Still env-only (documented, not configurable in the app config)
 

@@ -15,6 +15,8 @@
 #include <iostream>  // For console output
 #include <map>
 
+namespace orange::yolo_flags { struct CameraDetectPathState; }  // camera_detect_path.h
+
 struct ConnectedServer {
     char name[80];
     uint8_t ip_add[4];
@@ -252,6 +254,13 @@ bool update_recording_snapshot_system_monitoring(const std::string& recording_fo
                                                  const nlohmann::json& monitor_info);
 bool update_recording_snapshot_session_artifacts(const std::string& recording_folder,
                                                  const nlohmann::json& session_info);
+// Fills session.yolo_worker.detect_path (null until then) from the workers'
+// state; call before the start snapshot is sealed. device_path_settings: as
+// given to write_recording_snapshot.
+bool update_recording_snapshot_detect_path(
+    const std::string& recording_folder,
+    const std::vector<orange::yolo_flags::CameraDetectPathState>& cameras,
+    const orange::yolo_flags::DevicePathSettings* device_path_settings = nullptr);
 bool update_recording_snapshot_recording_outputs(const std::string& recording_folder,
                                                  const nlohmann::json& recording_outputs);
 bool update_recording_snapshot_model(const std::string& recording_folder,

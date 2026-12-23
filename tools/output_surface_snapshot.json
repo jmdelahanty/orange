@@ -543,6 +543,18 @@
    ]
   ]
  },
+ "src/camera_detect_path.h": {
+  "csv_headers": [],
+  "json_keys": [
+   "detector",
+   "device_crop",
+   "fused_frame",
+   "late_owned_copy",
+   "off_reasons",
+   "pose_device_stage"
+  ],
+  "schemas": []
+ },
  "src/camera_sensor_pipeline_state.cpp": {
   "csv_headers": [],
   "json_keys": [
@@ -5396,6 +5408,7 @@
    "detach_input",
    "detached_head",
    "details",
+   "detect_path",
    "device_crop",
    "device_graph",
    "device_model_name",

@@ -27,6 +27,7 @@
 #include "network_base.h"
 #include "enet_thread.h"
 #include "yolo_worker.h"
+#include "camera_detect_path.h"
 #include "spatial_mask_arm_record.h"
 #include "target_filter_arm_record.h"
 #include "global.h"
@@ -4614,6 +4615,23 @@ GuiRecordingStartDispatch gui_request_recording_start_through_operator_path(
             }
         } catch (const std::exception& ex) {
             std::cerr << "[GUI][recording] WARNING rig documents not captured: " << ex.what() << std::endl;
+        }
+    }
+    {
+        // What each camera's detect path runs (session.yolo_worker.detect_path):
+        // the workers settled it at stream start. Never blocks a start.
+        std::vector<orange::yolo_flags::CameraDetectPathState> detect_paths;
+        for (int i = 0; i < num_cameras; ++i) {
+            const RecordingIngress* ingress =
+                orange::session::recording_ingress_for_camera(*recording_session, i);
+            detect_paths.push_back(YoloWorker::DetectPathState(
+                static_cast<std::size_t>(i) < yolo_workers.size() ? yolo_workers[i] : nullptr,
+                pose_workers ? pose_workers[i] : nullptr,
+                cameras_params[i], cameras_select[i],
+                ingress && ingress->requires_owned_cuda_source()));
+        }
+        if (!update_recording_snapshot_detect_path(prepared.recording_folder, detect_paths)) {
+            std::cerr << "[GUI][recording] WARNING per-camera detect path not captured" << std::endl;
         }
     }
     // Context import must precede the immutable seal. Its asynchronous branch
