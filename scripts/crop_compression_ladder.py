@@ -6,8 +6,14 @@ For one camera of one recording whose crop video is LOSSLESS (crop recorder `--t
 1. decode a window of the crop video to raw 8-bit luma (the reference; bit-exact to what the
    camera pipeline wrote, since the source is lossless);
 2. re-encode the reference with the installed recorder's offline mode, using the production crop
-   encoder settings (HEVC, preset p7, GOP 25, `--tuning hq --rate-control cqp --quality <QP>`;
-   QP 0 = `--tuning lossless`), so every variant is what Orange would have written at that QP;
+   encoder settings (HEVC, preset p7, `--output-kind crop`, `--tuning hq --rate-control cqp
+   --quality <QP>`; QP 0 = `--tuning lossless`), so every variant is what Orange would have written
+   at that QP. Production crop video is ALL-INTRA: the recorder encodes a stream marked
+   `--output-kind crop` with GOP 1, whatever `--gop` says (for crops `--gop` is only the shards'
+   routing period). The script checks every variant's picture types and stops if one holds
+   anything but I pictures. Until 2026-12-23 this script left out `--output-kind crop`, so its
+   lossy variants were GOP 25 (I-P-P-P) and smaller than what production writes; a metrics.json
+   with schema_version 1 comes from that version (its lossless variant is not affected);
 3. decode each variant and compare it with the reference, frame by frame: PSNR, mean / p99 / max
    absolute error, bytes per frame, Mbit/s at the recording's frame rate and compression ratio.
 
@@ -94,12 +100,29 @@ def encode_variant(recorder: str, gpu_id: int, raw: Path, out_hevc: Path, width:
         enc = ["--tuning", "lossless", "--rate-control", "cqp", "--quality", "0"]
     else:
         enc = ["--tuning", "hq", "--rate-control", "cqp", "--quality", str(qp)]
+    # --output-kind crop is what makes the encoder all-intra, as in a recording
+    # (encoder_runs_all_intra in tools/external_recorder_ipc_probe.cpp); --gop 25 stays because the
+    # production crop contract passes it too (routing period only).
     argv = [recorder, "--gpu-id", str(gpu_id), "--codec", "hevc", "--preset", "p7", "--gop", "25",
-            "--fps", str(fps), *enc,
+            "--output-kind", "crop", "--fps", str(fps), *enc,
             "--offline-reencode-input", str(raw), "--offline-reencode-output", str(out_hevc),
             "--offline-width", str(width), "--offline-height", str(height), "--offline-input-format", "gray"]
     subprocess.run(argv, check=True, stdout=subprocess.DEVNULL)
     return argv
+
+
+def picture_types(ffmpeg: str, video: Path) -> dict[str, int]:
+    """Count the coded picture types (I, P, B) of a stream."""
+    ffprobe = str(Path(ffmpeg).with_name("ffprobe")) if Path(ffmpeg).with_name("ffprobe").exists() else "ffprobe"
+    out = subprocess.run(
+        [ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "frame=pict_type",
+         "-of", "csv=p=0", str(video)], check=True, capture_output=True, text=True).stdout
+    counts: dict[str, int] = {}
+    for line in out.split():
+        kind = line.strip().strip(",")
+        if kind:
+            counts[kind] = counts.get(kind, 0) + 1
+    return counts
 
 
 def remux_mp4(ffmpeg: str, hevc: Path, mp4: Path, fps: float) -> None:
@@ -172,6 +195,10 @@ def main() -> int:
         name = "lossless" if qp == 0 else f"qp{qp}"
         hevc = out / ("reference_lossless.hevc" if qp == 0 else f"{name}.hevc")
         argv = encode_variant(args.recorder, args.gpu_id, raw, hevc, w, h, int(round(fps)), qp)
+        types = picture_types(ffmpeg, hevc)
+        if set(types) != {"I"}:
+            sys.exit(f"{hevc.name}: picture types {types}, expected only I pictures (production crop video is "
+                     f"all-intra); does this recorder honour --output-kind crop in offline mode?")
         mp4 = hevc.with_suffix(".mp4")
         remux_mp4(ffmpeg, hevc, mp4, fps)
         dec = out / f"{name}.decoded.gray"
@@ -190,6 +217,7 @@ def main() -> int:
         v = {
             "variant": name, "qp": qp, "frames_compared": int(m),
             "bit_exact": bool((diff == 0).all()),
+            "picture_types": types,
             "psnr_db_median": None if finite.size == 0 else round(float(np.median(finite)), 2),
             "psnr_db_min": None if finite.size == 0 else round(float(finite.min()), 2),
             "mean_abs_error": round(float(mae.mean()), 4),
@@ -220,7 +248,8 @@ def main() -> int:
                              f"{d['mae'][i]:.4f}", int(d["max"][i]), b])
 
     metrics = {
-        "schema_id": "orange.crop_compression_ladder", "schema_version": 1,
+        "schema_id": "orange.crop_compression_ladder", "schema_version": 2,
+        "encoder_gop": "all_intra",
         "written_at_utc": utc_now(),
         "recording": str(rec), "recording_id": rec.name, "camera_serial": args.serial,
         "source_crop_video": str(crop_mp4), "source_crop_video_sha256": sha256_file(crop_mp4),
