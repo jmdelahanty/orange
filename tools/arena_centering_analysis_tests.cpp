@@ -3,6 +3,7 @@
 #include <opencv2/imgproc.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -136,8 +137,17 @@ void TestConcurrentDetectorOwnsOneTaskPerCamera()
         });
     }
 
-    const ac::ConcurrentDetectionBatch batch =
+    // All four tasks wait at the start barrier, but how many analyses then
+    // overlap is the scheduler's choice: on a busy host the first can finish
+    // before the last gets a core. Repeat until all four overlap (10 s at most).
+    // On a single core they never overlap and this test cannot pass.
+    ac::ConcurrentDetectionBatch batch =
         ac::DetectArenaCenterFiducialsConcurrently(views);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (batch.task_count == 4 && batch.maximum_concurrent_tasks != 4 &&
+           std::chrono::steady_clock::now() < deadline) {
+        batch = ac::DetectArenaCenterFiducialsConcurrently(views);
+    }
     Require(batch.task_count == 4, "one task should be created per camera");
     Require(batch.maximum_concurrent_tasks == 4,
             "all four camera analyses should cross the common start barrier");

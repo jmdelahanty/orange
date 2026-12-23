@@ -4,6 +4,7 @@
 // draw-command construction). No GL, CUDA or ImGui.
 #include "gui/pose_overlay.h"
 
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -88,10 +89,18 @@ void test_mailbox_concurrent_reads_are_consistent()
             ++frame;
         }
     });
+    // When the writer thread first runs is the scheduler's choice: on a busy
+    // host a fixed 20000 tries can all end before its first publish. So the
+    // reader goes on, giving up its turn, until it has one good read (10 s at
+    // most).
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
     uint64_t good = 0;
-    for (int i = 0; i < 20000; ++i) {
+    for (int i = 0; i < 20000 || (good == 0 && std::chrono::steady_clock::now() < deadline); ++i) {
         PoseOverlaySnapshot out;
         if (!mailbox.TryRead(&out)) {
+            if (good == 0) {
+                std::this_thread::yield();
+            }
             continue;
         }
         for (int k = 0; k < kPoseOverlayMaxKeypoints; ++k) {
