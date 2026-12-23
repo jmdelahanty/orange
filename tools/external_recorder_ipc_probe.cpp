@@ -1,5 +1,6 @@
 #include "NvEncoder/NvEncoderCuda.h"
 #include "FFmpegWriter.h"
+#include "crop_kept_region_record.h"
 #include "media_content_digest.h"
 #include "external_recorder_ipc_protocol.h"
 #include "external_recorder_frame_metadata.h"
@@ -139,6 +140,12 @@ struct Options {
     int offline_aq = -1;              // -1 = leave the profile's setting (off)
     uint32_t offline_aq_strength = 0; // 0 = driver's choice, else 1..15
     std::string offline_qp_delta_map; // int8 per 32 px CTB (16 px MB for H.264), raster order, one grid per frame
+    // Grey outside the larva's box (crop_kept_region.h, DRAFT, sw-5mpc): the
+    // declaration, the recording's crop_meta.csv, and the crop_video_frame_index
+    // of the first input frame (-1 = not given; there is no safe default).
+    std::string offline_outside_fill;
+    std::string offline_crop_meta;
+    int64_t offline_crop_meta_first_frame = -1;
     size_t shard_count = 1;  // set by make_shard_options; the STAGE line tells the client the routing modulus
     // Added to gop_index before the shard modulus (env ORANGE_EXTERNAL_RECORDER_GOP_ROUTE_OFFSET,
     // --gop-route-offset): lets the two cameras of one card alternate their peer windows.
@@ -333,6 +340,10 @@ void crash_handler(int sig)
         << "  --offline-aq-strength <1..15>       Offline mode only: spatial AQ strength (default: the driver's choice)\n"
         << "  --offline-qp-delta-map <path>       Offline mode only: int8 QP delta per 32 px block (16 px for H.264), raster order,\n"
         << "                        one ceil(width/block) x ceil(height/block) grid per input frame, added to the encoder's QP\n"
+        << "  --offline-outside-fill <json>       Offline mode only, DRAFT: grey outside the detection box (orange.crop_outside_fill v1).\n"
+        << "                        Writes <output>.kept_region.csv and <output>.outside_fill.json. Needs the next two options:\n"
+        << "  --offline-crop-meta <csv>           The recording's Cam<serial>_crop_meta.csv (its crop video must be lossless)\n"
+        << "  --offline-crop-meta-first-frame <n> crop_video_frame_index of the first input frame\n"
         << "  --owner-push          Peer-GPU shards export staging slots; the analytics process pushes frames into them (env ORANGE_EXTERNAL_RECORDER_OWNER_PUSH=1, slots ORANGE_EXTERNAL_RECORDER_OWNER_PUSH_SLOTS). Default off.\n"
         << "  --native-local-kernel-ptx <path> Use PTX surface-write Y updates for native local input (env ORANGE_EXTERNAL_RECORDER_NATIVE_KERNEL_PTX).\n"
         << "  --registered-source   Encode from the NV12-shaped pool buffer registered with NVENC (no copy); implies --direct-input-source and --deferred-source-release. Default on since 2026-09-04 (env ORANGE_EXTERNAL_RECORDER_REGISTERED_SOURCE=0 disables).\n"
@@ -702,6 +713,12 @@ Options parse_options(int argc, char** argv)
             options.offline_aq_strength = parse_u32(consume(arg.c_str()), arg.c_str());
         } else if (arg == "--offline-qp-delta-map") {
             options.offline_qp_delta_map = consume(arg.c_str());
+        } else if (arg == "--offline-outside-fill") {
+            options.offline_outside_fill = consume(arg.c_str());
+        } else if (arg == "--offline-crop-meta") {
+            options.offline_crop_meta = consume(arg.c_str());
+        } else if (arg == "--offline-crop-meta-first-frame") {
+            options.offline_crop_meta_first_frame = parse_u32(consume(arg.c_str()), arg.c_str());
         } else if (arg == "--rolling-clip-root") {
             options.rolling_clip_root = consume(arg.c_str());
         } else if (arg == "--mp4-keyframe" || arg == "--mp4-keyframe-path") {
@@ -793,6 +810,15 @@ Options parse_options(int argc, char** argv)
          !options.offline_qp_delta_map.empty())) {
         throw std::runtime_error(
             "--offline-aq, --offline-aq-strength and --offline-qp-delta-map need --offline-reencode-output");
+    }
+    const bool any_outside_fill = !options.offline_outside_fill.empty() ||
+        !options.offline_crop_meta.empty() || options.offline_crop_meta_first_frame >= 0;
+    if (any_outside_fill &&
+        (options.offline_reencode_output.empty() || options.offline_outside_fill.empty() ||
+         options.offline_crop_meta.empty() || options.offline_crop_meta_first_frame < 0)) {
+        throw std::runtime_error(
+            "--offline-outside-fill, --offline-crop-meta and --offline-crop-meta-first-frame "
+            "go together and need --offline-reencode-output");
     }
     if (options.offline_aq_strength > 15) {
         throw std::runtime_error("--offline-aq-strength must be 1..15");
@@ -7406,6 +7432,100 @@ void write_summary_json(const Options& options,
 
 }  // namespace
 
+namespace {
+
+// Offline grey outside the box: walks the recording's crop_meta.csv from its
+// first row, so the rule's state at the first input frame is what it would have
+// been in the recording, and fills each input frame before it is encoded.
+class OfflineOutsideFill {
+public:
+    explicit OfflineOutsideFill(const Options& options)
+        : width_(static_cast<int>(options.offline_width)),
+          height_(static_cast<int>(options.offline_height)),
+          meta_path_(options.offline_crop_meta)
+    {
+        namespace kr = orange::crop_kept_region;
+        orange::ScopedFsuid fsuid_guard;
+        (void)fsuid_guard;
+        std::ifstream declaration(options.offline_outside_fill);
+        if (!declaration) {
+            throw std::runtime_error("cannot open " + options.offline_outside_fill);
+        }
+        fill_ = kr::parse_outside_fill(nlohmann::json::parse(declaration));
+        meta_.open(meta_path_);
+        if (!meta_) {
+            throw std::runtime_error("cannot open " + meta_path_);
+        }
+        reader_ = std::make_unique<kr::CropMetaReader>(meta_);
+        for (int64_t i = 0; i < options.offline_crop_meta_first_frame; ++i) {
+            step();
+        }
+        std::ofstream copy(options.offline_reencode_output + ".outside_fill.json", std::ios::trunc);
+        copy << kr::to_json(fill_).dump(2) << '\n';
+        record_.open(options.offline_reencode_output + ".kept_region.csv", std::ios::trunc);
+        record_ << kr::kRecordHeader << '\n';
+        if (!copy.flush() || !record_) {
+            throw std::runtime_error("cannot write the kept-region files next to " + options.offline_reencode_output);
+        }
+    }
+
+    void apply(uint8_t* luma)
+    {
+        namespace kr = orange::crop_kept_region;
+        const kr::Result result = step();
+        const size_t bytes = static_cast<size_t>(width_) * static_cast<size_t>(height_);
+        const bool black = std::all_of(luma, luma + bytes, [](uint8_t v) { return v == 0; });
+        // Orange writes an all-black picture exactly on blank rows, so a
+        // difference means the frames and the rows are not aligned.
+        if (black != row_.blank_frame) {
+            fail(black ? "the picture is black but the row is not blank" : "the row is blank but the picture is not black");
+        }
+        if (result.reason != kr::Reason::kNoCrop) {
+            if (row_.input.crop.w != width_ || row_.input.crop.h != height_) {
+                fail("crop size differs from the input frame size");
+            }
+            kr::fill_outside(luma, static_cast<size_t>(width_), width_, height_, result.kept,
+                             static_cast<uint8_t>(fill_.fill_luma));
+        }
+        record_ << kr::record_row(row_.input.recording_frame_id, row_.crop_video_frame_index, result) << '\n';
+    }
+
+    void finish()
+    {
+        if (!record_.flush()) {
+            throw std::runtime_error("kept-region record write failed");
+        }
+    }
+
+private:
+    orange::crop_kept_region::Result step()
+    {
+        if (!reader_->next(&row_)) {
+            throw std::runtime_error(meta_path_ + " ends before the input");
+        }
+        const auto result = orange::crop_kept_region::decide(fill_.params, row_.input, state_);
+        state_ = result.next;
+        return result;
+    }
+
+    [[noreturn]] void fail(const std::string& what) const
+    {
+        throw std::runtime_error("crop_video_frame_index " + std::to_string(row_.crop_video_frame_index) + ": " + what);
+    }
+
+    int width_;
+    int height_;
+    std::string meta_path_;
+    std::ifstream meta_;
+    std::ofstream record_;
+    std::unique_ptr<orange::crop_kept_region::CropMetaReader> reader_;
+    orange::crop_kept_region::OutsideFill fill_;
+    orange::crop_kept_region::State state_;
+    orange::crop_kept_region::CropMetaRow row_;
+};
+
+}  // namespace
+
 // Offline re-encode: the encoder is configured by configure_encoder_params()
 // from the same Options as a live shard, so VPS/SPS/PPS match the recording
 // and the packets can replace samples of the recorded MP4 GOP for GOP. Every
@@ -7464,6 +7584,10 @@ int run_offline_reencode(const Options& options)
     }
     frames_csv << "video_frame_index,bytes\n";
 
+    std::unique_ptr<OfflineOutsideFill> outside_fill;
+    if (!options.offline_outside_fill.empty()) {
+        outside_fill = std::make_unique<OfflineOutsideFill>(options);
+    }
     const size_t luma_bytes = static_cast<size_t>(width) * height;
     size_t frame_bytes = luma_bytes;
     if (options.offline_input_format == "yuv420p") {
@@ -7487,6 +7611,9 @@ int run_offline_reencode(const Options& options)
         }
     };
     while (std::fread(luma.data(), 1, frame_bytes, input) == frame_bytes) {
+        if (outside_fill) {
+            outside_fill->apply(luma.data());
+        }
         const NvEncInputFrame* frame = encoder.GetNextInputFrame();
         if (!frame || !frame->inputPtr) {
             throw std::runtime_error("NvEncoder returned no input frame");
@@ -7524,6 +7651,9 @@ int run_offline_reencode(const Options& options)
     encoder.EndEncode(packets);
     write_packets(packets);
     encoder.DestroyEncoder();
+    if (outside_fill) {
+        outside_fill->finish();
+    }
     if (input != stdin) {
         std::fclose(input);
     }
@@ -7536,6 +7666,7 @@ int run_offline_reencode(const Options& options)
               << " aq_strength=" << encode_config.rcParams.aqStrength
               << " qp_delta_map=" << (options.offline_qp_delta_map.empty() ? "off" : "on")
               << " qp_map_block=" << qp_block << " qp_map_grid_bytes=" << qp_grid_bytes
+              << (outside_fill ? " outside_fill=on" : "")
               << std::endl;
     return (written == submitted && output) ? 0 : 1;
 }
