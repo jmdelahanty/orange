@@ -20,6 +20,8 @@
       "schema_version": 1,
       "rule_version": 1,
       "box_source": "selected_detection_same_frame",
+      "box_encloses": "head_and_swim_bladder",
+      "box_model": "models.<serial>.detect",
       "margin_px": 16,
       "snap_px": 0,
       "min_confidence": 0.5,

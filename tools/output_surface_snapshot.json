@@ -805,6 +805,8 @@
   ],
   "json_keys": [
    "blank_frames",
+   "box_encloses",
+   "box_model",
    "box_source",
    "decoded_outside_values",
    "fill_luma",

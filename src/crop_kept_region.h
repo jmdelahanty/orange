@@ -93,7 +93,7 @@ struct State {
     Rect region;                  // last trusted box + margin, full-frame pixels,
                                   // before snapping and clipping
     uint64_t region_recording_frame_id = 0;
-    uint64_t frames_since_region = 0;
+    uint64_t frames_since_region = 0;  // decide() calls, blank frames included
 };
 
 struct Result {

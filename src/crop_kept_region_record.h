@@ -60,9 +60,14 @@ inline std::string record_row(uint64_t recording_frame_id, uint64_t crop_video_f
     return row;
 }
 
-// The declared mode: the rule's parameters plus the grey.
+// Where the detector's identity is, in the same start snapshot.
+inline constexpr const char* kBoxModel = "models.<serial>.detect";
+
+// The declared mode: the rule's parameters, what the box is meant to hold, and
+// the grey.
 struct OutsideFill {
     Params params;
+    std::string box_encloses;  // head_and_swim_bladder | whole_larva; no default
     int fill_luma = 0;
     std::string fill_source;  // fixed | empty_background_median | measured
 };
@@ -74,6 +79,8 @@ inline nlohmann::json to_json(const OutsideFill& d)
             {"schema_version", kOutsideFillSchemaVersion},
             {"rule_version", kRuleVersion},
             {"box_source", "selected_detection_same_frame"},
+            {"box_encloses", d.box_encloses},
+            {"box_model", kBoxModel},
             {"margin_px", p.margin_px},
             {"snap_px", p.snap_px},
             {"min_confidence", p.min_confidence},
@@ -173,6 +180,14 @@ inline OutsideFill parse_outside_fill(const nlohmann::json& doc)
     if (d.fill_luma > 255) {
         bad("fill_luma must be 0..255");
     }
+    const auto encloses = doc.find("box_encloses");
+    if (encloses == doc.end() || !encloses->is_string()) {
+        bad("box_encloses must be a string");
+    }
+    d.box_encloses = encloses->get<std::string>();
+    if (d.box_encloses != "head_and_swim_bladder" && d.box_encloses != "whole_larva") {
+        bad("unknown box_encloses '" + d.box_encloses + "'");
+    }
     const auto source = doc.find("fill_source");
     if (source == doc.end() || !source->is_string()) {
         bad("fill_source must be a string");
@@ -183,7 +198,7 @@ inline OutsideFill parse_outside_fill(const nlohmann::json& doc)
     }
     // The constants and any unknown key: the document must be what to_json writes.
     if (to_json(d) != doc) {
-        bad("unknown key, or a constant (schema, rule_version, box_source, blank_frames, the statements) this build does not have");
+        bad("unknown key, or a constant (schema, rule_version, box_source, box_model, blank_frames, the statements) this build does not have");
     }
     return d;
 }

@@ -79,7 +79,7 @@ def main() -> int:
                 sum(document["kept_reason_counts"].values()) != document["frame_count"]:
             failures += 1
             print(f"[FAIL] {path.name}: the counts do not add up to frame_count")
-    if counts["valid"] < 12 or counts["invalid"] < 32:
+    if counts["valid"] < 13 or counts["invalid"] < 37:
         failures += 1
         print(f"[FAIL] fixture set incomplete: {counts}")
     print(f"crop_kept_region_schema_tests: {counts}, {failures} failures")

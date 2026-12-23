@@ -126,6 +126,7 @@ void test_summary_counts()
     kr::OutsideFill d;
     d.fill_luma = 223;
     d.fill_source = "fixed";
+    d.box_encloses = "whole_larva";
     kr::ReasonCounts counts;
     for (const Reason reason : {Reason::kBoxMargin, Reason::kBoxMargin, Reason::kNoCrop, Reason::kWholeCropJump}) {
         counts.add(reason);
@@ -210,6 +211,26 @@ void test_hold()
     expect(kr::decide(p, shifted, s), Reason::kHeldLowConfidence, {0, 84, 76, 82}, 10, "held in a moved crop, clipped");
     shifted.crop.x += 200;
     expect(kr::decide(p, shifted, s), Reason::kWholeCropLowConfidence, kWhole, 0, "held region outside the crop");
+
+    // Held whole while the crop moves: the place moves against the crop, the size stays.
+    shifted = doubtful;
+    shifted.crop.x += 30;
+    shifted.crop.y -= 12;
+    expect(kr::decide(p, shifted, s), Reason::kHeldLowConfidence, {54, 96, 82, 82}, 10, "held in the full frame");
+    // The region is held before clipping: what the first crop cut off comes back.
+    const kr::State cut = once(p, frame(10, 0, 100, 50, 50)).next;
+    expect(kr::decide(p, doubtful, cut), Reason::kHeldLowConfidence, {0, 84, 66, 82}, 10, "held region clipped");
+    shifted = doubtful;
+    shifted.crop.x -= 40;
+    expect(kr::decide(p, shifted, cut), Reason::kHeldLowConfidence, {24, 84, 82, 82}, 10, "held region unclipped again");
+    // The grid belongs to the crop, so a held region is snapped anew in each crop.
+    kr::Params grid = p;
+    grid.snap_px = 32;
+    expect(kr::decide(grid, doubtful, s), Reason::kHeldLowConfidence, {64, 64, 128, 128}, 10, "held and snapped");
+    shifted = doubtful;
+    shifted.crop.x -= 12;
+    shifted.crop.y -= 12;
+    expect(kr::decide(grid, shifted, s), Reason::kHeldLowConfidence, {96, 96, 96, 96}, 10, "snapped anew in a moved crop");
 
     kr::FrameInput none = doubtful;
     none.has_detection = false;
