@@ -141,9 +141,17 @@ re-derived here:
 
 So: **pool copy, producer stream then pose stream, both on the detect die,
 both default priority, starting no earlier than the ready event at about
-2.35 ms.** The YOLO stream is created with the greatest priority
-(`src/yolov8_det.cpp:143-174`); the crop and pose streams are at the lowest
-(CUDA's default 0 is the least priority).
+2.35 ms.** The YOLO stream, the crop stream and the pose stream all have
+the same priority, 0, which is CUDA's default and the least
+(`src/yolov8_det.cpp`, `make_pipe`).
+
+> Correction, 2026-12-23. This paragraph used to say that the YOLO stream is
+> created with the greatest priority. It is not: the code picks the greatest
+> priority only when `ORANGE_YOLO_STREAM_PRIORITY=high` is set, and no spec,
+> script or app config sets it. Every recording's log line reads
+> `[YOLOv8] Stream priority 0 (range -5..0)`, and since e760e9a3 the start
+> snapshot seals that value (`runtime_flags.stream_priority`). Whether to
+> raise the priority has not been tested on the rig.
 
 ### The per-frame timeline with pose added
 
@@ -331,11 +339,15 @@ pose delay detection. On a single die there are three tools, and the honest
 answer is that they combine into a guarantee with a bounded residual rather
 than a pure event chain:
 
-1. **Priority, already in place.** The YOLO stream is created at the
-   greatest priority (`src/yolov8_det.cpp:143-174`); the pose and producer
-   streams are at the default, which is the least. Priority governs which
+1. **Priority, not in place (corrected 2026-12-23).** This item used to say
+   that the YOLO stream is created at the greatest priority and that this
+   already protects detection from pose. It is created at priority 0, the
+   least, the same as the pose and producer streams (see the correction
+   above), so priority gives detection no protection today. If it were
+   raised (`ORANGE_YOLO_STREAM_PRIORITY=high`), it would govern which
    pending blocks the hardware dispatches next, not preemption of running
-   blocks, so its residual is one pose kernel's tail, tens of microseconds.
+   blocks, so its residual would be one pose kernel's tail, tens of
+   microseconds. That needs a rig gate first.
 2. **Yield-to-the-next-graph, by event.** Give the YOLO worker a per-camera
    "latest completion event" slot: the event pointer and the entry's
    `yolo_completion_event_recorded` flag it last recorded. Before the pose
@@ -347,7 +359,8 @@ than a pure event chain:
    lever 2d applies: only wait on an event whose recorded flag is set. The
    residual is the race between the pose worker's read and YOLO N+1's
    enqueue; it only bites if pose N is enqueued within about 0.1 ms of
-   frame N+1's arrival, and priority bounds the damage to one kernel.
+   frame N+1's arrival; a raised YOLO priority (item 1, not in place)
+   would bound the damage to one kernel.
 3. **Budget drop, by policy.** Pose is best-effort. If `now -
    acquisition_receive_host_ns` exceeds a budget (about 7 ms at 100 fps)
    when the pose worker dequeues the crop, skip the frame with a
