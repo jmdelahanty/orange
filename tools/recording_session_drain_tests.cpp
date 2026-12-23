@@ -232,12 +232,16 @@ void test_drain_and_shutdown_recording_run_full_sequence()
     camera_control.preserve_recording_session_state = true;
     std::vector<std::unique_ptr<ModernRecordingPipeline>> no_pipelines;
 
+    int after_stop_calls = 0;
     orange::session::drain_and_shutdown_recording_run(
         &no_pipelines,
         "external_ipc",
         &camera_control,
         std::chrono::milliseconds(100),
-        "recording_session_drain_tests shutdown");
+        "recording_session_drain_tests shutdown",
+        [&] { ++after_stop_calls; });
+
+    require(after_stop_calls == 1, "after_stop must run exactly once");
 
     require(!camera_control.record_video && !camera_control.recording_draining &&
                 !camera_control.stop_record,

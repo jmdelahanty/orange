@@ -10,6 +10,7 @@
 #include "recording_crop_only_manifest.h"
 #include "recording_crop_only_result.h"
 #include "headless_registered_context.h"
+#include "headless_worker_failures.h"
 #include "registered_context_camera_configuration.h"
 #include "scoped_housekeeping_cpu.h"
 #include <atomic>
@@ -86,6 +87,8 @@
 #include "yolo_event_log_validation.h"
 #include "crop_producer_worker.h"
 #include "crop_and_encode_worker.h"
+#include "encoder_hw_worker.h"
+#include "encoder_preprocess_worker.h"
 #include "citrus_recording_geometry.h"
 #include "recording_physical_registration.h"
 #include "pose_worker.h"
@@ -4061,11 +4064,18 @@ void cleanup_selected_camera_buffers(const std::vector<int>& active_camera_indic
     }
 }
 
-void stop_headless_yolo_workers(std::vector<std::unique_ptr<YoloWorker>>& yolo_workers)
+// worker_failures (shutdown of a run that streamed): each worker's error latch
+// is read after its thread has stopped and before the worker is destroyed.
+void stop_headless_yolo_workers(std::vector<std::unique_ptr<YoloWorker>>& yolo_workers,
+                                const CameraParams* cameras_params = nullptr,
+                                orange::headless::WorkerFailures* worker_failures = nullptr)
 {
-    for (auto& worker : yolo_workers) {
-        if (worker) {
-            worker->StopThread();
+    for (size_t i = 0; i < yolo_workers.size(); ++i) {
+        if (yolo_workers[i]) {
+            yolo_workers[i]->StopThread();
+            if (worker_failures) {
+                worker_failures->Check("yolo", cameras_params[i].camera_serial, yolo_workers[i].get());
+            }
         }
     }
     yolo_workers.clear();
@@ -4093,18 +4103,29 @@ std::map<std::string, HeadlessCropAccounting> g_headless_crop_accounting;
 
 void stop_headless_pose_pipeline(
     std::vector<std::unique_ptr<CropProducerWorker>>& crop_producer_workers,
-    std::vector<std::unique_ptr<PoseWorker>>& pose_workers)
+    std::vector<std::unique_ptr<PoseWorker>>& pose_workers,
+    const CameraParams* cameras_params = nullptr,
+    orange::headless::WorkerFailures* worker_failures = nullptr)
 {
-    for (auto& worker : crop_producer_workers) {
+    const auto check_latch = [&](const char* role, size_t i, const COffThreadMachine* worker) {
+        if (worker_failures) {
+            worker_failures->Check(role, cameras_params[i].camera_serial, worker);
+        }
+    };
+    for (size_t i = 0; i < crop_producer_workers.size(); ++i) {
+        auto& worker = crop_producer_workers[i];
         if (worker) {
             worker->StopThread();
+            check_latch("crop producer", i, worker.get());
             worker->CloseRecording();
         }
     }
 
-    for (auto& worker : g_headless_crop_encode_workers) {
+    for (size_t i = 0; i < g_headless_crop_encode_workers.size(); ++i) {
+        auto& worker = g_headless_crop_encode_workers[i];
         if (worker) {
             worker->StopThread();
+            check_latch("crop encoder", i, worker.get());
             HeadlessCropAccounting acct;
             try {
                 worker->finalize_recording();
@@ -4121,9 +4142,11 @@ void stop_headless_pose_pipeline(
     }
     g_headless_crop_encode_workers.clear();
 
-    for (auto& worker : pose_workers) {
+    for (size_t i = 0; i < pose_workers.size(); ++i) {
+        auto& worker = pose_workers[i];
         if (worker) {
             worker->StopThread();
+            check_latch("pose", i, worker.get());
             worker->CloseRecording();
         }
     }
@@ -4167,6 +4190,30 @@ void reset_ptp_params(PTPParams* ptp_params)
     ptp_params->ptp_start_aborted = false;
 }
 
+// The recording side's workers, once their threads have stopped.
+void check_recording_pipeline_latches(
+    const std::vector<std::unique_ptr<ModernRecordingPipeline>>& recording_pipelines,
+    orange::headless::WorkerFailures* worker_failures)
+{
+    for (const auto& pipeline : recording_pipelines) {
+        if (!pipeline) {
+            continue;
+        }
+        const std::string& serial = pipeline->camera_params_->camera_serial;
+        if (pipeline->recording_ingress()) {
+            worker_failures->Check(
+                "recorder handoff", serial, pipeline->recording_ingress()->handoff_worker());
+        }
+        worker_failures->Check("encoder preprocess", serial, pipeline->preprocess_worker());
+        worker_failures->Check("encoder hw", serial, pipeline->hw_worker());
+        for (const auto& helper : pipeline->helper_encode_targets_) {
+            worker_failures->Check(
+                "helper encoder preprocess", serial, helper.preprocess_worker.get());
+            worker_failures->Check("helper encoder hw", serial, helper.hw_worker.get());
+        }
+    }
+}
+
 void shutdown_headless_run(std::vector<std::thread>& camera_threads,
                            std::vector<CameraResources>& camera_resources,
                            std::vector<int>& active_camera_indices,
@@ -4185,8 +4232,15 @@ void shutdown_headless_run(std::vector<std::thread>& camera_threads,
                            PTPParams* ptp_params,
                            bool reset_ptp_state,
                            const std::string& recording_sink_mode,
-                           orange::recording::HeadlessRegisteredContext* registered_context = nullptr)
+                           orange::recording::HeadlessRegisteredContext* registered_context = nullptr,
+                           orange::headless::WorkerFailures* worker_failures = nullptr)
 {
+    // Without a caller's list (remote mode has no run verdict) a latched
+    // worker still gets its stderr line.
+    orange::headless::WorkerFailures unreported_failures;
+    if (!worker_failures) {
+        worker_failures = &unreported_failures;
+    }
     if (camera_control) {
         if (camera_control->record_video ||
             camera_control->active_recorders.load(std::memory_order_relaxed) > 0 ||
@@ -4209,9 +4263,15 @@ void shutdown_headless_run(std::vector<std::thread>& camera_threads,
     }
     camera_threads.clear();
 
-    if (registered_context) registered_context->Stop();
-    stop_headless_yolo_workers(yolo_workers);
-    stop_headless_pose_pipeline(crop_producer_workers, pose_workers);
+    if (registered_context) {
+        registered_context->Stop();
+        for (int idx : active_camera_indices) {
+            worker_failures->Check("registered context", cameras_params[idx].camera_serial,
+                                   registered_context->Worker(idx));
+        }
+    }
+    stop_headless_yolo_workers(yolo_workers, cameras_params, worker_failures);
+    stop_headless_pose_pipeline(crop_producer_workers, pose_workers, cameras_params, worker_failures);
 
     if (camera_control) {
         orange::session::drain_and_shutdown_recording_run(
@@ -4219,7 +4279,8 @@ void shutdown_headless_run(std::vector<std::thread>& camera_threads,
             recording_sink_mode,
             camera_control,
             std::chrono::seconds(10),
-            "Headless recording drain");
+            "Headless recording drain",
+            [&] { check_recording_pipeline_latches(recording_pipelines, worker_failures); });
         stop_headless_gpu_dmon_monitor(gpu_dmon_monitor);
         stop_headless_nic_thermal_monitor(nic_thermal_monitor);
         if (camera_control->sync_camera) {
@@ -10079,7 +10140,11 @@ build_headless_clip_camera_artifacts(const std::vector<int>& selected_inventory_
         false);
 }
 
-int run_local_recording_session(const HeadlessCliOptions& options, bool print_inventory)
+// worker_failures_out: a caller that gives the run its own verdict gets the
+// latched worker errors here, and they do not change the exit code, so its
+// finalize steps still run. Without it they make the exit code 1.
+int run_local_recording_session(const HeadlessCliOptions& options, bool print_inventory,
+                                orange::headless::WorkerFailures* worker_failures_out = nullptr)
 {
     GigEVisionDeviceInfo unsorted_device_info[max_cameras];
     const int discovered_cam_count = scan_cameras(max_cameras, unsorted_device_info);
@@ -11176,6 +11241,9 @@ int run_local_recording_session(const HeadlessCliOptions& options, bool print_in
         stop_headless_nic_thermal_monitor(&nic_thermal_monitor);
     }
 
+    orange::headless::WorkerFailures own_worker_failures;
+    orange::headless::WorkerFailures& worker_failures =
+        worker_failures_out ? *worker_failures_out : own_worker_failures;
     shutdown_headless_run(
         camera_threads,
         camera_resources,
@@ -11193,7 +11261,7 @@ int run_local_recording_session(const HeadlessCliOptions& options, bool print_in
         &camera_control,
         &ptp_params,
         false,
-        options.recording_sink_mode, &registered_context);
+        options.recording_sink_mode, &registered_context, &worker_failures);
 
     // shutdown_headless_run has joined every acquisition thread. The journal
     // owner outlives that join and seals before either parent finalizer runs.
@@ -11643,6 +11711,9 @@ int run_local_recording_session(const HeadlessCliOptions& options, bool print_in
     if (thread_failure_state.has_failure()) {
         std::cerr << thread_failure_state.get_first_error() << std::endl;
         return 1;
+    }
+    if (!worker_failures_out && !worker_failures.empty()) {
+        return 1;  // each worker's stderr line is already out
     }
 
     return 0;
@@ -12984,7 +13055,8 @@ int run_local_experiment(const HeadlessCliOptions& options)
             run.options.media_products.FullFrame() &&
             run.options.external_recorder_contract.enabled() &&
             run.options.external_recorder_contract.supervise_processes;
-        const int rc = run_local_recording_session(run_options, false);
+        orange::headless::WorkerFailures worker_failures;
+        const int rc = run_local_recording_session(run_options, false, &worker_failures);
         bool run_failed = (rc != 0);
         // Set once the run reached its results stage (snapshot read, camera
         // results built); the diagnostic pass/fail verdict does not clear it.
@@ -13061,8 +13133,9 @@ int run_local_experiment(const HeadlessCliOptions& options)
                 bool any_fail = false;
                 bool any_marginal = false;
                 for (const std::string& camera_serial : camera_serials) {
-                    const nlohmann::json row =
+                    nlohmann::json row =
                         build_experiment_camera_result(spec, run, snapshot, camera_serial);
+                    worker_failures.ApplyToCameraRow(camera_serial, &row);
                     if (row.value("pass_fail", "") == "fail") {
                         any_fail = true;
                     } else if (row.value("pass_fail", "") == "marginal") {
@@ -13087,6 +13160,7 @@ int run_local_experiment(const HeadlessCliOptions& options)
 
         run_entry["finished_at_utc"] = get_current_utc_timestamp();
         if (rc != 0) { run_entry["status"] = "failed"; run_entry["pass_fail"] = "fail"; }
+        run_failed = worker_failures.ApplyToRun(&run_entry) || run_failed;
         if (run_entry.value("status", "") == "failed" && !run_entry.contains("pass_fail")) {
             run_entry["pass_fail"] = "fail";
         }

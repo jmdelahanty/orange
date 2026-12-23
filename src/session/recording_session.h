@@ -15,6 +15,7 @@
 #include "json.hpp"
 
 #include <chrono>
+#include <functional>
 #include <memory>
 #include <map>
 #include <string>
@@ -410,13 +411,15 @@ bool wait_for_recording_run_drain(
 // run's pipelines have drained and shut down.
 void clear_recording_run_state(CameraControl* camera_control);
 // Full stop sequence: request drain, wait (bounded), stop + shutdown + free
-// the pipelines, then clear residual CameraControl state.
+// the pipelines, then clear residual CameraControl state. after_stop runs once
+// every pipeline's threads have stopped and before the pipelines are freed.
 void drain_and_shutdown_recording_run(
     std::vector<std::unique_ptr<ModernRecordingPipeline>>* recording_pipelines,
     const std::string& recording_sink_mode,
     CameraControl* camera_control,
     std::chrono::steady_clock::duration drain_timeout = std::chrono::seconds(10),
-    const char* drain_timeout_label = "Recording drain");
+    const char* drain_timeout_label = "Recording drain",
+    const std::function<void()>& after_stop = {});
 // RecordingSessionState overloads (GUI callers); thin delegates to the core.
 void request_drain_recording_run(RecordingSessionState* state, CameraControl* camera_control);
 bool recording_pipelines_drained(const RecordingSessionState* state);

@@ -4223,6 +4223,14 @@
   ],
   "schemas": []
  },
+ "src/headless_worker_failures.h": {
+  "csv_headers": [],
+  "json_keys": [
+   "pass_fail",
+   "reason"
+  ],
+  "schemas": []
+ },
  "src/image_levels.cpp": {
   "csv_headers": [],
   "json_keys": [

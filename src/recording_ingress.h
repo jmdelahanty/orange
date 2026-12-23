@@ -11,6 +11,7 @@
 #include "encoder_pipeline.h"
 #include "video_capture.h"
 
+class COffThreadMachine;
 class EncoderPreprocessWorker;
 
 struct RecordingIngressStats {
@@ -102,6 +103,9 @@ public:
     void SetPoolBuffers(const std::vector<std::pair<unsigned char*, size_t>>& buffers);
 
     EncoderPreprocessWorker* primary_preprocess_worker() const { return primary_preprocess_worker_; }
+    // The sink's own worker thread (external IPC or threaded handoff), for its
+    // fatal-error latch; null when the sink has none.
+    const COffThreadMachine* handoff_worker() const;
     bool fail_on_drop() const { return resolved_recording_config_.fail_on_drop; }
 
 private:

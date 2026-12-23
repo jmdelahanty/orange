@@ -217,6 +217,8 @@ void drain_round(const std::string& socket_path)
     RecordingIngress ingress(nullptr, -1, -1, kGop, kFrameRate, ResolvedRecordingConfig{},
                              &recycled, "external_ipc", kSerial, 16, 16);
     ingress.start();
+    require(ingress.handoff_worker() && !ingress.handoff_worker()->HasFatalError(),
+            "the external IPC handoff worker's error latch is not reachable");
     for (int i = 0; i < kFrames; ++i) {
         WORKER_ENTRY& entry = entries[i];
         entry.recording_frame_id = static_cast<uint64_t>(i + 1);

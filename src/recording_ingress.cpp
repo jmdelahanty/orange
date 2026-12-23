@@ -2588,6 +2588,14 @@ void RecordingIngress::shutdown()
     external_ipc_handoff_worker_.reset();
 }
 
+const COffThreadMachine* RecordingIngress::handoff_worker() const
+{
+    if (external_ipc_handoff_worker_) {
+        return external_ipc_handoff_worker_.get();
+    }
+    return threaded_handoff_worker_.get();
+}
+
 void RecordingIngress::reset_external_ipc_connection()
 {
     if (external_ipc_handoff_worker_) {

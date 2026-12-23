@@ -4230,7 +4230,8 @@ void drain_and_shutdown_recording_run(
     const std::string& recording_sink_mode,
     CameraControl* camera_control,
     const std::chrono::steady_clock::duration drain_timeout,
-    const char* drain_timeout_label)
+    const char* drain_timeout_label,
+    const std::function<void()>& after_stop)
 {
     request_drain_recording_run(recording_pipelines, recording_sink_mode, camera_control);
     (void)wait_for_recording_run_drain(
@@ -4244,6 +4245,9 @@ void drain_and_shutdown_recording_run(
             if (pipeline) {
                 pipeline->request_stop();
             }
+        }
+        if (after_stop) {
+            after_stop();
         }
         for (auto& pipeline : *recording_pipelines) {
             if (pipeline) {
