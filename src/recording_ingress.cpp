@@ -240,11 +240,13 @@ public:
     double fps() const { return current_fps_.load(std::memory_order_relaxed); }
     // Called from the main and acquisition threads: reads counters only. The
     // socket and receive_buffer_ belong to the worker thread, whose loop polls
-    // for RELEASE lines every pass while any entry is pending.
+    // for RELEASE lines every pass while any entry is pending. The terms are
+    // read in the order a frame moves through them (queue, in hand, held by the
+    // recorder), so a frame cannot slip past between two reads.
     bool IsDrained() const
     {
-        return in_flight_.load(std::memory_order_relaxed) == 0 &&
-               GetCountQueueIn() == 0 &&
+        return GetCountQueueIn() == 0 &&
+               in_flight_.load(std::memory_order_acquire) == 0 &&
                pending_release_count() == 0;
     }
     uint64_t frames_acked() const { return frames_acked_.load(std::memory_order_relaxed); }
@@ -307,12 +309,36 @@ public:
         }
         (void)EnqueueFlushTick();
     }
+    // Called from the GUI thread at a stop and at a record start, while the
+    // worker thread keeps running between recordings. The socket belongs to the
+    // worker, so the worker does the reset at the top of its next pass and this
+    // waits for it: on return the old connection is closed and its entries are
+    // released. Without a worker thread the caller does it. Must not run
+    // concurrently with StartThread()/StopThread() (all are GUI-thread calls).
+    //
+    // No flush tick is queued to wake the worker: its loop never sleeps longer
+    // than 1 ms, and a tick could block this thread on a full queue.
     void ResetConnection()
     {
-        release_all_pending("connection reset");
-        close_socket();
-        session_id_ = "external_ipc_" + camera_serial_;
-        socket_path_ = "/tmp/orange_external_recorder_" + camera_serial_ + ".sock";
+        const uint64_t request = reset_requested_.fetch_add(1, std::memory_order_acq_rel) + 1;
+        // One blocked socket call (SO_RCVTIMEO/SO_SNDTIMEO) plus slack for the
+        // rest of the pass; capped because the timeout is configurable to 60 s.
+        const auto limit = std::chrono::milliseconds(std::min(ack_timeout_ms_, 1750) + 250);
+        const auto deadline = std::chrono::steady_clock::now() + limit;
+        while (reset_done_.load(std::memory_order_acquire) < request) {
+            if (!IsMachineOn()) {
+                reset_connection_now();
+                reset_done_.store(request, std::memory_order_release);
+                return;
+            }
+            if (std::chrono::steady_clock::now() >= deadline) {
+                std::cerr << "[ExternalIpcRecorder] camera=" << camera_serial_
+                          << " connection reset not done after " << limit.count()
+                          << " ms (handoff worker busy); it will reset at its next pass" << std::endl;
+                return;
+            }
+            usleep(200);
+        }
     }
 
 protected:
@@ -322,6 +348,13 @@ protected:
                   << camera_serial_ << ")" << std::endl;
         std::chrono::steady_clock::time_point pending_drain_deadline{};
         while (IsMachineOn() || GetCountQueueIn() > 0 || pending_release_count() > 0) {
+            // Between passes no frame is in hand and no protocol line is half
+            // read; a drain/finalize the last pass owed has been sent.
+            const uint64_t reset_request = reset_requested_.load(std::memory_order_acquire);
+            if (reset_request != reset_done_.load(std::memory_order_relaxed)) {
+                reset_connection_now();
+                reset_done_.store(reset_request, std::memory_order_release);
+            }
             // Connect and exchange hellos before the first frame, so the
             // recorder creates its encoder now (frame geometry rides in the
             // hello) instead of behind the first FRAME with the next 30 to 50
@@ -349,10 +382,18 @@ protected:
                 (prepare_sent_ && !prepared_.load(std::memory_order_acquire))) {
                 poll_protocol_lines(false);
             }
-            WORKER_ENTRY* entry = GetObjectFromQueueIn();
-            if (entry) {
-                WorkerFunction(entry);
-                continue;
+            // in_flight_ is raised before the pop, so IsDrained() never finds
+            // the frame in neither place. An empty queue skips both.
+            if (GetCountQueueIn() > 0) {
+                in_flight_.fetch_add(1, std::memory_order_relaxed);
+                WORKER_ENTRY* entry = GetObjectFromQueueIn();
+                if (entry) {
+                    WorkerFunction(entry);
+                }
+                in_flight_.fetch_sub(1, std::memory_order_release);
+                if (entry) {
+                    continue;
+                }
             }
             // Shutdown must not wait forever on a recorder that will never
             // send its RELEASE lines (crashed, or a protocol bug). Give it a
@@ -463,7 +504,6 @@ protected:
         if (!entry) {
             return false;  // defensive; flush ticks arrive via OnFlushTick()
         }
-        in_flight_.fetch_add(1, std::memory_order_relaxed);
         if (!audit_first_frame_) {
             audit_first_frame_ = true;
             orange::RecordingStartupAudit::Instance().Mark(camera_serial_, "first_frame_submitted",
@@ -509,7 +549,6 @@ protected:
             poll_protocol_lines(false);
         }
         update_fps();
-        in_flight_.fetch_sub(1, std::memory_order_relaxed);
         return false;
     }
 
@@ -1887,6 +1926,15 @@ private:
         }
     }
 
+    // Worker thread, or the caller of ResetConnection() when there is none.
+    void reset_connection_now()
+    {
+        release_all_pending("connection reset");
+        close_socket();
+        session_id_ = "external_ipc_" + camera_serial_;
+        socket_path_ = "/tmp/orange_external_recorder_" + camera_serial_ + ".sock";
+    }
+
     void refresh_session_from_environment()
     {
         const std::string next_session_id = resolve_session_id();
@@ -2050,6 +2098,9 @@ private:
     bool client_hello_sent_ = false;
     bool client_drain_sent_ = false;
     bool client_finalize_sent_ = false;
+    // ResetConnection() requests; the worker sets done to the request it served.
+    std::atomic<uint64_t> reset_requested_{0};
+    std::atomic<uint64_t> reset_done_{0};
     std::atomic<bool> drain_requested_{false};
     std::mutex drain_request_mutex_;
     std::string drain_reason_;
