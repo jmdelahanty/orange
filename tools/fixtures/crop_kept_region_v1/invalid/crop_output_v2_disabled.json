@@ -1,0 +1,42 @@
+{
+  "schema_version": 2,
+  "enabled": false,
+  "mode": "yolo_centered_square",
+  "runtime": {
+    "worker": "CropAndEncodeWorker",
+    "crop_size_px": 384,
+    "width": 384,
+    "height": 384,
+    "frame_rate": 250,
+    "codec": "hevc",
+    "container": "mp4",
+    "tuning": "hq",
+    "coordinate_space": "full_frame_pixels",
+    "selection_policy": "largest_detection_by_confidence",
+    "blank_frame_policy": "encode_blank",
+    "files": {},
+    "outside_fill": {
+      "schema_id": "orange.crop_outside_fill",
+      "schema_version": 1,
+      "rule_version": 1,
+      "box_source": "selected_detection_same_frame",
+      "margin_px": 16,
+      "snap_px": 0,
+      "min_confidence": 0.5,
+      "max_jump_px": 50,
+      "on_no_detection": "whole_crop",
+      "on_low_confidence": "whole_crop",
+      "on_jump": "whole_crop",
+      "hold_max_frames": 0,
+      "fill_luma": 223,
+      "fill_source": "measured",
+      "blank_frames": "unfilled_black"
+    }
+  },
+  "source": {
+    "camera_config_path": "/x/2010096.json",
+    "ui_selected": true,
+    "requires_yolo": true,
+    "requires_recording": true
+  }
+}

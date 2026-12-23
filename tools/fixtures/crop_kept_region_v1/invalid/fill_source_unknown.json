@@ -1,0 +1,17 @@
+{
+  "schema_id": "orange.crop_outside_fill",
+  "schema_version": 1,
+  "rule_version": 1,
+  "box_source": "selected_detection_same_frame",
+  "margin_px": 16,
+  "snap_px": 0,
+  "min_confidence": 0.5,
+  "max_jump_px": 50,
+  "on_no_detection": "whole_crop",
+  "on_low_confidence": "whole_crop",
+  "on_jump": "whole_crop",
+  "hold_max_frames": 0,
+  "fill_luma": 223,
+  "fill_source": "guess",
+  "blank_frames": "unfilled_black"
+}

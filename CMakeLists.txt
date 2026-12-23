@@ -228,6 +228,9 @@ set(ORANGE_GENERATED_SCHEMAS
     "orange_requester_v1:requester_v1"
     "orange_empty_background_capture_v2:empty_background_capture_v2"
     "orange_recording_empty_background_v2:recording_empty_background_v2"
+    # Grey outside the larva's box, drafts (sw-5mpc, 2026-12-23): no recording writes them.
+    "orange_crop_outside_fill_v1:crop_outside_fill_v1"
+    "orange_crop_kept_region_v1:crop_kept_region_v1"
 )
 set(ORANGE_CODEGEN "${CMAKE_SOURCE_DIR}/tools/schema_codegen/codegen.py")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ORANGE_CODEGEN}")
@@ -879,6 +882,16 @@ if(BUILD_TESTING)
              "${CMAKE_SOURCE_DIR}/tools/fixtures/empty_background_v2" 2)
     add_test(NAME empty_background_schema_fixture_jsonschema_tests
              COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/empty_background_schema_fixture_tests.py")
+    # Grey outside the box (sw-5mpc): the rule, its record and its draft schemas. Built with the
+    # host fast-math flags on purpose, as orange and orange_client are.
+    add_executable(crop_kept_region_tests "tools/crop_kept_region_tests.cpp")
+    target_include_directories(crop_kept_region_tests PRIVATE ${ORANGE_COMMON_INCLUDE_DIRS})
+    target_compile_features(crop_kept_region_tests PRIVATE cxx_std_17)
+    target_compile_options(crop_kept_region_tests PRIVATE -Ofast -ffast-math)
+    add_test(NAME crop_kept_region_tests COMMAND crop_kept_region_tests
+             "${CMAKE_SOURCE_DIR}/tools/fixtures/crop_kept_region_v1")
+    add_test(NAME crop_kept_region_schema_tests
+             COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/crop_kept_region_schema_tests.py")
     add_executable(outputs_common_tests "tools/outputs_common_tests.cpp")
     target_include_directories(outputs_common_tests PRIVATE ${ORANGE_COMMON_INCLUDE_DIRS})
     target_link_libraries(outputs_common_tests PRIVATE Threads::Threads)

@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "enabled": true,
+  "mode": "yolo_centered_square",
+  "runtime": {
+    "worker": "CropAndEncodeWorker",
+    "crop_size_px": 384,
+    "width": 384,
+    "height": 384,
+    "frame_rate": 250,
+    "codec": "hevc",
+    "container": "mp4",
+    "tuning": "hq",
+    "coordinate_space": "full_frame_pixels",
+    "selection_policy": "largest_detection_by_confidence",
+    "blank_frame_policy": "encode_blank",
+    "files": {}
+  },
+  "source": {
+    "camera_config_path": "/x/2010096.json",
+    "ui_selected": true,
+    "requires_yolo": true,
+    "requires_recording": true
+  }
+}

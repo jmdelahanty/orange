@@ -799,6 +799,35 @@
   "json_keys": [],
   "schemas": []
  },
+ "src/crop_kept_region_record.h": {
+  "csv_headers": [
+   "recording_frame_id,crop_video_frame_index,kept_x,kept_y,kept_w,kept_h,kept_reason,kept_source_recording_frame_id"
+  ],
+  "json_keys": [
+   "blank_frames",
+   "box_source",
+   "fill_luma",
+   "fill_source",
+   "hold_max_frames",
+   "margin_px",
+   "max_jump_px",
+   "min_confidence",
+   "on_jump",
+   "on_low_confidence",
+   "on_no_detection",
+   "recording_frame_id",
+   "rule_version",
+   "schema_id",
+   "schema_version",
+   "snap_px"
+  ],
+  "schemas": [
+   [
+    "orange.crop_outside_fill",
+    "1"
+   ]
+  ]
+ },
  "src/daily_registered_context.cpp": {
   "csv_headers": [],
   "json_keys": [

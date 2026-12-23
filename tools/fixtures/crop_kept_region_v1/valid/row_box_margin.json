@@ -1,0 +1,10 @@
+{
+  "recording_frame_id": 7501,
+  "crop_video_frame_index": 7500,
+  "kept_x": 104,
+  "kept_y": 112,
+  "kept_w": 176,
+  "kept_h": 162,
+  "kept_reason": "box_margin",
+  "kept_source_recording_frame_id": 7501
+}
