@@ -146,17 +146,20 @@ bool start_ptp_sync(PTPState *ptp_state, PTPParams *ptp_params, CameraParams *ca
         base_gate_time_ns + camera_params->ptp_gate_offset_ns;
     ptp_state->ptp_time_plus_delta_to_start_low = (unsigned int)(ptp_time_plus_delta_to_start & 0xFFFFFFFF);
     ptp_state->ptp_time_plus_delta_to_start_high = (unsigned int)(ptp_time_plus_delta_to_start >> 32);
-    EVT_CameraSetUInt32Param(&ecam->camera, "PtpAcquisitionGateTimeHigh", ptp_state->ptp_time_plus_delta_to_start_high);
-    EVT_CameraSetUInt32Param(&ecam->camera, "PtpAcquisitionGateTimeLow", ptp_state->ptp_time_plus_delta_to_start_low);
+    orange::ptp_start_barrier::GateRegisterAnswers gate;
+    gate.write_high_error =
+        EVT_CameraSetUInt32Param(&ecam->camera, "PtpAcquisitionGateTimeHigh", ptp_state->ptp_time_plus_delta_to_start_high);
+    gate.write_low_error =
+        EVT_CameraSetUInt32Param(&ecam->camera, "PtpAcquisitionGateTimeLow", ptp_state->ptp_time_plus_delta_to_start_low);
     ptp_state->ptp_time_plus_delta_to_start_uint = ptp_time_plus_delta_to_start;
     ptp_state->ptp_time_plus_delta_to_start = ptp_time_plus_delta_to_start;
     unsigned int gate_time_high_readback = 0;
     unsigned int gate_time_low_readback = 0;
-    const bool gate_high_ok =
-        EVT_CameraGetUInt32Param(&ecam->camera, "PtpAcquisitionGateTimeHigh", &gate_time_high_readback) == EVT_SUCCESS;
-    const bool gate_low_ok =
-        EVT_CameraGetUInt32Param(&ecam->camera, "PtpAcquisitionGateTimeLow", &gate_time_low_readback) == EVT_SUCCESS;
-    const unsigned long long gate_time_readback =
+    gate.read_high_error =
+        EVT_CameraGetUInt32Param(&ecam->camera, "PtpAcquisitionGateTimeHigh", &gate_time_high_readback);
+    gate.read_low_error =
+        EVT_CameraGetUInt32Param(&ecam->camera, "PtpAcquisitionGateTimeLow", &gate_time_low_readback);
+    gate.readback_ns =
         (static_cast<unsigned long long>(gate_time_high_readback) << 32) |
         static_cast<unsigned long long>(gate_time_low_readback);
     printf("PTP Gate programming serial=%s base_gate_ns=%llu effective_gate_ns=%llu offset_ns=%llu readback_gate_ns=%s%llu\n",
@@ -164,9 +167,9 @@ bool start_ptp_sync(PTPState *ptp_state, PTPParams *ptp_params, CameraParams *ca
            base_gate_time_ns,
            ptp_time_plus_delta_to_start,
            camera_params->ptp_gate_offset_ns,
-           (gate_high_ok && gate_low_ok) ? "" : "unavailable:",
-           gate_time_readback);
-    return true;
+           (gate.read_high_error == 0 && gate.read_low_error == 0) ? "" : "unavailable:",
+           gate.readback_ns);
+    return orange::ptp_start_barrier::CheckGateRegisters(ptp_time_plus_delta_to_start, gate, error_out);
 }
 
 
@@ -174,32 +177,29 @@ bool grab_frames_after_countdown(PTPState *ptp_state, CameraEmergent *ecam,
                                  const bool *keep_running, std::string *error_out)
 {
     printf("Grabbing Frames after countdown...\n");
-    ptp_state->ptp_time_countdown = 0;
-    const auto deadline = std::chrono::steady_clock::now() + kPtpCountdownTimeout;
-    // Countdown code
-    do
-    {
-        if (!ptp_keep_running(keep_running)) {
-            set_ptp_error(error_out, "stream stopped during the PTP gate countdown");
-            return false;
+    const auto read_camera_time_ns = [&](unsigned long long *time_ns) -> int {
+        // After a failed latch the registers still hold an older time.
+        int error = EVT_CameraExecuteCommand(&ecam->camera, "GevTimestampControlLatch");
+        if (error == EVT_SUCCESS) {
+            error = EVT_CameraGetUInt32Param(&ecam->camera, "GevTimestampValueHigh", &ptp_state->ptp_time_high);
         }
-        if (std::chrono::steady_clock::now() > deadline) {
-            set_ptp_error(error_out, "camera PTP time did not reach the gate time within " +
-                std::to_string(std::chrono::duration_cast<std::chrono::seconds>(kPtpCountdownTimeout).count()) + " s");
-            return false;
+        if (error == EVT_SUCCESS) {
+            error = EVT_CameraGetUInt32Param(&ecam->camera, "GevTimestampValueLow", &ptp_state->ptp_time_low);
         }
-        EVT_CameraExecuteCommand(&ecam->camera, "GevTimestampControlLatch");
-        EVT_CameraGetUInt32Param(&ecam->camera, "GevTimestampValueHigh", &ptp_state->ptp_time_high);
-        EVT_CameraGetUInt32Param(&ecam->camera, "GevTimestampValueLow", &ptp_state->ptp_time_low);
-        ptp_state->ptp_time = (((unsigned long long)(ptp_state->ptp_time_high)) << 32) | ((unsigned long long)(ptp_state->ptp_time_low));
-
-        if (ptp_state->ptp_time > ptp_state->ptp_time_countdown)
-        {
-            printf("%llu\n", (ptp_state->ptp_time_plus_delta_to_start - ptp_state->ptp_time) / 1000000000);
-            ptp_state->ptp_time_countdown = ptp_state->ptp_time + 1000000000; // 1s
+        if (error == EVT_SUCCESS) {
+            ptp_state->ptp_time = (((unsigned long long)(ptp_state->ptp_time_high)) << 32) | ((unsigned long long)(ptp_state->ptp_time_low));
+            *time_ns = ptp_state->ptp_time;
         }
-
-    } while (ptp_state->ptp_time <= ptp_state->ptp_time_plus_delta_to_start);
+        return error;
+    };
+    if (!orange::ptp_start_barrier::CountDownToGate(
+            ptp_state->ptp_time_plus_delta_to_start, kPtpCountdownTimeout,
+            read_camera_time_ns,
+            [&] { return ptp_keep_running(keep_running); },
+            [](unsigned long long seconds_left) { printf("%llu\n", seconds_left); },
+            error_out)) {
+        return false;
+    }
     // Countdown done.
     try_start_timer();
     return true;

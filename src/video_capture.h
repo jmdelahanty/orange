@@ -556,7 +556,6 @@ struct PTPState
     // PTP_register_latch.
     bool pending_register_latch = false;
     unsigned long long pending_register_latch_frame_index = 0;
-    unsigned long long ptp_time_countdown;
     unsigned long long frame_ts;
     unsigned long long frame_ts_prev;
     unsigned long long frame_ts_delta;
@@ -575,9 +574,10 @@ void report_statistics(CameraParams *camera_params,
                        uint64_t encode_failures = 0,
                        uint64_t encode_slow_frames = 0);
 // The PTP start steps never wait without a limit. Each returns false, with
-// *error_out set, when the camera shows no PTP lock in time, another camera
-// aborted the start (ptp_start_aborted), or *keep_running went false (the
-// stream is being stopped). A camera thread stuck here blocks the stream
+// *error_out set, when the camera shows no PTP lock in time, does not confirm
+// the gate time, or is counted down from a gate that has already passed; when
+// another camera aborted the start (ptp_start_aborted); or when *keep_running
+// went false (the stream is being stopped). A camera thread stuck here blocks the stream
 // stop that joins it: on 2026-11-04 ptp4l was stopped and the GUI hung.
 bool show_ptp_offset(PTPState *ptp_state, CameraEmergent *ecam,
                      const bool *keep_running, std::string *error_out);

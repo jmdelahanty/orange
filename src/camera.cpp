@@ -2385,9 +2385,10 @@ unsigned long long get_current_PTP_time(Emergent::CEmergentCamera *camera)
     printf("PTP Status: %s\n", ptp_status);
 
     // Get and print current time.
-    EVT_CameraExecuteCommand(camera, "GevTimestampControlLatch");
-    // 0 means the time could not be read; the PTP start fails on it.
-    if (EVT_CameraGetUInt32Param(camera, "GevTimestampValueHigh", &ptp_time_high) != EVT_SUCCESS ||
+    // 0 means the time could not be read; the PTP start fails on it. After a
+    // failed latch the registers still hold an older time.
+    if (EVT_CameraExecuteCommand(camera, "GevTimestampControlLatch") != EVT_SUCCESS ||
+        EVT_CameraGetUInt32Param(camera, "GevTimestampValueHigh", &ptp_time_high) != EVT_SUCCESS ||
         EVT_CameraGetUInt32Param(camera, "GevTimestampValueLow", &ptp_time_low) != EVT_SUCCESS) {
         return 0;
     }
