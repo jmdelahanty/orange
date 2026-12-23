@@ -688,15 +688,7 @@ PoseWorker::PoseWorker(const char* name,
             pose_model_id_ = build_model_id_from_path(pose_engine_path_);
         }
     }
-    if (const char* mode = std::getenv("ORANGE_POSE_MODE")) {
-        if (std::strcmp(mode, "real") == 0) {
-            pose_mode_ = "real";
-            pose_backend_ = "tensorrt";
-        } else if (std::strcmp(mode, "noop") == 0) {
-            pose_mode_ = "noop";
-            pose_backend_ = "noop";
-        }
-    } else if (!pose_engine_path_.empty()) {
+    if (orange::yolo_flags::PoseWorkerIsReal()) {  // else the "noop" defaults
         pose_mode_ = "real";
         pose_backend_ = "tensorrt";
     }

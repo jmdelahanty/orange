@@ -18,9 +18,12 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <map>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <unistd.h>
+#include <vector>
 
 // recording_snapshots.cpp references CropAndEncodeWorker::SanitizeCropSize, whose
 // production definition lives in crop_and_encode_worker.cpp next to the full
@@ -1396,6 +1399,182 @@ void test_yolo_runtime_flags_match_detector()
     }
 }
 
+// session.yolo_worker.runtime_flags must state the detect path the settings
+// lead to, not the requests: a path that lacks something it needs is off.
+void test_yolo_runtime_flags_state_what_runs()
+{
+    // In the order of Case::env below.
+    const char* names[] = {
+        "ORANGE_ANALYTICS_DEVICE_ROI", "ORANGE_ANALYTICS_DEVICE_CROP",
+        "ORANGE_ANALYTICS_FUSED_FRAME", "ORANGE_YOLO_SYNC_EVENT",
+        "ORANGE_ANALYTICS_COPY_AFTER_POSE", "ORANGE_ANALYTICS_COPY_STREAM",
+        "ORANGE_ANALYTICS_EARLY_OWNED_FRAME", "ORANGE_POSE_MODE",
+        "ORANGE_POSE_ENGINE_PATH", "ORANGE_POSE_DEVICE_STAGE",
+        "ORANGE_YOLO_PREWARM_ITERATIONS", "ORANGE_YOLO_SKIP_CPU_RESULTS",
+        "ORANGE_HEADLESS_POSE_SYNTHETIC_RUNTIME_DETECTIONS",
+        "ORANGE_YOLO_STREAM_NONBLOCKING",
+    };
+    constexpr std::size_t kNames = sizeof(names) / sizeof(names[0]);
+    std::vector<std::unique_ptr<ScopedEnv>> scoped;
+    for (const char* name : names) {
+        scoped.push_back(std::make_unique<ScopedEnv>(name));
+    }
+    const std::filesystem::path recording_folder =
+        std::filesystem::temp_directory_path() /
+        ("orange_yolo_flags_state_what_runs_" +
+         std::to_string(static_cast<long long>(getpid())));
+    using Settings = orange::yolo_flags::DevicePathSettings;
+    const auto sealed_flags = [&](const char* sink, const Settings* settings) {
+        std::filesystem::remove_all(recording_folder);
+        std::filesystem::create_directories(recording_folder);
+        CameraParams camera{};
+        camera.camera_serial = "2010095";
+        camera.width = 4512;
+        camera.height = 4512;
+        camera.frame_rate = 100;
+        require(write_recording_snapshot(
+                    recording_folder.string(), "yolo_runtime_flags", &camera, 1,
+                    recording_folder.parent_path().string(), false, false,
+                    nullptr, sink, nullptr, 0, nullptr, settings),
+                "recording snapshot should write");
+        const nlohmann::json snapshot = nlohmann::json::parse(
+            read_exact_fixture(recording_folder / "recording_snapshot.json"));
+        std::filesystem::remove_all(recording_folder);
+        return snapshot.at("session").at("yolo_worker").at("runtime_flags");
+    };
+
+    struct Case {
+        const char* label;
+        std::map<std::string, const char*> env;  // on top of the production settings
+        const char* sink;
+        bool roi, crop, fused, event, owned, after_pose, copy_stream;
+    };
+    const std::map<std::string, const char*> production = {
+        {"ORANGE_ANALYTICS_DEVICE_ROI", "1"}, {"ORANGE_ANALYTICS_DEVICE_CROP", "1"},
+        {"ORANGE_ANALYTICS_FUSED_FRAME", "1"}, {"ORANGE_YOLO_SYNC_EVENT", "1"},
+        {"ORANGE_ANALYTICS_COPY_AFTER_POSE", "1"}, {"ORANGE_ANALYTICS_COPY_STREAM", "0"},
+        {"ORANGE_ANALYTICS_EARLY_OWNED_FRAME", "1"}, {"ORANGE_POSE_MODE", "real"},
+        {"ORANGE_POSE_ENGINE_PATH", "/engine"}, {"ORANGE_POSE_DEVICE_STAGE", "1"},
+        {"ORANGE_YOLO_PREWARM_ITERATIONS", "3"},
+    };
+    const char* const kRoi = "ORANGE_ANALYTICS_DEVICE_ROI";
+    const char* const kCrop = "ORANGE_ANALYTICS_DEVICE_CROP";
+    const char* const kFused = "ORANGE_ANALYTICS_FUSED_FRAME";
+    const char* const kSync = "ORANGE_YOLO_SYNC_EVENT";
+    const char* const kAfterPose = "ORANGE_ANALYTICS_COPY_AFTER_POSE";
+    const char* const kCopyStream = "ORANGE_ANALYTICS_COPY_STREAM";
+    const char* const kOwned = "ORANGE_ANALYTICS_EARLY_OWNED_FRAME";
+    const char* const kIpc = "external_ipc";
+    const char* const kRecycle = "immediate_recycle";
+    const Case cases[] = {
+        //                                               roi    crop   fused  event  owned  after  stream
+        {"production", {}, kIpc,                         true,  true,  true,  true,  true,  true,  false},
+        {"sync 0, fused", {{kSync, "0"}}, kIpc,          true,  true,  true,  true,  true,  true,  false},
+        {"sync 0, fused off", {{kSync, "0"}, {kFused, "0"}}, kIpc,
+                                                         true,  true,  false, false, true,  true,  false},
+        {"sync 0, fused 'off'", {{kSync, "0"}, {kFused, "off"}}, kIpc,
+                                                         true,  true,  false, false, true,  true,  false},
+        {"owned 0, recorder needs it", {{kOwned, "0"}}, kIpc,
+                                                         true,  true,  true,  true,  true,  true,  false},
+        {"owned 0, no recorder", {{kOwned, "0"}, {kCopyStream, "1"}}, kRecycle,
+                                                         true,  true,  true,  true,  false, false, false},
+        {"owned 1, no recorder", {}, kRecycle,           true,  true,  true,  true,  true,  true,  false},
+        {"after pose 0, fused", {{kAfterPose, "0"}}, kIpc,
+                                                         true,  true,  true,  true,  true,  true,  false},
+        {"after pose 0, device crop", {{kAfterPose, "0"}, {kFused, "0"}}, kIpc,
+                                                         true,  true,  false, true,  true,  false, false},
+        {"after pose 1, no device crop", {{kCrop, "0"}}, kIpc,
+                                                         true,  false, false, true,  true,  false, false},
+        {"copy stream, fused", {{kCopyStream, "1"}}, kIpc,
+                                                         true,  true,  true,  true,  true,  true,  true},
+        {"copy stream, fused off", {{kCopyStream, "1"}, {kFused, "0"}}, kIpc,
+                                                         true,  true,  false, true,  true,  true,  false},
+        {"device ROI off", {{kRoi, "0"}}, kIpc,          false, false, false, true,  true,  false, false},
+        {"pose device stage off", {{"ORANGE_POSE_DEVICE_STAGE", "0"}, {kSync, "0"}}, kIpc,
+                                                         true,  false, false, false, true,  false, false},
+        {"pose noop", {{"ORANGE_POSE_MODE", "noop"}}, kIpc,
+                                                         true,  false, false, true,  true,  false, false},
+        {"pose mode from the engine path", {{"ORANGE_POSE_MODE", nullptr}}, kIpc,
+                                                         true,  true,  true,  true,  true,  true,  false},
+        {"no pose engine", {{"ORANGE_POSE_MODE", nullptr}, {"ORANGE_POSE_ENGINE_PATH", nullptr}}, kIpc,
+                                                         true,  false, false, true,  true,  false, false},
+        {"no prewarm, no capture", {{"ORANGE_YOLO_PREWARM_ITERATIONS", "0"}}, kIpc,
+                                                         true,  true,  false, true,  true,  true,  false},
+        {"CPU results skipped", {{"ORANGE_YOLO_SKIP_CPU_RESULTS", "1"}}, kIpc,
+                                                         false, false, false, true,  true,  false, false},
+        {"synthetic detections", {{"ORANGE_HEADLESS_POSE_SYNTHETIC_RUNTIME_DETECTIONS", "1"}}, kIpc,
+                                                         true,  false, false, true,  true,  false, false},
+    };
+    const auto apply = [&](const std::map<std::string, const char*>& overrides) {
+        for (std::size_t i = 0; i < kNames; ++i) {
+            const char* value = nullptr;
+            if (const auto it = production.find(names[i]); it != production.end()) value = it->second;
+            if (const auto it = overrides.find(names[i]); it != overrides.end()) value = it->second;
+            if (value) scoped[i]->Set(value); else scoped[i]->Unset();
+        }
+    };
+    std::string wrong;  // every difference, not only the first
+    const auto check = [&](const std::string& label, const nlohmann::json& flags,
+                           const char* key, const nlohmann::json& expected) {
+        const nlohmann::json sealed = flags.value(key, nlohmann::json("(not sealed)"));
+        if (sealed != expected) {
+            wrong += "\n  " + label + ": " + key + " is " + sealed.dump() +
+                     ", the worker does " + expected.dump();
+        }
+    };
+    for (const Case& c : cases) {
+        apply(c.env);
+        const nlohmann::json flags = sealed_flags(c.sink, nullptr);
+        check(c.label, flags, "device_roi", c.roi);
+        check(c.label, flags, "device_crop", c.crop);
+        check(c.label, flags, "fused_frame", c.fused);
+        check(c.label, flags, "sync_event", c.event);
+        check(c.label, flags, "sync_mode", c.event ? "event" : "poll");
+        check(c.label, flags, "late_owned_copy", c.owned);
+        check(c.label, flags, "copy_after_pose", c.after_pose);
+        check(c.label, flags, "copy_stream", c.copy_stream);
+        // The detector's stream and the worker read ORANGE_ANALYTICS_FUSED_FRAME
+        // alike: "off" is off for both.
+        const auto fused = c.env.find(kFused);
+        check(c.label, flags, "stream_nonblocking", fused == c.env.end());
+    }
+
+    // orange_client passes its own settings; the GUI's variables do not count.
+    apply({{"ORANGE_POSE_DEVICE_STAGE", "0"}, {"ORANGE_YOLO_PREWARM_ITERATIONS", "0"}});
+    const Settings headless{true, 3};
+    check("headless", sealed_flags(kIpc, &headless), "fused_frame", true);
+    apply({});
+    const Settings headless_no_prewarm{true, 0};
+    check("headless, no prewarm", sealed_flags(kIpc, &headless_no_prewarm), "fused_frame", false);
+    require(wrong.empty(), "runtime_flags do not state what runs:" + wrong);
+
+    // The per-frame rules the workers call.
+    using namespace orange::yolo_flags;
+    require(WaitsOnEvent(false, true) && WaitsOnEvent(true, false) && !WaitsOnEvent(false, false),
+            "a fused frame waits on its event whatever the sync setting");
+    require(OwnedCopyRequested(false, true) && OwnedCopyRequested(true, false) &&
+                !OwnedCopyRequested(false, false),
+            "a recorder that needs an owned source overrides early owned frame 0");
+
+    // Every combination of the first seven switches keeps the paths consistent.
+    const char* values[] = {nullptr, "0", "1"};
+    for (int combination = 0; combination < 2187; ++combination) {
+        for (int i = 0, rest = combination; i < 7; ++i, rest /= 3) {
+            const char* value = values[rest % 3];
+            if (value) scoped[i]->Set(value); else scoped[i]->Unset();
+        }
+        for (const bool recorder : {false, true}) {
+            const ResolvedFlags f = Resolve(recorder, headless);
+            require((!f.fused_frame || (f.device_crop && f.sync_event && f.stream_nonblocking)) &&
+                        (!f.device_crop || f.device_roi) &&
+                        (!f.copy_stream || (f.fused_frame && f.copy_after_pose)) &&
+                        (!f.copy_after_pose || (f.device_crop && f.late_owned_copy)) &&
+                        (!recorder || f.late_owned_copy),
+                    "inconsistent flags in combination " + std::to_string(combination));
+        }
+    }
+}
+
 }  // namespace
 
 int main()
@@ -1432,6 +1611,7 @@ int main()
         {"recording_snapshot_source_streams_follow_record_selection",
          &test_recording_snapshot_source_streams_follow_record_selection},
         {"yolo_runtime_flags_match_detector", &test_yolo_runtime_flags_match_detector},
+        {"yolo_runtime_flags_state_what_runs", &test_yolo_runtime_flags_state_what_runs},
     };
 
     for (const auto& test : tests) {

@@ -8,6 +8,7 @@
 #include "network_base.h" // For EnetContext, ENetPeer, FetchGame::ManagerState (via fetch_generated.h)
 #include "camera.h"     // For CameraParams, GigEVisionDeviceInfo, CameraEmergent
 #include "recording_validation.h"
+#include "yolo_runtime_flags.h"
 #include "json.hpp" // For JSON handling (nlohmann::json)
 #include <filesystem> // For filesystem operations
 #include <fstream>   // For file operations
@@ -193,6 +194,7 @@ void client_send_state_update_message(EnetContext* enet_context, flatbuffers::Fl
 void host_broadcast_open_cameras(flatbuffers::FlatBufferBuilder* builder, EnetContext* server, std::string config_file_name);
 void host_broadcast_start_threads(flatbuffers::FlatBufferBuilder* builder, EnetContext* server, std::string record_folder_name, std::string encoder_basic_setup);
 void host_broadcast_set_start_ptp(flatbuffers::FlatBufferBuilder* builder, EnetContext* server, unsigned long long ptp_global_time);
+// device_path_settings: nullptr reads the GUI's environment variables.
 bool write_recording_snapshot(const std::string& recording_folder,
                               const std::string& recording_id,
                               const CameraParams* cameras_params,
@@ -204,7 +206,8 @@ bool write_recording_snapshot(const std::string& recording_folder,
                               const std::string& recording_sink_mode = "real",
                               const ResolvedRecordingConfig* resolved_recording_configs = nullptr,
                               int num_resolved_recording_configs = 0,
-                              const CameraEachSelect* cameras_select = nullptr);
+                              const CameraEachSelect* cameras_select = nullptr,
+                              const orange::yolo_flags::DevicePathSettings* device_path_settings = nullptr);
 // Seal the current recording_snapshot.json bytes into the create-once
 // recording_snapshot_start.json artifact. The mutable snapshot receives a
 // digest-bound reference, but later snapshot enrichment never rewrites the

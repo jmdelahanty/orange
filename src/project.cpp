@@ -280,8 +280,11 @@ nlohmann::json build_system_cpu_runtime_snapshot()
     };
 }
 
-nlohmann::json build_yolo_worker_runtime_snapshot(const CameraParams* cameras_params,
-                                                  int num_cameras)
+nlohmann::json build_yolo_worker_runtime_snapshot(
+    const CameraParams* cameras_params,
+    int num_cameras,
+    const std::string& recording_sink_mode,
+    const orange::yolo_flags::DevicePathSettings& device_path_settings)
 {
     nlohmann::json affinity_by_camera = nlohmann::json::object();
     const char* global_affinity = std::getenv("ORANGE_YOLO_AFFINITY");
@@ -314,16 +317,18 @@ nlohmann::json build_yolo_worker_runtime_snapshot(const CameraParams* cameras_pa
         affinity_by_camera[camera_key] = affinity;
     }
 
-    // Every detect-path flag, resolved the same way YoloWorker resolves it,
-    // so a run's CSVs can be interpreted without knowing the launch
-    // environment. Defaults live in src/yolo_runtime_flags.h.
-    const orange::yolo_flags::ResolvedFlags flags = orange::yolo_flags::Resolve();
+    // The detect path as the settings decide it, by the rules the workers
+    // use, so a run's CSVs can be interpreted without knowing the launch
+    // environment. Defaults and rules live in src/yolo_runtime_flags.h.
+    // external_ipc: RecordingIngress::requires_owned_cuda_source().
+    const orange::yolo_flags::ResolvedFlags flags = orange::yolo_flags::Resolve(
+        recording_sink_mode == "external_ipc", device_path_settings);
     const nlohmann::json runtime_flags = {
         {"source", "environment_resolved"},
         {"sync_event", flags.sync_event},
         {"sync_mode", orange::yolo_flags::SyncModeLabel(flags.sync_event)},
         {"gpu_timing", flags.gpu_timing},
-        {"late_owned_copy", true},  // the only owned-copy path since 2026-09-04
+        {"late_owned_copy", flags.late_owned_copy},
         {"detach_input", flags.detach_input},
         {"ready_event_fast_path", flags.ready_event_fast_path},
         {"inline_crop_producer", flags.inline_crop_producer},
@@ -331,6 +336,7 @@ nlohmann::json build_yolo_worker_runtime_snapshot(const CameraParams* cameras_pa
         {"device_roi", flags.device_roi},
         {"device_crop", flags.device_crop},
         {"copy_after_pose", flags.copy_after_pose},
+        {"copy_stream", flags.copy_stream},
         {"fused_frame", flags.fused_frame},
         {"stream_priority", flags.stream_priority},
         {"stream_nonblocking", flags.stream_nonblocking},
@@ -345,7 +351,14 @@ nlohmann::json build_yolo_worker_runtime_snapshot(const CameraParams* cameras_pa
             "ORANGE_ANALYTICS_DEVICE_ROI",
             "ORANGE_ANALYTICS_DEVICE_CROP",
             "ORANGE_ANALYTICS_COPY_AFTER_POSE",
+            "ORANGE_ANALYTICS_COPY_STREAM",
+            "ORANGE_ANALYTICS_EARLY_OWNED_FRAME",
             "ORANGE_ANALYTICS_FUSED_FRAME",
+            "ORANGE_POSE_DEVICE_STAGE",
+            "ORANGE_POSE_MODE",
+            "ORANGE_POSE_ENGINE_PATH",
+            "ORANGE_YOLO_PREWARM_ITERATIONS",
+            "ORANGE_HEADLESS_POSE_SYNTHETIC_RUNTIME_DETECTIONS",
             "ORANGE_YOLO_STREAM_PRIORITY",
             "ORANGE_YOLO_STREAM_NONBLOCKING",
             "ORANGE_YOLO_PERF_LOG",
@@ -6664,7 +6677,8 @@ bool write_recording_snapshot(const std::string& recording_folder,
                               const std::string& recording_sink_mode,
                               const ResolvedRecordingConfig* resolved_recording_configs,
                               int num_resolved_recording_configs,
-                              const CameraEachSelect* cameras_select) {
+                              const CameraEachSelect* cameras_select,
+                              const orange::yolo_flags::DevicePathSettings* device_path_settings) {
     if (!cameras_params || num_cameras <= 0) {
         return false;
     }
@@ -6686,7 +6700,10 @@ bool write_recording_snapshot(const std::string& recording_folder,
         {"full_frame_video_enabled",
          recording_sink_mode.empty() || recording_sink_mode == "real"},
         {"system_cpu", build_system_cpu_runtime_snapshot()},
-        {"yolo_worker", build_yolo_worker_runtime_snapshot(cameras_params, num_cameras)}
+        {"yolo_worker", build_yolo_worker_runtime_snapshot(
+            cameras_params, num_cameras, recording_sink_mode,
+            device_path_settings ? *device_path_settings
+                                 : orange::yolo_flags::GuiDevicePathSettings())}
     };
 
     nlohmann::json cameras = nlohmann::json::object();

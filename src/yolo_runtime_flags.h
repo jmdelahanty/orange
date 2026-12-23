@@ -47,7 +47,7 @@ struct DetectorStreamFlags {
 
 inline DetectorStreamFlags ResolveDetectorStream()
 {
-    // Only "0" means off for these two reads (not EnvFlag's "off" and "no").
+    // Only "0" means off here (not EnvFlag's "off" and "no").
     const auto set_and_not_zero = [](const char* name) {
         const char* env = std::getenv(name);
         return env && *env && std::strcmp(env, "0") != 0;
@@ -70,7 +70,8 @@ inline DetectorStreamFlags ResolveDetectorStream()
     // other thread's null-stream work during capture, which invalidates
     // it (seen as TensorRT "previous error during capture"), so the
     // stream must be non-blocking on that path.
-    if (!stream.nonblocking && set_and_not_zero("ORANGE_ANALYTICS_FUSED_FRAME")) {
+    // Read as the worker reads it, so "off" is off for both.
+    if (!stream.nonblocking && EnvFlag("ORANGE_ANALYTICS_FUSED_FRAME", false)) {
         stream.nonblocking = true;
         stream.nonblocking_forced_by_fused_frame = true;
     }
@@ -110,10 +111,99 @@ inline PerfLogFlags ResolvePerfLog()
     return perf;
 }
 
+// Two settings that decide whether the device path can run and that the GUI
+// takes from the environment. orange_client has no switch for the pose device
+// stage and takes the prewarm count from the spec, so it passes its own.
+struct DevicePathSettings {
+    bool pose_device_stage = true;     // ORANGE_POSE_DEVICE_STAGE
+    int yolo_prewarm_iterations = 3;   // ORANGE_YOLO_PREWARM_ITERATIONS
+};
+
+inline DevicePathSettings GuiDevicePathSettings()
+{
+    DevicePathSettings settings;
+    settings.pose_device_stage = EnvFlag("ORANGE_POSE_DEVICE_STAGE", true);
+    if (const char* env = std::getenv("ORANGE_YOLO_PREWARM_ITERATIONS"); env && *env) {
+        char* end = nullptr;
+        const long parsed = std::strtol(env, &end, 10);
+        if (end != env && *end == '\0') {
+            settings.yolo_prewarm_iterations = static_cast<int>(std::max(0L, parsed));
+        }
+    }
+    return settings;
+}
+
+// PoseWorker's mode: true for the TensorRT engine, false for the no-op stand-in.
+inline bool PoseWorkerIsReal()
+{
+    if (const char* mode = std::getenv("ORANGE_POSE_MODE")) {
+        return std::strcmp(mode, "real") == 0;
+    }
+    const char* engine_path = std::getenv("ORANGE_POSE_ENGINE_PATH");
+    return engine_path && *engine_path;
+}
+
+// Synthetic boxes replace the detections on the CPU (headless plumbing tests).
+inline bool SyntheticDetectionsEnabled()
+{
+    const char* env = std::getenv("ORANGE_HEADLESS_POSE_SYNTHETIC_RUNTIME_DETECTIONS");
+    return env && *env && std::strcmp(env, "0") != 0;
+}
+
+// Whether to ask a camera's pose worker for its device stage, which cuts the
+// pose crop from the device ROI. Without the stage there is no device crop
+// and no fused graph.
+struct DeviceStageRequest {
+    bool crop_requested = false;  // ORANGE_ANALYTICS_DEVICE_CROP, stage allowed
+    bool roi_requested = false;   // ORANGE_ANALYTICS_DEVICE_ROI, which it needs
+    bool enabled() const { return crop_requested && roi_requested; }
+};
+
+inline DeviceStageRequest ResolveDeviceStage(const DevicePathSettings& settings)
+{
+    DeviceStageRequest request;
+    request.crop_requested =
+        EnvFlag("ORANGE_ANALYTICS_DEVICE_CROP", false) && settings.pose_device_stage;
+    request.roi_requested = EnvFlag("ORANGE_ANALYTICS_DEVICE_ROI", false);
+    return request;
+}
+
+// The rules below are applied by the workers per frame or per camera and by
+// Resolve() to the settings.
+
+// Whether the device ROI runs outside the fused graph (the graph contains it).
+inline bool DeviceRoiRuns(bool requested, bool skip_cpu_results)
+{
+    return requested && !skip_cpu_results;
+}
+
+// Whether frames take the fused graph once the graphs are captured.
+inline bool FusedFrameRuns(bool captured, bool skip_cpu_results, bool synthetic_detections)
+{
+    return captured && !skip_cpu_results && !synthetic_detections;
+}
+
+// A fused frame always waits on its detect-done event.
+inline bool WaitsOnEvent(bool sync_event_requested, bool fused_frame)
+{
+    return sync_event_requested || fused_frame;
+}
+
+// ORANGE_ANALYTICS_EARLY_OWNED_FRAME=0 is ignored while the recorder needs an
+// owned source.
+inline bool OwnedCopyRequested(bool early_owned_frame, bool recorder_needs_owned_source)
+{
+    return early_owned_frame || recorder_needs_owned_source;
+}
+
+// The detect path as the process-wide settings decide it: a path counts as on
+// only when everything it needs is on too. What differs per camera or fails at
+// run time (pose not selected, a graph capture that failed) is not known here.
 struct ResolvedFlags {
     // ORANGE_YOLO_SYNC_EVENT: wait for inference with cudaEventSynchronize
     // instead of polling cudaStreamQuery with usleep(100). Default on since
     // 2026-09-03 (about 80 us per frame, verified in the three-camera A/B).
+    // Fused frames always wait on an event.
     bool sync_event = true;
     // ORANGE_YOLO_DETACH_INPUT: record an input-ready event after preprocess so
     // the source frame can be released before inference finishes.
@@ -135,13 +225,17 @@ struct ResolvedFlags {
     // YOLO thread (no crop-thread hop; step 1 of the fused-graph plan).
     // The crop producer keeps feeding the recorder and preview. Default off.
     bool device_crop = false;
+    // ORANGE_ANALYTICS_EARLY_OWNED_FRAME: the YOLO worker makes the owned pool
+    // copy (late_owned_copy.h). Default on.
+    bool late_owned_copy = true;
     // ORANGE_ANALYTICS_COPY_AFTER_POSE: with the device crop path, queue the
     // late owned pool copy (lever 2d) on the pose stream right behind the
     // pose graph instead of on the acquisition stream at detect done, so the
     // 20 MB copy does not overlap the pose graph on the die (step 4) and no
     // cross-stream wait is needed. The recorder and display see the owned
     // frame about one pose later. Default on; off restores the copy at
-    // detect done for an A/B.
+    // detect done for an A/B. In the fused graph the copy always follows pose;
+    // without the device crop path it never does.
     bool copy_after_pose = true;
     // ORANGE_ANALYTICS_FUSED_FRAME: with the device crop path, capture one
     // CUDA graph per pose slot covering preprocess, detect, ROI, crop, pose,
@@ -169,19 +263,32 @@ struct ResolvedFlags {
     int perf_sample = 1;
 };
 
-inline ResolvedFlags Resolve()
+inline ResolvedFlags Resolve(bool recorder_needs_owned_source, const DevicePathSettings& settings)
 {
     ResolvedFlags flags;
-    flags.sync_event = EnvFlag("ORANGE_YOLO_SYNC_EVENT", true);
     flags.detach_input = EnvFlag("ORANGE_YOLO_DETACH_INPUT", true);
     flags.ready_event_fast_path = EnvFlag("ORANGE_YOLO_READY_EVENT_FASTPATH", true);
     flags.inline_crop_producer = EnvFlag("ORANGE_INLINE_CROP_PRODUCER", false);
     flags.skip_cpu_results = EnvFlag("ORANGE_YOLO_SKIP_CPU_RESULTS", false);
-    flags.device_roi = EnvFlag("ORANGE_ANALYTICS_DEVICE_ROI", false);
-    flags.device_crop = EnvFlag("ORANGE_ANALYTICS_DEVICE_CROP", false);
-    flags.copy_after_pose = EnvFlag("ORANGE_ANALYTICS_COPY_AFTER_POSE", true);
-    flags.fused_frame = EnvFlag("ORANGE_ANALYTICS_FUSED_FRAME", false);
-    flags.copy_stream = EnvFlag("ORANGE_ANALYTICS_COPY_STREAM", false);
+    const DeviceStageRequest stage = ResolveDeviceStage(settings);
+    const bool stage_enabled = stage.enabled() && PoseWorkerIsReal();
+    const bool synthetic = SyntheticDetectionsEnabled();
+    // The fused graph needs the stage and so the ROI flag: this covers it too.
+    flags.device_roi = DeviceRoiRuns(stage.roi_requested, flags.skip_cpu_results);
+    flags.device_crop = stage_enabled && flags.device_roi && !synthetic;
+    // YoloWorker::Warmup captures the graphs; with no iterations it does nothing.
+    flags.fused_frame = FusedFrameRuns(
+        EnvFlag("ORANGE_ANALYTICS_FUSED_FRAME", false) && stage_enabled &&
+            settings.yolo_prewarm_iterations > 0,
+        flags.skip_cpu_results, synthetic);
+    flags.sync_event = WaitsOnEvent(EnvFlag("ORANGE_YOLO_SYNC_EVENT", true), flags.fused_frame);
+    flags.late_owned_copy = OwnedCopyRequested(
+        EnvFlag("ORANGE_ANALYTICS_EARLY_OWNED_FRAME", true), recorder_needs_owned_source);
+    flags.copy_after_pose = flags.late_owned_copy &&
+        (flags.fused_frame ||
+         (flags.device_crop && EnvFlag("ORANGE_ANALYTICS_COPY_AFTER_POSE", true)));
+    flags.copy_stream = flags.late_owned_copy && flags.fused_frame &&
+        EnvFlag("ORANGE_ANALYTICS_COPY_STREAM", false);
     const DetectorStreamFlags stream = ResolveDetectorStream();
     flags.stream_priority = stream.priority;
     flags.stream_nonblocking = stream.nonblocking;

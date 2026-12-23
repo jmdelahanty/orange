@@ -4320,6 +4320,17 @@ CameraRecordingOutputConfig build_native_recording_output_preferences(const Came
     return output;
 }
 
+// orange_client has no switch for the pose device stage; the prewarm count
+// comes from the spec.
+orange::yolo_flags::DevicePathSettings headless_device_path_settings(
+    const HeadlessYoloWorkerConfig& yolo_worker_config)
+{
+    orange::yolo_flags::DevicePathSettings settings;
+    settings.pose_device_stage = true;
+    settings.yolo_prewarm_iterations = yolo_worker_config.prewarm_iterations;
+    return settings;
+}
+
 bool prepare_headless_recording_artifacts(const std::string& record_folder,
                                           CameraControl* camera_control,
                                           CameraParams* cameras_params,
@@ -4327,6 +4338,7 @@ bool prepare_headless_recording_artifacts(const std::string& record_folder,
                                           PTPParams* ptp_params,
                                           bool update_latest_pointer,
                                           const std::string& recording_sink_mode,
+                                          const orange::yolo_flags::DevicePathSettings& device_path_settings,
                                           nlohmann::json* geometry_contract_out)
 {
     if (record_folder.empty()) {
@@ -4366,7 +4378,11 @@ bool prepare_headless_recording_artifacts(const std::string& record_folder,
             update_latest_pointer,
             camera_control->sync_camera,
             ptp_params,
-            recording_sink_mode)) {
+            recording_sink_mode,
+            nullptr,
+            0,
+            nullptr,
+            &device_path_settings)) {
         std::cerr << "Failed to write headless recording snapshot for " << record_folder << std::endl;
         return false;
     }
@@ -4997,6 +5013,7 @@ bool start_camera_thread(std::vector<std::thread> &camera_threads,
                     ptp_params,
                     false,
                     recording_sink_mode,
+                    headless_device_path_settings(yolo_worker_config),
                     &headless_recording_geometry_contract)) {
                 cleanup_selected_camera_buffers(selected_indices, ecams, cameras_params, camera_resources);
                 return false;
@@ -5150,14 +5167,15 @@ bool start_camera_thread(std::vector<std::thread> &camera_threads,
                 // pose worker only for flush ticks. Falls back to the
                 // crop-producer fan-out when the path cannot be enabled.
                 bool device_crop_fanout = true;
-                const bool device_crop_requested =
-                    orange::yolo_flags::EnvFlag("ORANGE_ANALYTICS_DEVICE_CROP", false);
-                if (device_crop_requested) {
+                const orange::yolo_flags::DeviceStageRequest device_stage =
+                    orange::yolo_flags::ResolveDeviceStage(
+                        headless_device_path_settings(yolo_worker_config));
+                if (device_stage.crop_requested) {
                     std::string device_crop_error;
                     const int pose_crop_px = pose_worker_config.crop_size_px > 0
                         ? CropProducerWorker::SanitizeCropSize(pose_worker_config.crop_size_px)
                         : crop_size_px;
-                    if (!orange::yolo_flags::EnvFlag("ORANGE_ANALYTICS_DEVICE_ROI", false)) {
+                    if (!device_stage.roi_requested) {
                         device_crop_error = "analytics_device_crop requires analytics_device_roi";
                     } else if (cameras_params[idx].color) {
                         device_crop_error = "device crop supports mono cameras only";

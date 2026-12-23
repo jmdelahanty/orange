@@ -23,6 +23,7 @@
 #include "session/recording_session.h"
 #include "spatial_snapshot_worker.h"
 #include "empty_background_burst_worker.h"
+#include "yolo_runtime_flags.h"
 #include "yolo_worker.h"
 
 #include <algorithm>
@@ -888,17 +889,18 @@ struct GuiCameraStartupController::Impl {
                     // (device_crop = -1, +0.4 ms detect) — 2026-09-21.
                     PoseWorker* pose = runtime.pose_worker();
                     bool device_crop_fanout = true;
-                    const bool device_crop_requested =
-                        gui_env_flag_enabled("ORANGE_ANALYTICS_DEVICE_CROP", false) &&
-                        gui_env_flag_enabled("ORANGE_POSE_DEVICE_STAGE", true);
-                    if (device_crop_requested) {
+                    const orange::yolo_flags::DevicePathSettings device_path_settings =
+                        orange::yolo_flags::GuiDevicePathSettings();
+                    const orange::yolo_flags::DeviceStageRequest device_stage =
+                        orange::yolo_flags::ResolveDeviceStage(device_path_settings);
+                    if (device_stage.crop_requested) {
                         const int configured_pose_crop_px =
                             gui_env_int("ORANGE_POSE_CROP_SIZE_PX", 0, 0);
                         const int pose_crop_px = CropProducerWorker::SanitizeCropSize(
                             configured_pose_crop_px > 0 ? configured_pose_crop_px
                                                         : stream_bindings.crop_size_px);
                         std::string device_crop_error;
-                        if (!gui_env_flag_enabled("ORANGE_ANALYTICS_DEVICE_ROI", false)) {
+                        if (!device_stage.roi_requested) {
                             device_crop_error = "ORANGE_ANALYTICS_DEVICE_ROI is off";
                         } else if (stream_bindings.camera_params[i].color) {
                             device_crop_error = "device crop stage is mono-only";
@@ -917,7 +919,7 @@ struct GuiCameraStartupController::Impl {
                     if (yolo && pose->device_stage_enabled()) {
                         yolo->SetPoseWorker(pose);
                         const int prewarm_iterations =
-                            gui_env_int("ORANGE_YOLO_PREWARM_ITERATIONS", 3, 0);
+                            device_path_settings.yolo_prewarm_iterations;
                         if (prewarm_iterations > 0) {
                             try {
                                 yolo->Warmup(prewarm_iterations);

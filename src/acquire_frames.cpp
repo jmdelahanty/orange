@@ -2416,9 +2416,9 @@ void acquire_frames(
             // slow ring copy, so it is ignored there.
             static const bool owned_frame_env = env_flag_enabled("ORANGE_ANALYTICS_EARLY_OWNED_FRAME", true);
             static std::atomic<bool> owned_frame_override_logged{false};
-            bool owned_frame_requested = owned_frame_env;
-            if (!owned_frame_requested && recording_requires_owned_source) {
-                owned_frame_requested = true;
+            const bool owned_frame_requested = orange::yolo_flags::OwnedCopyRequested(
+                owned_frame_env, recording_requires_owned_source);
+            if (owned_frame_requested && !owned_frame_env) {
                 if (!owned_frame_override_logged.exchange(true)) {
                     std::cerr << "[Acquire] ORANGE_ANALYTICS_EARLY_OWNED_FRAME=0 ignored: the recorder needs"
                               << " an owned source, using the owned-copy path" << std::endl;

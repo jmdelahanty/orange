@@ -132,8 +132,7 @@ const RuntimeSyntheticDetectionConfig& GetRuntimeSyntheticDetectionConfig()
 {
     static const RuntimeSyntheticDetectionConfig config = []() {
         RuntimeSyntheticDetectionConfig cfg;
-        const char* env = std::getenv("ORANGE_HEADLESS_POSE_SYNTHETIC_RUNTIME_DETECTIONS");
-        cfg.enabled = env && *env && std::strcmp(env, "0") != 0;
+        cfg.enabled = orange::yolo_flags::SyntheticDetectionsEnabled();
         if (!cfg.enabled) {
             return cfg;
         }
@@ -2087,8 +2086,9 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
         // records, then waits on the slot's detect-done node. The host work
         // after the wait (postprocess, mask, tracking, IPC, ENet, logs) is
         // unchanged. The graphs were captured in Warmup.
-        if (fused_frame_ready_ && !skip_cpu_results &&
-            !GetRuntimeSyntheticDetectionConfig().enabled) {
+        if (orange::yolo_flags::FusedFrameRuns(
+                fused_frame_ready_, skip_cpu_results,
+                GetRuntimeSyntheticDetectionConfig().enabled)) {
             const int slot = m_pose_worker->AcquireFusedSlot();
             held_fused_slot = slot;
             if (slot < 0) {
@@ -2311,8 +2311,8 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
         // the EfficientNMS outputs, ordered after the graph on the YOLO stream,
         // and mirror it to pinned host memory before the completion event so
         // the CPU can compare it once the wait below returns.
-        device_roi_enabled = UseDeviceRoi() && entry->d_detect_roi && entry->h_detect_roi &&
-            yolov8_instance_->num_outputs >= 4 && !skip_cpu_results;
+        device_roi_enabled = orange::yolo_flags::DeviceRoiRuns(UseDeviceRoi(), skip_cpu_results) &&
+            entry->d_detect_roi && entry->h_detect_roi && yolov8_instance_->num_outputs >= 4;
         if (device_roi_enabled) {
             fill_device_roi_params(device_roi_params);
             const int base = yolov8_instance_->num_inputs;
@@ -2428,7 +2428,8 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
                 cudaGetLastError();
             }
         }
-        if ((UseEventSyncWait() || fused_this_frame) && completion_wait_event) {
+        if (orange::yolo_flags::WaitsOnEvent(UseEventSyncWait(), fused_this_frame) &&
+            completion_wait_event) {
             cudaError_t result = cudaEventSynchronize(completion_wait_event);
             if (result == cudaSuccess) {
                 finished_in_time = true;
@@ -3128,7 +3129,8 @@ bool YoloWorker::WorkerFunction(WORKER_ENTRY* entry) {
                 record.ipc_ms = ms_ipc;
                 record.enet_ms = ms_enet;
                 record.total_ms = ms_total;
-                record.sync_mode = orange::yolo_flags::SyncModeLabel(UseEventSyncWait());
+                record.sync_mode = orange::yolo_flags::SyncModeLabel(
+                    orange::yolo_flags::WaitsOnEvent(UseEventSyncWait(), fused_this_frame));
                 record.early_copy_ms = ms_early_copy;
                 record.gpu_timing = gpu_timing ? 1 : 0;
                 record.device_roi_valid = device_roi_valid_col;
