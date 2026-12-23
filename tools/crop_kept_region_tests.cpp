@@ -6,6 +6,7 @@
 #include "crop_kept_region_record.h"
 #include "orange_outputs/orange_crop_kept_region_v1.h"
 #include "orange_outputs/orange_crop_outside_fill_v1.h"
+#include "orange_outputs/orange_external_recorder_outside_fill_v1.h"
 
 #include <filesystem>
 #include <fstream>
@@ -113,6 +114,31 @@ void test_no_crop_and_no_detection()
     kr::FrameInput empty = frame(3, 0, 0, 0, 0);
     empty.has_detection = false;
     expect(once(p, empty), Reason::kWholeCropNoDetection, kWhole, 0, "crop without a detection");
+    // A whole-crop row is (0, 0, crop width, crop height) for any crop size.
+    kr::FrameInput small = frame(3, 10, 10, 20, 20, 0.1);
+    small.crop.w = 256;
+    small.crop.h = 192;
+    expect(once(p, small), Reason::kWholeCropLowConfidence, {0, 0, 256, 192}, 0, "whole crop of another size");
+}
+
+void test_summary_counts()
+{
+    kr::OutsideFill d;
+    d.fill_luma = 223;
+    d.fill_source = "fixed";
+    kr::ReasonCounts counts;
+    for (const Reason reason : {Reason::kBoxMargin, Reason::kBoxMargin, Reason::kNoCrop, Reason::kWholeCropJump}) {
+        counts.add(reason);
+    }
+    const nlohmann::json doc = kr::summary_json(d, counts);
+    const nlohmann::json& n = doc.at("kept_reason_counts");
+    check(n.size() == 10 && doc.at("frame_count") == 4, "every reason is written and the sum is the frame count");
+    check(n.at("box_margin") == 2 && n.at("no_crop") == 1 && n.at("whole_crop_jump") == 1 && n.at("held_jump") == 0,
+          "counts per reason");
+    orange::outputs::gen::external_recorder_outside_fill_v1::OrangeExternalRecorderOutsideFillV1 generated;
+    std::string error;
+    check(orange::outputs::gen::external_recorder_outside_fill_v1::parse(doc, &generated, &error),
+          "generated reader on the summary block: " + error);
 }
 
 void test_unusable_numbers()
@@ -304,6 +330,11 @@ void test_documents(const fs::path& root)
                 check(orange::outputs::gen::crop_kept_region_v1::parse(doc, &generated, &error) == valid,
                       "generated reader on " + name + ": " + error);
                 ++seen;
+            } else if (name.rfind("counts_", 0) == 0) {
+                orange::outputs::gen::external_recorder_outside_fill_v1::OrangeExternalRecorderOutsideFillV1 generated;
+                check(orange::outputs::gen::external_recorder_outside_fill_v1::parse(doc, &generated, &error) == valid,
+                      "generated reader on " + name + ": " + error);
+                ++seen;
             }
         }
     }
@@ -358,6 +389,7 @@ int main(int argc, char** argv)
     test_crop_meta_reader();
     test_documents(argv[1]);
     test_reasons_match_schema();
+    test_summary_counts();
     std::cout << "crop_kept_region_tests: " << (failures == 0 ? "PASS" : "FAIL") << " (" << failures << " failures)\n";
     return failures == 0 ? 0 : 1;
 }

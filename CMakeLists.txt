@@ -231,6 +231,7 @@ set(ORANGE_GENERATED_SCHEMAS
     # Grey outside the larva's box, drafts (sw-5mpc, 2026-12-23): no recording writes them.
     "orange_crop_outside_fill_v1:crop_outside_fill_v1"
     "orange_crop_kept_region_v1:crop_kept_region_v1"
+    "orange_external_recorder_outside_fill_v1:external_recorder_outside_fill_v1"
 )
 set(ORANGE_CODEGEN "${CMAKE_SOURCE_DIR}/tools/schema_codegen/codegen.py")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ORANGE_CODEGEN}")

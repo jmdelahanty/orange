@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orange.recording_output.v4",
+  "title": "Orange recording output descriptor, crop with outside fill (version 4 DRAFT)",
+  "description": "DRAFT 2026-12-23 (problem-tree node sw-5mpc); no recording writes it and it is not agreed with Palette. recording_outputs.<serial>.crop (recording_session.json, clips[], clip_manifest.json, and pending in the start snapshot) when the crop video holds a constant luma outside the kept region: descriptor version 2 plus the required block outside_fill. Written only when the mode is on; full-frame outputs stay version 1 and every other crop stays version 2 (both in orange_recording_output_v1.schema.json). The number is 4 because crop-only recordings already write a version 3 (representation clip_collection, src/recording_crop_only_manifest.cpp). A reader that knows only versions 1 and 2 has to refuse it; Orange's scripts/recording_output_validation.py does so today. Everything else is version 2's.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "camera_serial",
+    "output_kind",
+    "role",
+    "backend",
+    "status",
+    "video",
+    "metadata",
+    "codec",
+    "container",
+    "frame_rate",
+    "tuning",
+    "video_pixel_coordinate_space",
+    "source_geometry_coordinate_space",
+    "outside_fill"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 4
+    },
+    "camera_serial": {
+      "type": "string",
+      "minLength": 1
+    },
+    "output_kind": {
+      "const": "crop"
+    },
+    "role": {
+      "const": "runtime_derived_acquisition_input"
+    },
+    "backend": {
+      "const": "external_ipc"
+    },
+    "status": {
+      "enum": [
+        "pending",
+        "completed",
+        "finalized",
+        "incomplete",
+        "failed"
+      ]
+    },
+    "video": {
+      "type": "string",
+      "minLength": 1,
+      "description": "MP4 path (absolute under the recording folder, or relative to the clip directory)"
+    },
+    "metadata": {
+      "type": "string",
+      "minLength": 1,
+      "description": "per-frame CSV path"
+    },
+    "keyframes": {
+      "type": "string"
+    },
+    "perf": {
+      "type": "string"
+    },
+    "sidecar_perf": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "codec": {
+      "enum": [
+        "hevc",
+        "h264"
+      ]
+    },
+    "container": {
+      "const": "mp4"
+    },
+    "tuning": {
+      "type": "string"
+    },
+    "coordinate_space": {
+      "type": "string"
+    },
+    "video_pixel_coordinate_space": {
+      "const": "crop_frame_pixels"
+    },
+    "source_geometry_coordinate_space": {
+      "const": "full_frame_pixels"
+    },
+    "pixel_source_format": {
+      "type": "string"
+    },
+    "encoded_format": {
+      "type": "string"
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "encoded video frame width in pixels (the container's stream width)"
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "encoded video frame height in pixels"
+    },
+    "frame_rate": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "frame_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "first_recording_frame_id": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "last_recording_frame_id": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "recording_frame_id_gaps": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "packet_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "packet_count_source": {
+      "type": "string"
+    },
+    "encoding_budget": {
+      "type": "object"
+    },
+    "details": {
+      "type": "object"
+    },
+    "outside_fill": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "encoder_profile_name",
+        "rule_version",
+        "fill_luma",
+        "outside_pixels",
+        "kept_region_record"
+      ],
+      "properties": {
+        "encoder_profile_name": {
+          "enum": [
+            "external_crop_outside_fill_hevc_cqp_gop1",
+            "external_crop_outside_fill_hevc_lossless_gop1"
+          ],
+          "description": "the same name as video_metadata.encoder.profile_name in the recorder summary"
+        },
+        "rule_version": {
+          "const": 1
+        },
+        "fill_luma": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "outside_pixels": {
+          "const": "not_camera_data"
+        },
+        "kept_region_record": {
+          "const": "metadata_csv_kept_columns",
+          "description": "the rectangle of each picture is in the kept_* columns of the CSV named by metadata"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "completed",
+              "finalized"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "width",
+          "height",
+          "frame_count",
+          "first_recording_frame_id",
+          "last_recording_frame_id",
+          "packet_count"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "tuning": {
+            "const": "lossless"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "outside_fill": {
+            "properties": {
+              "encoder_profile_name": {
+                "const": "external_crop_outside_fill_hevc_lossless_gop1"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "outside_fill": {
+            "properties": {
+              "encoder_profile_name": {
+                "const": "external_crop_outside_fill_hevc_cqp_gop1"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

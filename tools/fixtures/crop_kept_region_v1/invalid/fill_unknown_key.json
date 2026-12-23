@@ -14,5 +14,7 @@
   "fill_luma": 223,
   "fill_source": "measured",
   "blank_frames": "unfilled_black",
-  "qp": 26
+  "qp": 26,
+  "outside_pixels": "not_camera_data",
+  "decoded_outside_values": "not_guaranteed_equal_to_fill_luma"
 }

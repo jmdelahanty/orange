@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orange.external_recorder.summary.v3",
+  "title": "Orange external recorder summary, what version 3 adds (DRAFT)",
+  "description": "DRAFT 2026-12-23 (problem-tree node sw-5mpc); no recording writes it and it is not agreed with Palette. Version 3 of the crop recorder's summary (Cam<serial>_crop_external_summary.json) is version 2 plus the outside_fill block and an encoder profile name of its own. It is written only for a crop stream with grey outside the kept region; every other stream keeps writing version 2 unchanged. Version 2 has no JSON Schema (the writer is write_summary_json in tools/external_recorder_ipc_probe.cpp), so this file states only the added part and the fields a reader classifies the stream by, and leaves the rest open. A reader that knows only version 2 has to refuse it. Orange's own readers do so today (scripts/verify_external_recorder_session.py; src/recording_master_crop_coverage.cpp) and must learn version 3 before the mode is used. All-intra only: a cross-frame crop would be another profile and another rule version.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_id",
+    "schema_version",
+    "stream_kind",
+    "output_kind",
+    "tuning",
+    "resolved_gop_length",
+    "video_metadata",
+    "outside_fill"
+  ],
+  "properties": {
+    "schema_id": {
+      "const": "orange.external_recorder.summary"
+    },
+    "schema_version": {
+      "const": 3
+    },
+    "stream_kind": {
+      "const": "crop"
+    },
+    "output_kind": {
+      "const": "crop"
+    },
+    "tuning": {
+      "type": "string"
+    },
+    "resolved_gop_length": {
+      "const": 1
+    },
+    "video_metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "encoder"
+      ],
+      "properties": {
+        "encoder": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "profile_name",
+            "resolved_gop_length"
+          ],
+          "properties": {
+            "profile_name": {
+              "enum": [
+                "external_crop_outside_fill_hevc_cqp_gop1",
+                "external_crop_outside_fill_hevc_lossless_gop1"
+              ],
+              "description": "cqp for constant QP, lossless for tuning lossless; never external_crop_hevc_*, which means every pixel is camera data"
+            },
+            "resolved_gop_length": {
+              "const": 1
+            }
+          }
+        }
+      }
+    },
+    "outside_fill": {
+      "$ref": "orange_external_recorder_outside_fill_v1.schema.json"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "tuning": {
+            "const": "lossless"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "video_metadata": {
+            "properties": {
+              "encoder": {
+                "properties": {
+                  "profile_name": {
+                    "const": "external_crop_outside_fill_hevc_lossless_gop1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "video_metadata": {
+            "properties": {
+              "encoder": {
+                "properties": {
+                  "profile_name": {
+                    "const": "external_crop_outside_fill_hevc_cqp_gop1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

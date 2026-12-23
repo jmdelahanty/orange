@@ -1,0 +1,36 @@
+{
+  "schema_id": "orange.external_recorder.summary",
+  "schema_version": 3,
+  "stream_kind": "crop",
+  "output_kind": "crop",
+  "tuning": "hq",
+  "rate_control_mode": "cqp",
+  "quality_value": 27,
+  "resolved_gop_length": 1,
+  "video_metadata": {
+    "encoder": {
+      "profile_name": "external_crop_outside_fill_hevc_cqp_gop1",
+      "resolved_gop_length": 1
+    }
+  },
+  "outside_fill": {
+    "schema_id": "orange.external_recorder.outside_fill",
+    "schema_version": 1,
+    "rule_version": 1,
+    "fill_luma": 223,
+    "outside_pixels": "not_camera_data",
+    "frame_count": 250,
+    "kept_reason_counts": {
+      "box_margin": 244,
+      "no_crop": 3,
+      "whole_crop_no_detection": 0,
+      "whole_crop_low_confidence": 3,
+      "whole_crop_jump": 0,
+      "whole_crop_invalid_detection": 0,
+      "whole_crop_box_outside_crop": 0,
+      "held_no_detection": 0,
+      "held_low_confidence": 0,
+      "held_jump": 0
+    }
+  }
+}

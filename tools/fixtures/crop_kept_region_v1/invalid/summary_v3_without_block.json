@@ -1,0 +1,16 @@
+{
+  "schema_id": "orange.external_recorder.summary",
+  "schema_version": 3,
+  "stream_kind": "crop",
+  "output_kind": "crop",
+  "tuning": "hq",
+  "rate_control_mode": "cqp",
+  "quality_value": 27,
+  "resolved_gop_length": 1,
+  "video_metadata": {
+    "encoder": {
+      "profile_name": "external_crop_outside_fill_hevc_cqp_gop1",
+      "resolved_gop_length": 1
+    }
+  }
+}

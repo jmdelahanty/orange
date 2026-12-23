@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orange.external_recorder.outside_fill.v1",
+  "title": "Orange external recorder summary, outside-fill block (version 1 DRAFT)",
+  "description": "DRAFT 2026-12-23 (problem-tree node sw-5mpc); no recording writes it and it is not agreed with Palette. The outside_fill block of a crop recorder summary (Cam<serial>_crop_external_summary.json, orange.external_recorder.summary v3 draft): the crop video holds a constant luma outside the kept region (orange.crop_outside_fill v1 draft), and how many pictures got which kept_reason. The parameters are in the start snapshot and the rectangles in crop_meta.csv; neither is repeated here. Rule JSON Schema cannot state: the ten counts add up to frame_count. In a live recording Orange's crop worker applies the rule, not the recorder, so the counts have to reach the recorder with the client's finalize message (proposed, not built), and frame_count must equal the summary's frames_received; kept_reason_counts and frame_count are null when that message never came. The recorder's offline re-encode counts its own input and writes this block as <output>.kept_region_summary.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_id",
+    "schema_version",
+    "rule_version",
+    "fill_luma",
+    "outside_pixels",
+    "frame_count",
+    "kept_reason_counts"
+  ],
+  "properties": {
+    "schema_id": {
+      "const": "orange.external_recorder.outside_fill"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "rule_version": {
+      "const": 1
+    },
+    "fill_luma": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "outside_pixels": {
+      "const": "not_camera_data"
+    },
+    "frame_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "pictures counted, blank ones included"
+    },
+    "kept_reason_counts": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "box_margin",
+        "no_crop",
+        "whole_crop_no_detection",
+        "whole_crop_low_confidence",
+        "whole_crop_jump",
+        "whole_crop_invalid_detection",
+        "whole_crop_box_outside_crop",
+        "held_no_detection",
+        "held_low_confidence",
+        "held_jump"
+      ],
+      "properties": {
+        "box_margin": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "no_crop": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "whole_crop_no_detection": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "whole_crop_low_confidence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "whole_crop_jump": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "whole_crop_invalid_detection": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "whole_crop_box_outside_crop": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "held_no_detection": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "held_low_confidence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "held_jump": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "description": "every reason is present, also when 0: box_margin = a kept box, whole_crop_* = nothing filled, by cause, held_* = an earlier box reused, no_crop = blank picture"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "schema_id": "orange.external_recorder.outside_fill",
+  "schema_version": 1,
+  "rule_version": 1,
+  "fill_luma": 223,
+  "outside_pixels": "not_camera_data",
+  "frame_count": null,
+  "kept_reason_counts": null
+}

@@ -341,7 +341,8 @@ void crash_handler(int sig)
         << "  --offline-qp-delta-map <path>       Offline mode only: int8 QP delta per 32 px block (16 px for H.264), raster order,\n"
         << "                        one ceil(width/block) x ceil(height/block) grid per input frame, added to the encoder's QP\n"
         << "  --offline-outside-fill <json>       Offline mode only, DRAFT: grey outside the detection box (orange.crop_outside_fill v1).\n"
-        << "                        Writes <output>.kept_region.csv and <output>.outside_fill.json. Needs the next two options:\n"
+        << "                        Writes <output>.kept_region.csv, <output>.outside_fill.json and <output>.kept_region_summary.json.\n"
+        << "                        Needs --output-kind crop and the next two options:\n"
         << "  --offline-crop-meta <csv>           The recording's Cam<serial>_crop_meta.csv (its crop video must be lossless)\n"
         << "  --offline-crop-meta-first-frame <n> crop_video_frame_index of the first input frame\n"
         << "  --owner-push          Peer-GPU shards export staging slots; the analytics process pushes frames into them (env ORANGE_EXTERNAL_RECORDER_OWNER_PUSH=1, slots ORANGE_EXTERNAL_RECORDER_OWNER_PUSH_SLOTS). Default off.\n"
@@ -820,6 +821,9 @@ Options parse_options(int argc, char** argv)
             "--offline-outside-fill, --offline-crop-meta and --offline-crop-meta-first-frame "
             "go together and need --offline-reencode-output");
     }
+    if (any_outside_fill && options.output_kind != "crop") {
+        throw std::runtime_error("--offline-outside-fill needs --output-kind crop");
+    }
     if (options.offline_aq_strength > 15) {
         throw std::runtime_error("--offline-aq-strength must be 1..15");
     }
@@ -1129,6 +1133,22 @@ static uint32_t encoder_resolved_gop_length(const Options& options)
     return encoder_runs_all_intra(options) ? 1u : std::max<uint32_t>(1u, options.gop);
 }
 
+// A crop stream with grey outside the kept region has its own names, because a
+// reader classifies the stream from the profile name, tuning and QP. Only the
+// offline re-encode can set the mode today.
+static const char* external_profile_name(const Options& options)
+{
+    if (options.output_kind != "crop") {
+        return "external_full_hevc_low_latency";
+    }
+    const bool lossless = video_encode_tuning_is_lossless(normalize_video_encode_tuning(options.tuning));
+    if (!options.offline_outside_fill.empty()) {
+        return lossless ? orange::crop_kept_region::kLosslessProfileName
+                        : orange::crop_kept_region::kCqpProfileName;
+    }
+    return lossless ? "external_crop_hevc_lossless_gop1" : "external_crop_hevc_cqp_gop1";
+}
+
 VideoEncodeProfile build_external_video_encode_profile(
     const Options& options,
     const std::string& camera_serial,
@@ -1138,11 +1158,7 @@ VideoEncodeProfile build_external_video_encode_profile(
     int encode_gpu_id)
 {
     VideoEncodeProfile profile;
-    profile.name = options.output_kind != "crop"
-        ? "external_full_hevc_low_latency"
-        : video_encode_tuning_is_lossless(normalize_video_encode_tuning(options.tuning))
-            ? "external_crop_hevc_lossless_gop1"
-            : "external_crop_hevc_cqp_gop1";
+    profile.name = external_profile_name(options);
     profile.output_kind = options.output_kind;
     profile.role = options.output_kind == "crop"
         ? "runtime_derived_acquisition_input"
@@ -7442,7 +7458,8 @@ public:
     explicit OfflineOutsideFill(const Options& options)
         : width_(static_cast<int>(options.offline_width)),
           height_(static_cast<int>(options.offline_height)),
-          meta_path_(options.offline_crop_meta)
+          meta_path_(options.offline_crop_meta),
+          summary_path_(options.offline_reencode_output + ".kept_region_summary.json")
     {
         namespace kr = orange::crop_kept_region;
         orange::ScopedFsuid fsuid_guard;
@@ -7488,14 +7505,21 @@ public:
                              static_cast<uint8_t>(fill_.fill_luma));
         }
         record_ << kr::record_row(row_.input.recording_frame_id, row_.crop_video_frame_index, result) << '\n';
+        counts_.add(result.reason);
     }
 
     void finish()
     {
-        if (!record_.flush()) {
+        orange::ScopedFsuid fsuid_guard;
+        (void)fsuid_guard;
+        std::ofstream summary(summary_path_, std::ios::trunc);
+        summary << orange::crop_kept_region::summary_json(fill_, counts_).dump(2) << '\n';
+        if (!record_.flush() || !summary.flush()) {
             throw std::runtime_error("kept-region record write failed");
         }
     }
+
+    std::string counts_text() const { return counts_.to_json().dump(); }
 
 private:
     orange::crop_kept_region::Result step()
@@ -7516,12 +7540,14 @@ private:
     int width_;
     int height_;
     std::string meta_path_;
+    std::string summary_path_;
     std::ifstream meta_;
     std::ofstream record_;
     std::unique_ptr<orange::crop_kept_region::CropMetaReader> reader_;
     orange::crop_kept_region::OutsideFill fill_;
     orange::crop_kept_region::State state_;
     orange::crop_kept_region::CropMetaRow row_;
+    orange::crop_kept_region::ReasonCounts counts_;
 };
 
 }  // namespace
@@ -7666,7 +7692,9 @@ int run_offline_reencode(const Options& options)
               << " aq_strength=" << encode_config.rcParams.aqStrength
               << " qp_delta_map=" << (options.offline_qp_delta_map.empty() ? "off" : "on")
               << " qp_map_block=" << qp_block << " qp_map_grid_bytes=" << qp_grid_bytes
-              << (outside_fill ? " outside_fill=on" : "")
+              << (outside_fill ? std::string(" outside_fill=on profile=") + external_profile_name(options) +
+                                     " kept_reason_counts=" + outside_fill->counts_text()
+                               : std::string())
               << std::endl;
     return (written == submitted && output) ? 0 : 1;
 }

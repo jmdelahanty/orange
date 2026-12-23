@@ -13,5 +13,7 @@
   "hold_max_frames": 5,
   "fill_luma": 223,
   "fill_source": "fixed",
-  "blank_frames": "unfilled_black"
+  "blank_frames": "unfilled_black",
+  "outside_pixels": "not_camera_data",
+  "decoded_outside_values": "not_guaranteed_equal_to_fill_luma"
 }

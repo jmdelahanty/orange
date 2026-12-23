@@ -2,7 +2,9 @@
 //
 // DRAFT output names for the kept-region rule (crop_kept_region.h): the
 // declaration written once (docs/schemas/orange_crop_outside_fill_v1.schema.json),
-// the per-frame columns (docs/schemas/orange_crop_kept_region_v1.schema.json)
+// the per-frame columns (docs/schemas/orange_crop_kept_region_v1.schema.json),
+// the counts in the recorder summary
+// (docs/schemas/orange_external_recorder_outside_fill_v1.schema.json)
 // and the reader of the crop_meta.csv rows the rule needs. Not agreed with
 // Palette; no recording writes them. Today's only writer is the recorder's
 // offline re-encode.
@@ -12,6 +14,7 @@
 #include "json.hpp"
 #include "outputs/common/csv.h"
 
+#include <array>
 #include <charconv>
 #include <cstdint>
 #include <cstdlib>
@@ -24,6 +27,17 @@ namespace orange::crop_kept_region {
 
 inline constexpr const char* kOutsideFillSchemaId = "orange.crop_outside_fill";
 inline constexpr int kOutsideFillSchemaVersion = 1;
+inline constexpr const char* kOutsideFillSummarySchemaId = "orange.external_recorder.outside_fill";
+inline constexpr int kOutsideFillSummarySchemaVersion = 1;
+
+// Statements for readers, each with one allowed value.
+inline constexpr const char* kOutsidePixels = "not_camera_data";
+inline constexpr const char* kDecodedOutsideValues = "not_guaranteed_equal_to_fill_luma";
+
+// Encoder profile names of a crop stream with this mode: not the ordinary crop
+// names with a suffix, so that a prefix match cannot take one for the other.
+inline constexpr const char* kLosslessProfileName = "external_crop_outside_fill_hevc_lossless_gop1";
+inline constexpr const char* kCqpProfileName = "external_crop_outside_fill_hevc_cqp_gop1";
 
 // Join keys (as in crop_meta.csv), then the six drafted columns.
 inline constexpr const char* kRecordHeader =
@@ -70,7 +84,49 @@ inline nlohmann::json to_json(const OutsideFill& d)
             {"hold_max_frames", p.hold_max_frames},
             {"fill_luma", d.fill_luma},
             {"fill_source", d.fill_source},
-            {"blank_frames", "unfilled_black"}};
+            {"blank_frames", "unfilled_black"},
+            {"outside_pixels", kOutsidePixels},
+            {"decoded_outside_values", kDecodedOutsideValues}};
+}
+
+// Pictures per kept_reason. Every reason is written, also when it is 0; the
+// sum is the number of pictures.
+class ReasonCounts {
+public:
+    void add(Reason reason) { ++counts_[static_cast<std::size_t>(reason)]; }
+
+    uint64_t total() const
+    {
+        uint64_t sum = 0;
+        for (const uint64_t n : counts_) {
+            sum += n;
+        }
+        return sum;
+    }
+
+    nlohmann::json to_json() const
+    {
+        nlohmann::json out = nlohmann::json::object();
+        for (std::size_t i = 0; i < counts_.size(); ++i) {
+            out[reason_name(static_cast<Reason>(i))] = counts_[i];
+        }
+        return out;
+    }
+
+private:
+    std::array<uint64_t, static_cast<std::size_t>(Reason::kHeldJump) + 1> counts_{};
+};
+
+// The recorder summary's outside_fill block.
+inline nlohmann::json summary_json(const OutsideFill& d, const ReasonCounts& counts)
+{
+    return {{"schema_id", kOutsideFillSummarySchemaId},
+            {"schema_version", kOutsideFillSummarySchemaVersion},
+            {"rule_version", kRuleVersion},
+            {"fill_luma", d.fill_luma},
+            {"outside_pixels", kOutsidePixels},
+            {"frame_count", counts.total()},
+            {"kept_reason_counts", counts.to_json()}};
 }
 
 // Strict: every key present, none unknown, all in range. Throws otherwise.
@@ -127,7 +183,7 @@ inline OutsideFill parse_outside_fill(const nlohmann::json& doc)
     }
     // The constants and any unknown key: the document must be what to_json writes.
     if (to_json(d) != doc) {
-        bad("unknown key, or a constant (schema, rule_version, box_source, blank_frames) this build does not have");
+        bad("unknown key, or a constant (schema, rule_version, box_source, blank_frames, the statements) this build does not have");
     }
     return d;
 }

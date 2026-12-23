@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "orange.crop_kept_region.v1",
   "title": "Orange crop kept region, one row (version 1 DRAFT)",
-  "description": "DRAFT 2026-12-23 (problem-tree node sw-5mpc); no recording writes it and it is not agreed with Palette. The rectangle of camera pixels kept in one moving-crop picture when the recording declares orange.crop_outside_fill v1; every other pixel was set to fill_luma before the encoder. This schema states one CSV row after parsing (integers as JSON integers). Proposed place in a recording: the six kept_* columns, in this order, appended at the end of Cam<serial>_crop_meta.csv, only when the declaration is present; recording_frame_id and crop_video_frame_index are that file's existing columns. The recorder's offline re-encode writes the eight columns as <output>.kept_region.csv, one row per input frame, header exactly: recording_frame_id,crop_video_frame_index,kept_x,kept_y,kept_w,kept_h,kept_reason,kept_source_recording_frame_id. kept_x, kept_y, kept_w, kept_h are whole pixels of the crop picture, top-left corner and size: a pixel (px, py) is camera data exactly when kept_x <= px < kept_x + kept_w and kept_y <= py < kept_y + kept_h. In the full frame the same pixel is (crop_x + px, crop_y + py). Rules JSON Schema cannot state: the rectangle lies inside the crop; a whole_crop_* row's rectangle is the whole crop; for a held_* row kept_source_recording_frame_id is below recording_frame_id, and for box_margin equal to it.",
+  "description": "DRAFT 2026-12-23 (problem-tree node sw-5mpc); no recording writes it and it is not agreed with Palette. The rectangle of camera pixels kept in one moving-crop picture when the recording declares orange.crop_outside_fill v1; every other pixel was set to fill_luma before the encoder. This schema states one CSV row after parsing (integers as JSON integers). Proposed place in a recording: the six kept_* columns, in this order, appended at the end of Cam<serial>_crop_meta.csv, only when the declaration is present; recording_frame_id and crop_video_frame_index are that file's existing columns. The recorder's offline re-encode writes the eight columns as <output>.kept_region.csv, one row per input frame, header exactly: recording_frame_id,crop_video_frame_index,kept_x,kept_y,kept_w,kept_h,kept_reason,kept_source_recording_frame_id. COORDINATES: kept_x, kept_y, kept_w, kept_h are integers in crop-picture pixels (the pixels of the encoded crop video, 0 to the crop size), origin at the top-left corner of the picture, x to the right and y down, half-open. They are the rectangle as applied before the encoder, after margin, snapping and clipping. They are NOT full-frame pixels, unlike crop_x/y and detection_x/y in the same CSV row. A pixel (px, py) is camera data exactly when kept_x <= px < kept_x + kept_w and kept_y <= py < kept_y + kept_h. In the full frame the same pixel is (crop_x + px, crop_y + py). BLANK PICTURE: reason no_crop, rectangle (0, 0, 0, 0), no camera pixel in it, black and not filled. WHOLE CROP: reason whole_crop_*, rectangle (0, 0, crop_w, crop_h), every pixel is camera data. Rules JSON Schema cannot state: the rectangle lies inside the crop (kept_x + kept_w <= crop_w, kept_y + kept_h <= crop_h); a whole_crop_* row has kept_w = crop_w and kept_h = crop_h; for a held_* row kept_source_recording_frame_id is below recording_frame_id, and for box_margin equal to it.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -12,11 +12,12 @@
   "properties": {
     "recording_frame_id": {"type": "integer", "minimum": 1},
     "crop_video_frame_index": {"type": "integer", "minimum": 0},
-    "kept_x": {"type": "integer", "minimum": 0},
-    "kept_y": {"type": "integer", "minimum": 0},
-    "kept_w": {"type": "integer", "minimum": 0},
-    "kept_h": {"type": "integer", "minimum": 0},
+    "kept_x": {"type": "integer", "minimum": 0, "description": "left edge, crop-picture pixels, included"},
+    "kept_y": {"type": "integer", "minimum": 0, "description": "top edge, crop-picture pixels, included"},
+    "kept_w": {"type": "integer", "minimum": 0, "description": "width; the first pixel to the right that is not kept is kept_x + kept_w"},
+    "kept_h": {"type": "integer", "minimum": 0, "description": "height; the first pixel below that is not kept is kept_y + kept_h"},
     "kept_reason": {
+      "description": "closed list; a new reason is a new rule_version",
       "enum": [
         "box_margin", "no_crop",
         "whole_crop_no_detection", "whole_crop_low_confidence", "whole_crop_jump",

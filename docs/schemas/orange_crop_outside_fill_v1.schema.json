@@ -8,7 +8,7 @@
   "required": [
     "schema_id", "schema_version", "rule_version", "box_source", "margin_px", "snap_px",
     "min_confidence", "max_jump_px", "on_no_detection", "on_low_confidence", "on_jump",
-    "hold_max_frames", "fill_luma", "fill_source", "blank_frames"
+    "hold_max_frames", "fill_luma", "fill_source", "blank_frames", "outside_pixels", "decoded_outside_values"
   ],
   "properties": {
     "schema_id": {"const": "orange.crop_outside_fill"},
@@ -40,6 +40,14 @@
     "blank_frames": {
       "const": "unfilled_black",
       "description": "a picture without a crop (blank_frame 1) stays all black and is not filled"
+    },
+    "outside_pixels": {
+      "const": "not_camera_data",
+      "description": "statement for readers: no pixel outside kept_x/y/w/h is camera data. It was set to fill_luma before the encoder, except in a no_crop picture, which is black everywhere and keeps nothing"
+    },
+    "decoded_outside_values": {
+      "const": "not_guaranteed_equal_to_fill_luma",
+      "description": "statement for readers: after decoding, pixels outside the rectangle are near fill_luma but not exactly it (constant QP; the largest differences are next to the rectangle's edge), so neither equality nor a threshold finds the region. Only a lossless stream decodes to fill_luma exactly"
     }
   },
   "allOf": [

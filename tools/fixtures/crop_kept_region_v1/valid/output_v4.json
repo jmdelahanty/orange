@@ -1,0 +1,33 @@
+{
+  "schema_version": 4,
+  "camera_serial": "2010096",
+  "output_kind": "crop",
+  "role": "runtime_derived_acquisition_input",
+  "backend": "external_ipc",
+  "status": "completed",
+  "video": "Cam2010096_crop_external.mp4",
+  "metadata": "Cam2010096_crop_meta.csv",
+  "codec": "hevc",
+  "container": "mp4",
+  "tuning": "hq",
+  "coordinate_space": "full_frame_pixels",
+  "video_pixel_coordinate_space": "crop_frame_pixels",
+  "source_geometry_coordinate_space": "full_frame_pixels",
+  "pixel_source_format": "mono8",
+  "encoded_format": "nv12",
+  "width": 384,
+  "height": 384,
+  "frame_rate": 250,
+  "frame_count": 250,
+  "first_recording_frame_id": 1,
+  "last_recording_frame_id": 250,
+  "recording_frame_id_gaps": 0,
+  "packet_count": 250,
+  "outside_fill": {
+    "encoder_profile_name": "external_crop_outside_fill_hevc_cqp_gop1",
+    "rule_version": 1,
+    "fill_luma": 223,
+    "outside_pixels": "not_camera_data",
+    "kept_region_record": "metadata_csv_kept_columns"
+  }
+}

@@ -806,15 +806,19 @@
   "json_keys": [
    "blank_frames",
    "box_source",
+   "decoded_outside_values",
    "fill_luma",
    "fill_source",
+   "frame_count",
    "hold_max_frames",
+   "kept_reason_counts",
    "margin_px",
    "max_jump_px",
    "min_confidence",
    "on_jump",
    "on_low_confidence",
    "on_no_detection",
+   "outside_pixels",
    "recording_frame_id",
    "rule_version",
    "schema_id",
@@ -824,6 +828,10 @@
   "schemas": [
    [
     "orange.crop_outside_fill",
+    "1"
+   ],
+   [
+    "orange.external_recorder.outside_fill",
     "1"
    ]
   ]
