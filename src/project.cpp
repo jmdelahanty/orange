@@ -281,7 +281,9 @@ nlohmann::json build_system_cpu_runtime_snapshot()
     };
 }
 
-// session.yolo_worker. 3 (2026-12-23): detect_path, per camera.
+// session.yolo_worker. 3 (2026-12-23): detect_path, per camera, and the block
+// names itself (schema_id), so the output ratchet sees its version change.
+constexpr const char* kYoloWorkerSnapshotSchemaId = "orange.recording.yolo_worker_runtime";
 constexpr int kYoloWorkerSnapshotSchemaVersion = 3;
 
 nlohmann::json build_yolo_worker_runtime_snapshot(
@@ -371,6 +373,7 @@ nlohmann::json build_yolo_worker_runtime_snapshot(
     };
 
     return {
+        {"schema_id", kYoloWorkerSnapshotSchemaId},
         {"schema_version", kYoloWorkerSnapshotSchemaVersion},
         {"affinity", {
             {"source", "environment"},

@@ -511,7 +511,8 @@ space.
 
 ### Detect path (`session.yolo_worker`)
 
-Both snapshots; `schema_version` 3 since 2026-12-23 (2 had no `detect_path`).
+Both snapshots; `schema_id` `orange.recording.yolo_worker_runtime`,
+`schema_version` 3 since 2026-12-23 (2 had no `detect_path` and no `schema_id`).
 There is no published schema for this block.
 
 - `affinity.per_camera.<serial>`: the CPU affinity asked for.

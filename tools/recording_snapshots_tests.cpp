@@ -1713,7 +1713,8 @@ void test_yolo_detect_path_states_each_camera()
         return Json::parse(read_exact_fixture(folder / file)).at("session").at("yolo_worker");
     };
     const Json before = yolo_block("recording_snapshot.json");
-    require(before.at("schema_version") == 3 && before.at("detect_path").is_null(),
+    require(before.at("schema_id") == "orange.recording.yolo_worker_runtime" &&
+                before.at("schema_version") == 3 && before.at("detect_path").is_null(),
             "detect_path is null while the workers' state is not known");
     CameraDetectPathState fell_back = running;
     fell_back.camera = "2010094";
